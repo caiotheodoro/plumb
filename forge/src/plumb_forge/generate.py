@@ -25,7 +25,7 @@ from .schema import (
 from .verify import oracle_gate, verify
 
 WORK = ["Concrete - Foundation", "Structural Steel", "Masonry", "Roofing",
-        "Electrical", "Plumbing", "HVAC", "Drywall", "Paint", "Landscaping"]
+        "Electrical", "Speculaing", "HVAC", "Drywall", "Paint", "Landscaping"]
 ALL = list(ExceptionType)
 
 

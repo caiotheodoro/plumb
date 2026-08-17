@@ -1,16 +1,16 @@
-# Tally
+# Plumb
 
 **Fine-tune a multimodal Qwen3.8-27B (28B, Apache-2.0) on Modal/GCP free
 credits so it beats frontier models at AIA G702/G703 pay-application review.**
 
 Each month a contractor submits a G702 (application summary) + G703 (schedule
-of values) with invoices, lien waivers, and change orders. Tally ingests
+of values) with invoices, lien waivers, and change orders. Plumb ingests
 the documents and emits **PASS** or line-level exceptions with corrected
 figures — every math error, retainage slip, double-counted change order,
 unbacked waiver, and over-certified line.
 
-Third of four parallel repos (`plumb`, `seam`, `tally`,
-`attest`) on one shared methodology (`docs/methodology.md`). Independent and
+Third of four parallel repos (`specula`, `suture`, `plumb`,
+`habeas`) on one shared methodology (`docs/methodology.md`). Independent and
 operable in parallel.
 
 ## Why this niche
@@ -47,7 +47,7 @@ contamination, benchmark rules.
 
 ```
 forge/      seeded pay-app generator + arithmetic/entitlement verifier +
-            contamination monitor + golden benchmark (pkg tally_forge)
+            contamination monitor + golden benchmark (pkg plumb_forge)
 model/      multimodal dataset builder, QLoRA SFT, GRPO RLVR, benchmark eval
 cloud/      Modal app + Dockerfile + GCP spot scripts
 eval/       deterministic golden harness

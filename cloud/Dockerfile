@@ -12,4 +12,4 @@ RUN pip install --no-cache-dir \
 
 COPY . .
 
-CMD ["python", "-m", "tally_model.train"]
+CMD ["python", "-m", "plumb_model.train"]

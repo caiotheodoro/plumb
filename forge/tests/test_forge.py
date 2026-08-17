@@ -1,11 +1,11 @@
-"""Tally forge tests: oracle, generator gate, scoring, contamination."""
+"""Plumb forge tests: oracle, generator gate, scoring, contamination."""
 
 import random
 
-from tally_forge import contamination, generate
-from tally_forge.schema import ExceptionType, Verdict, Exception_, Severity
-from tally_forge.score import score_predictions, summarize
-from tally_forge.verify import oracle_gate, verify
+from plumb_forge import contamination, generate
+from plumb_forge.schema import ExceptionType, Verdict, Exception_, Severity
+from plumb_forge.score import score_predictions, summarize
+from plumb_forge.verify import oracle_gate, verify
 
 
 def test_pass_app_fires_nothing():

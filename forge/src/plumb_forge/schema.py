@@ -1,4 +1,4 @@
-"""Tally canonical model. Mirrors CONTRACTS.md §1–§2.
+"""Plumb canonical model. Mirrors CONTRACTS.md §1–§2.
 
 A task is a PayApplication (G702 summary + G703 SOV) + ContractContext
 (contract SOV, prior approved cumulative per line, change orders, retainage,
