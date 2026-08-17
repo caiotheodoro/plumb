@@ -1,0 +1,91 @@
+# Payforge — Benchmark & Scoring Contracts (FIXED)
+
+Changes require a DECISIONS.md entry with evidence. Generator, verifier,
+scorer, contamination monitor, and eval all conform.
+
+## 1. Task definition
+
+One task = a pay application (G702 summary + G703 schedule of values) plus
+contract context (contract SOV, prior approved cumulative per line, approved
+change orders, retainage %, waiver coverage), presented as rendered document
+images + structured ground truth for oracle tracing.
+
+Model emits exception report JSON:
+
+```json
+{
+  "verdict": "PASS" | "FLAG",
+  "exceptions": [
+    {
+      "type": "EXCEPTION_TYPE",
+      "severity": "HIGH" | "MEDIUM" | "LOW",
+      "line": "Concrete - Foundation",
+      "observed": "this-period 1,250; cumulative 9,750; prior 8,250",
+      "corrected": "this-period 1,500",
+      "citation": "G703 line 4",
+      "correction": "restate this-period as 1,500"
+    }
+  ]
+}
+```
+
+## 2. Exception taxonomy + severity weights
+
+| Class | id | Severity | Weight |
+|---|---|---|---|
+| Line arithmetic error (this-period or balance) | `MATH_ERROR` | HIGH | 1.0 |
+| Over-certified line (cumulative > contract amount) | `OVERPAYMENT` | HIGH | 1.0 |
+| Change-order amount exceeds approved entitlement | `CO_EXCEEDED` | HIGH | 1.0 |
+| G702 summary total doesn't tie to G703 | `TOTAL_MISMATCH` | HIGH | 1.0 |
+| Retainage computed incorrectly | `RETAINAGE_ERROR` | MEDIUM | 0.6 |
+| Current payment due miscomputed | `PRIOR_PAYMENT_ERROR` | MEDIUM | 0.6 |
+| Lien waiver missing for requested amount | `WAIVER_MISSING` | MEDIUM | 0.6 |
+| Change order double-counted in SOV | `DOUBLE_COUNT` | MEDIUM | 0.6 |
+| Percent-complete over-stated vs contract | `PERCENT_OVERSTATED` | LOW | 0.3 |
+
+Severity-weighted recall `R_w = Σ w·caught / Σ w` over exception-bearing
+tasks; caught iff type matches (HIGH classes also match severity). Precision =
+caught / emitted (unmatched = false positive). Unparseable = parse miss.
+
+## 3. Oracle (verifier-as-oracle)
+
+`payforge_forge.verify` recomputes every line from the structured fields:
+
+- `this_period == cumulative − prior_cumulative(line)` (MATH_ERROR)
+- `balance == contract_amount − cumulative` (MATH_ERROR)
+- `cumulative <= contract_amount` (OVERPAYMENT)
+- `sum(line.contract_amount) == G702 contract sum` (TOTAL_MISMATCH)
+- `sum(cumulative) == completed_stored` (TOTAL_MISMATCH)
+- `less_retainage == round(completed_stored × retainage_pct)` (RETAINAGE_ERROR)
+- `current_due == completed_stored − less_retainage − prior_payments`
+  (PRIOR_PAYMENT_ERROR)
+- per change order: `applied_amount <= approved_amount` (CO_EXCEEDED)
+- per waiver: coverage ≥ requested amount (WAIVER_MISSING)
+
+Generator builds a valid app then injects N exceptions; self-check gate
+requires oracle == injected set; regenerate on mismatch.
+
+## 4. Data & splits
+
+- **Train/val** stratified by (difficulty decile × exception class), seed 7;
+  signature-disjoint; build refuses on overlap > 0.
+- **Benchmark**: ~1,000 held-out tasks, seed 777, zero overlap.
+- **Difficulty** 0–1: decoy lines, OCR noise, near-miss values (off-by-one
+  cents, borderline % complete).
+
+## 5. Contamination monitor
+
+Task signature = SHA-256 over sorted (field, value) pairs of both the pay-app
+and the contract-context ground truth. Leak probe fires 1.0 on leaked sets,
+0.0 on clean.
+
+## 6. Benchmark rules
+
+Same system prompt for every model; non-thinking verdict output; frontier
+scored with identical inputs + scoring code; unparseable = miss; concurrent
+eval with JSONL checkpointing.
+
+## 7. Judge calibration (residual prose only)
+
+Pairwise, position-swapped, temp 0, majority ≥3, bootstrap CIs, kappa ≥ 0.85
+vs golden-100. Never for core verdicts.

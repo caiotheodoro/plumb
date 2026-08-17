@@ -1,0 +1,107 @@
+"""Payforge canonical model. Mirrors CONTRACTS.md §1–§2.
+
+A task is a PayApplication (G702 summary + G703 SOV) + ContractContext
+(contract SOV, prior approved cumulative per line, change orders, retainage,
+waivers). The oracle recomputes every line; the generator builds a valid app
+then injects N exceptions and runs the self-check gate.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+
+from pydantic import BaseModel, Field
+
+
+class Severity(str, Enum):
+    HIGH = "HIGH"
+    MEDIUM = "MEDIUM"
+    LOW = "LOW"
+
+
+SEVERITY_WEIGHTS: dict[Severity, float] = {
+    Severity.HIGH: 1.0,
+    Severity.MEDIUM: 0.6,
+    Severity.LOW: 0.3,
+}
+
+
+class ExceptionType(str, Enum):
+    MATH_ERROR = "MATH_ERROR"
+    OVERPAYMENT = "OVERPAYMENT"
+    CO_EXCEEDED = "CO_EXCEEDED"
+    TOTAL_MISMATCH = "TOTAL_MISMATCH"
+    RETAINAGE_ERROR = "RETAINAGE_ERROR"
+    PRIOR_PAYMENT_ERROR = "PRIOR_PAYMENT_ERROR"
+    WAIVER_MISSING = "WAIVER_MISSING"
+    DOUBLE_COUNT = "DOUBLE_COUNT"
+    PERCENT_OVERSTATED = "PERCENT_OVERSTATED"
+
+
+EXCEPTION_WEIGHTS: dict[ExceptionType, float] = {
+    ExceptionType.MATH_ERROR: 1.0,
+    ExceptionType.OVERPAYMENT: 1.0,
+    ExceptionType.CO_EXCEEDED: 1.0,
+    ExceptionType.TOTAL_MISMATCH: 1.0,
+    ExceptionType.RETAINAGE_ERROR: 0.6,
+    ExceptionType.PRIOR_PAYMENT_ERROR: 0.6,
+    ExceptionType.WAIVER_MISSING: 0.6,
+    ExceptionType.DOUBLE_COUNT: 0.6,
+    ExceptionType.PERCENT_OVERSTATED: 0.3,
+}
+
+
+class SOVLine(BaseModel):
+    description: str
+    contract_amount: float
+    percent_complete: float      # 0..1
+    this_period: float
+    cumulative: float
+    balance: float
+
+
+class ChangeOrder(BaseModel):
+    number: str
+    approved_amount: float
+    applied_amount: float
+
+
+class ContractContext(BaseModel):
+    contract_sum: float
+    retainage_pct: float
+    prior_cumulative: dict[str, float]  # line description -> prior cumulative
+    change_orders: list[ChangeOrder] = Field(default_factory=list)
+    waiver_amount: float = 0.0
+
+
+class PayApplication(BaseModel):
+    lines: list[SOVLine] = Field(default_factory=list)
+    completed_stored: float      # G702 line 2
+    less_retainage: float        # G702 line 4
+    prior_payments: float        # G702 line 6
+    current_due: float           # G702 line 8
+
+
+class Exception_(BaseModel):
+    type: ExceptionType
+    severity: Severity
+    line: str
+    observed: str
+    corrected: str
+    citation: str
+    correction: str
+
+
+class Verdict(BaseModel):
+    verdict: str  # "PASS" | "FLAG"
+    exceptions: list[Exception_] = Field(default_factory=list)
+
+
+class Task(BaseModel):
+    task_id: str
+    seed: int
+    payapp: PayApplication
+    context: ContractContext
+    image_payapp_sha256: str
+    expected: Verdict
+    signature: str
