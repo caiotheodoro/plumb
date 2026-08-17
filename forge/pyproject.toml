@@ -1,7 +1,7 @@
 [project]
-name = "payforge-forge"
+name = "tally-forge"
 version = "0.1.0"
-description = "Payforge: seeded pay-app generator + arithmetic/entitlement verifier + benchmark"
+description = "Tally: seeded pay-app generator + arithmetic/entitlement verifier + benchmark"
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7",

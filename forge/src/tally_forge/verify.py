@@ -1,4 +1,4 @@
-"""Payforge verifier-as-oracle: recompute every line of the pay app.
+"""Tally verifier-as-oracle: recompute every line of the pay app.
 
 Sources: AIA G702/G703, standard retainage/prompt-pay conventions.
 The oracle recomputes arithmetic and entitlement checks from the structured

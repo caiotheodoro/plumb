@@ -1,7 +1,7 @@
 [project]
-name = "payforge-model"
+name = "tally-model"
 version = "0.1.0"
-description = "Payforge: dataset builder, QLoRA SFT, GRPO RLVR, benchmark eval"
+description = "Tally: dataset builder, QLoRA SFT, GRPO RLVR, benchmark eval"
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7",

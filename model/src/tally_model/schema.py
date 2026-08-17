@@ -1,4 +1,4 @@
-"""Model-output contract + parser for Payforge (camelCase)."""
+"""Model-output contract + parser for Tally (camelCase)."""
 
 from __future__ import annotations
 

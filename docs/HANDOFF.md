@@ -1,4 +1,4 @@
-# Payforge — Handoff
+# Tally — Handoff
 
 ## Status (2026-08-17)
 - **P0 scaffold**: README, CONTRACTS, forge (schema, recompute oracle,

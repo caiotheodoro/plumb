@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import modal
 
-app = modal.App("payforge-train")
-vol = modal.Volume.from_name("payforge-checkpoints", create_if_missing=True)
+app = modal.App("tally-train")
+vol = modal.Volume.from_name("tally-checkpoints", create_if_missing=True)
 image = modal.Image.from_dockerfile("Dockerfile")
 GPU_L4 = modal.gpu.L4(count=1)
 

@@ -1,4 +1,4 @@
-# Payforge — Decision Log
+# Tally — Decision Log
 
 Append entries as decisions are made. Contract defaults are fixed; revise
 only with measured evidence.

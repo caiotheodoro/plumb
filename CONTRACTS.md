@@ -1,4 +1,4 @@
-# Payforge — Benchmark & Scoring Contracts (FIXED)
+# Tally — Benchmark & Scoring Contracts (FIXED)
 
 Changes require a DECISIONS.md entry with evidence. Generator, verifier,
 scorer, contamination monitor, and eval all conform.
@@ -49,7 +49,7 @@ caught / emitted (unmatched = false positive). Unparseable = parse miss.
 
 ## 3. Oracle (verifier-as-oracle)
 
-`payforge_forge.verify` recomputes every line from the structured fields:
+`tally_forge.verify` recomputes every line from the structured fields:
 
 - `this_period == cumulative − prior_cumulative(line)` (MATH_ERROR)
 - `balance == contract_amount − cumulative` (MATH_ERROR)
