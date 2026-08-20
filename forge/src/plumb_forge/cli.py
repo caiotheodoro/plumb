@@ -38,13 +38,38 @@ def cli():
 @click.option("--seed", default=7)
 @click.option("--n", default=400)
 @click.option("--out", default="data/pilot.jsonl")
-def pilot(seed: int, n: int, out: str) -> None:
+@click.option("--max-difficulty", default=1.0, help="upper bound for task difficulty 0..1")
+def pilot(seed: int, n: int, out: str, max_difficulty: float) -> None:
     rng = random.Random(seed)
     tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
-                  difficulty=round(rng.random(), 2)) for _ in range(n)]
+                  difficulty=round(rng.random() * max_difficulty, 2)) for _ in range(n)]
     _dump(tasks, out)
     n_flag = sum(1 for t in tasks if t.expected.verdict == "FLAG")
     click.echo(f"wrote {n} tasks to {out} ({n_flag} FLAG)")
+
+
+@cli.command()
+@click.option("--seed", default=777)
+@click.option("--n", default=1000)
+@click.option("--out", default="data/benchmark.jsonl")
+@click.option("--train", default="data/train.jsonl")
+def benchmark(seed: int, n: int, out: str, train: str) -> None:
+    """Generate the held-out golden benchmark (seed 777), signature-disjoint
+    from train. Refuses on any overlap (CONTRACTS.md §4)."""
+    rng = random.Random(seed)
+    tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
+                  difficulty=round(rng.random(), 2)) for _ in range(n)]
+    for t in tasks:
+        t.partition = "benchmark"
+    _dump(tasks, out)
+    n_flag = sum(1 for t in tasks if t.expected.verdict == "FLAG")
+    overlap = 0
+    if os.path.exists(train):
+        overlap = contamination.split_overlap(_load(train), tasks)
+    click.echo(f"wrote {n} benchmark tasks to {out} ({n_flag} FLAG) "
+               f"train_overlap={overlap}")
+    if overlap > 0:
+        raise SystemExit("benchmark overlaps train > 0")
 
 
 @cli.command()
@@ -55,7 +80,7 @@ def split(pilot: str, out_train: str, out_val: str) -> None:
     tasks = _load(pilot)
     bins: dict[tuple, list[Task]] = {}
     for t in tasks:
-        decile = min(9, len(t.expected.exceptions))
+        decile = min(9, int(t.difficulty * 10))  # real difficulty decile
         cls = "PASS" if t.expected.verdict == "PASS" else \
             ",".join(sorted({e.type.value for e in t.expected.exceptions}))
         bins.setdefault((decile, cls), []).append(t)
@@ -67,6 +92,10 @@ def split(pilot: str, out_train: str, out_val: str) -> None:
         n_val = max(1, round(len(group) * 0.2))
         val.extend(group[:n_val])
         train.extend(group[n_val:])
+    for t in train:
+        t.partition = "train"
+    for t in val:
+        t.partition = "val"
     _dump(sorted(train, key=lambda t: t.task_id), out_train)
     _dump(sorted(val, key=lambda t: t.task_id), out_val)
     overlap = contamination.split_overlap(train, val)

@@ -19,24 +19,48 @@ docs/     DECISIONS.md, BENCHMARK.md (report template), HANDOFF.md,
           methodology.md
 ```
 
-## Status (2026-08-17)
+## Status (2026-08-19)
 
 - **P0 scaffold**: complete — README, CONTRACTS, forge (schema, recompute
   oracle, generator, score, contamination, cli), model, cloud, docs.
-- **Verified green**: `make validate` (5 tests; every exception type
-  reachable); 400-task pilot (299 FLAG), split overlap 0, contamination
-  leak-probe ROC clean.
-- **P1+ not started**: rule registry, golden benchmark, dataset builder, SFT,
-  RLVR, head-to-head.
+- **P1 forge**: complete — difficulty now real (near-miss, decoys, OCR/
+  hand-stamp augmentation), state retainage rule registry, extended scorer
+  (precision, HIGH recall, corrected-figure exact match), first-class
+  benchmark partition, DOUBLE_COUNT fix. 21 forge tests green.
+- **P1 model**: complete — dataset builder (sha256 self-checked re-render),
+  train_config, config loader, benchmark_eval with normalization bridge +
+  JSONL checkpoint/resume, hardened parse(), and the **`plumb_model.train`
+  entry point** (the module Dockerfile/gcp invoke) with a smoke path. 55 model
+  tests green.
+- **P1 cloud**: complete — modal_train fixes (4-bit, real dataset via the
+  shared train path, multimodal processor, local_entrypoint, smoke path), lean
+  Dockerfile, gcp_spot guard, modal_rlvr skeleton with a working reward()
+  bridge. 7 eval tests green.
+- **Verified green**: `make validate` (83 tests across forge/model/eval);
+  1000-task benchmark (770 FLAG) train_overlap=0; leak-probe ROC clean;
+  oracle ceiling 1.0000 on all metrics via `make eval` + `make bench`.
+- **P3 DeltaNet smoke gate: PASSED on A100 40GB** (2026-08-19). L4 24GB OOMs
+  on the 28B VL model (see DECISIONS.md); `PLUMB_GPU=A100` is now the default.
+  4 steps, loss 8.11→5.43, token acc 0.40→0.52, adapter saved to
+  `plumb-checkpoints/sft/final` + reload round-trip. Frontier baselines live:
+  DeepSeek 1000-task (recall 0.458, HIGH 0.480, precision 0.132), gpt-4o
+  100-task reference.
+- **Remaining:** P4 RLVR (trainer body in `cloud/modal_rlvr.py`), full gpt-4o
+  1000-task run, Qwen frontier row (needs a reachable Qwen endpoint), then
+  P6 writeup.
 
 ## Next actions
 
-1. **P1**: state retainage/prompt-pay rule registry; OCR-noise + hand-stamp
-   augmentation; near-miss difficulty (off-by-one cents, borderline %).
-2. **P2**: build golden benchmark (seed 777) via the CLI.
-3. **P3**: dataset builder + **smoke LoRA on Modal** to validate Qwen3.8-27B
-   DeltaNet fine-tuning tooling (shared gate; specula is the lead).
-4. Wire a provider adapter into `benchmark_eval._predict_one` for head-to-head.
+1. **P4**: implement the `cloud/modal_rlvr.py` GRPO/Dr.GRPO trainer body
+   (reward() bridge is already wired against the forge oracle) and run SFT +
+   RLVR on A100 (`modal run cloud/modal_train.py --epochs 3` then
+   `modal run cloud/modal_rlvr.py`).
+2. Run the full 1000-task gpt-4o benchmark (concurrency 1, ~4h, resumable) to
+   replace the 100-task reference.
+3. Wire a reachable Qwen endpoint (`QWEN_BASE_URL`/`QWEN_API_KEY`) to populate
+   the Qwen frontier row, or record it as unreachable with the keys available.
+4. P5+ judge calibration (CONTRACTS §7) vs a golden-100 subset (spec in
+   `eval/README.md`), then P6 head-to-head + BENCHMARK.md writeup.
 
 ## Bootstrap (fresh agent)
 

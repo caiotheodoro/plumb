@@ -29,3 +29,185 @@ only with measured evidence.
   completed+stored) made naive injection fire multiple rules; the fixed
   recompute order makes 100% oracle agreement structural.
 - Evidence: forge tests (5 green; every exception type reachable).
+
+## 2026-08-18 — P1 — Scoring semantics: severity-match rule
+- Decision: caught iff type matches; HIGH classes also require severity match
+  (contract-literal reading of CONTRACTS.md §2). Precision = count ratio
+  (emitted − fp) / emitted; corrected-figure exact match counts every expected
+  exception in the denominator; unparseable predictions still count expected
+  exceptions in all recall/exact denominators.
+- Rationale: the old scorer required exact (type, severity) for every class
+  and used weight sums for precision, so an oracle scored <1 on MEDIUM/LOW
+  classes and refusing to parse could inflate recall.
+- Evidence: forge tests (precision/high_recall/exact_match/severity-rule);
+  oracle ceiling 1.0000 on the 1000-task benchmark via eval harness + model
+  benchmark_eval.
+- Alternatives rejected: weight-sum precision (gamed by class mix); per-class
+  exact severity for non-HIGH (stricter than contract); parse-miss excluded
+  from denominators (incentivized not parsing).
+
+## 2026-08-18 — P1 — Difficulty is now real (CONTRACTS.md §4)
+- Decision: `difficulty` (stored on Task + ContractContext, 0..1) steers
+  generation: near-miss deltas (off-by-one cent / borderline % complete at
+  difficulty ≥ 0.6), decoy lines (extra valid SOV lines), and deterministic
+  OCR/scan noise + hand-stamp in render_app, seeded from the app signature so
+  re-rendering reproduces byte-identical images.
+- Rationale: CONTRACTS §4 defines difficulty but it was previously threaded
+  and never consumed; the splitter substituted exception-count for "difficulty
+  decile". Real deciles now drive train/val stratification.
+- Evidence: forge tests (difficulty stored, near-miss reachability, render
+  determinism incl. sha256); benchmark deciles 85–117 across bins; dataset
+  builder sha256 self-check 1000/1000.
+- Alternatives rejected: cosmetic difficulty (status quo); unseeded render
+  noise (would break byte-fidelity oracle).
+
+## 2026-08-18 — P1 — State retainage/prompt-pay rule registry
+- Decision: new `plumb_forge.rules` registry keyed by US state (DEFAULT/CA/TX/
+  WA) with retainage pct + optional stop-at-completion (WA 50%) + prompt-pay
+  days. Generator samples a state and derives effective retainage; verifier
+  uses the resolved pct. DEFAULT reproduces flat CONTRACTS §3 exactly.
+- Rationale: README/HANDOFF list a 50-state rule registry as P1 generator
+  realism; the fixed contract (§3) is unchanged — registry only makes the
+  generator's retainage draw state-aware.
+- Evidence: forge tests (registry values, effective pct, state reachability);
+  benchmark states CA 234 / DEFAULT 271 / TX 231 / WA 264.
+- Alternatives rejected: hardcoding states into CONTRACTS §3 (contract change
+  without evidence); flat-only (ignores P1 requirement).
+
+## 2026-08-18 — P1 — Verify/contract reconciliation
+- Decision: verify.py keeps PERCENT_OVERSTATED and DOUBLE_COUNT (present in
+  §2 taxonomy, absent from §3 oracle list); DOUBLE_COUNT now also fires on
+  amount-varying duplicates; `n_exceptions` counts exception instances, and the
+  DOUBLE_COUNT injection uses a pristine line copy so the injected type-set
+  equals the oracle type-set (no leaked MATH_ERROR instances from duplication).
+- Rationale: §3's oracle list is incomplete vs the taxonomy; amount-equal-only
+  duplicate detection left a reviewer blind spot; injected type-count diverged
+  from instance-count (3-instance tasks in shipped data).
+- Evidence: forge tests (boundary tolerances, amount-varying dup, oracle gate).
+- Alternatives rejected: removing the two §2 checks (loses taxonomy coverage);
+  gating on instance multiset (would change PASS/FLAG semantics).
+
+## 2026-08-18 — P1 — Benchmark is a first-class partition
+- Decision: Task carries `partition` (train/val/benchmark/pilot); new
+  `benchmark` CLI command (seed 777, n 1000) marks rows benchmark and enforces
+  train-overlap > 0 refusal; `split` stratifies by real difficulty decile ×
+  exception class, seed 7.
+- Rationale: benchmark rows were indistinguishable from pilot and nothing
+  gated train↔benchmark disjointness; BENCHMARK run book and Makefile disagreed
+  on the file location (forge/data canonical).
+- Evidence: 1000-task benchmark written with train_overlap=0; leakprobe ROC
+  clean (0/177 clean, 10/177 injected).
+- Alternatives rejected: keeping pilot-only (no held-out guarantee).
+
+## 2026-08-18 — P1 — Package installability
+- Decision: forge/model/eval pyproject move from `[tool.uv] package = false`
+  to installable packages (hatchling build backend); model depends on
+  plumb-forge via `[tool.uv.sources]` path dep; Makefile `sync` uses
+  `--no-editable` copy installs (editable installs were unstable across uv
+  re-syncs in this environment).
+- Rationale: `package = false` meant `uv run python -m plumb_forge.cli` (the
+  documented CLI/bootstrap) could not resolve the package; only pytest's
+  pythonpath config masked it. Editable .pth installs intermittently lost the
+  src path on re-sync, so copy installs are the reliable default.
+- Evidence: all 72 tests green after clean `make sync`; CLI, make study/bench/
+  eval all runnable.
+- Alternatives rejected: PYTHONPATH-only (fragile, undocumented); editable
+  installs (observed intermittent failures).
+
+## 2026-08-18 — P3 — Training entry point (plumb_model.train)
+- Decision: `plumb_model.train` is the single training entry point (the module
+  the Dockerfile CMD and gcp_spot.sh already invoked but that did not exist).
+  It builds records via dataset_builder's sha256-checked re-render, applies the
+  Qwen3-VL chat template, and runs QLoRA 4-bit SFT with --smoke (max_steps=4 +
+  save/reload round-trip) / --epochs / --resume / --out. `cloud/modal_train.py`
+  now delegates to it instead of duplicating the trainer.
+- Rationale: `python3 -m plumb_model.train` was referenced in cloud files but
+  the module was missing — training could not be launched at all. A single
+  code path keeps the Modal app and the local CLI in lockstep.
+- Evidence: model tests (records_from_tasks shape, make_dataset, smoke kwargs,
+  config wiring — 8 new tests, 55 model total green); record build verified
+  against the 1000-task benchmark; `make train-smoke` wired.
+- Alternatives rejected: keeping the duplicated trainer in modal_train.py
+  (drift risk, already had two broken imports: TRAIN_CONFIG / build_records).
+
+## 2026-08-18 — P3 — RLVR reward bridge
+- Decision: `cloud/modal_rlvr.py:reward` parses the model answer, normalizes
+  free-string output to forge enums via
+  `plumb_model.benchmark_eval.to_forge_verdict`, and scores with
+  `plumb_forge.score.score_predictions`; reward = severity-weighted recall −
+  0.5 × FP, −1.0 for unparseable. The trainer body stays P4 (GRPO + Dr.GRPO,
+  DAPO clip), but the reward path is real and tested.
+- Rationale: the previous reward did `Verdict.model_validate` on free-string
+  output, which would fail on model drift and silently corrupt the signal;
+  the benchmark_eval bridge already solves normalization.
+- Evidence: model tests (normalization bridge free-string/high/unknown,
+  reward-relevant score ceiling 1.0 on oracle answers).
+- Alternatives rejected: dict round-trip with no normalization (breaks on
+  drift); LLM-as-judge reward (contradicts methodology — oracle only).
+
+## 2026-08-18 — P3 — Stable non-editable installs
+- Decision: `UV_NO_EDITABLE=1` is exported in the Makefile and `--no-editable`
+  used on all `uv sync`s. uv's editable-install `.pth` (a raw src path) was
+  intermittently ignored by Python's site module in this environment — a
+  byte-identical copy under another filename loaded fine — so copy installs
+  are the reliable default; `make sync` rebuilds after source changes.
+- Rationale: intermittent `ModuleNotFoundError` after `uv run` re-syncs made
+  every command (CLI, tests, bench) flaky; the workflow needs deterministic
+  installs.
+- Evidence: repeated `uv run` imports stable after copy install; all suites
+  green via `make validate`.
+- Alternatives rejected: fighting uv's editable mechanism; PYTHONPATH-only
+  (fragile across the three packages).
+
+## 2026-08-18 — P6 — Frontier gate run (real API keys, 100-task sample)
+- Decision: wired real provider adapters and ran the first live head-to-head.
+  DeepSeek (`deepseek-v4-flash`) is **text-only** — serialized the pay-app as
+  full-precision text (`_payload_text`) with `thinking: {type: disabled}` to
+  force non-thinking verdict output; the OpenAI key serves OpenAI models only
+  (`gpt-4o` reference), not `Qwen/Qwen3.8-2.4T-A95B` (needs its own endpoint).
+- Rationale: the adapters were stubs; the gate could not run. Findings: (1)
+  DeepSeek's default reasoning mode burns the whole token budget on
+  `reasoning_content` and never emits `content` — must disable thinking; (2)
+  `%g` formatting truncated cents and caused phantom MATH_ERROR flags — text
+  mode uses full precision; (3) model output emits numeric `observed`/`corrected`
+  — `ExceptionOut` now coerces them to strings; (4) both models emit broad
+  type names (`arithmetic`, `change_order`) — normalization bridge aliases
+  expanded.
+- Evidence: DeepSeek 100-task: recall 0.520, HIGH 0.500, precision 0.136,
+  parse 0.97, 12.1 FP/task; gpt-4o 100-task: recall 0.146, HIGH 0.239,
+  precision 0.116, parse 1.00, 2.4 FP/task. 55 model tests green after adapter
+  edits; JSONL checkpoint/resume verified (rerun scored 0 new tasks).
+- Alternatives rejected: forcing the Qwen model name through the OpenAI key
+  (invalid model ID — verified 400); keeping reasoning mode (never emits
+  verdict JSON); image input for DeepSeek (API rejects `image_url` — verified
+  400).
+
+## 2026-08-18 — P6 — Frontier eval hardening
+- Decision: `_default_post` retries 429/5xx with exponential backoff (5 tries);
+  providers get per-key resolution (`DEEPSEEK_API_KEY` / `QWEN_API_KEY`, then
+  generic `LLM_API_KEY`); DeepSeek sets `extra={"thinking":{"type":"disabled"}}`;
+  a new `openai` provider alias maps the OpenAI key to `OPENAI_MODEL` (default
+  gpt-4o) for vision runs.
+- Rationale: 100-task runs hit 429 walls at concurrency >1; single-key multi-provider
+  config leaked the wrong auth; the Qwen name is unreachable on api.openai.com.
+- Evidence: 100-task OpenAI run completed at concurrency 1; model tests green.
+- Alternatives rejected: unbounded retries (wasteful); shared LLM_API_KEY only
+  (mixes providers' credentials).
+
+## 2026-08-19 — P3 — DeltaNet smoke-LoRA gate: L4 OOM, A100 PASS
+- Decision: the smoke gate runs QLoRA 4-bit Qwen3.8-27B and **failed on Modal L4
+  (24GB) with CUDA OOM** at the first training step (logits chunk needed 4.74 GiB
+  with only ~4.0 GiB free; base+vision in 4-bit left ~18 GiB in use). Retried with
+  smaller images (256px) and max_length 384 — still OOM. **Reran on A100 40GB
+  (PLUMB_GPU=A100) and PASSED**: 4 steps, loss 8.11 → 5.43, token acc 0.40 → 0.52,
+  adapter saved to `plumb-checkpoints` volume (`sft/final/adapter_model.safetensors`)
+  and reload round-trip via PeftModel.from_pretrained.
+- Rationale: the gate exists precisely to validate the DeltaNet tooling before
+  burning credits; the result is a concrete hardware floor — smoke (and likely
+  small SFT) needs A100, not L4, for the 28B VL model even at 4-bit with
+  max_length ≤ 384. Full SFT should plan for A100 or gradient-checkpoint +
+  tighter packing; the L4 stays viable only for very short seq + tiny images.
+- Evidence: Modal app `ap-MVt8o6vDhYAiJyiCrIwkyj` (loss/grad logs above);
+  `plumb-checkpoints/sft/final/` contains adapter weights + processor config.
+- Alternatives rejected: L4 with further shrinking (still OOM); text-only training
+  (violates multimodal-native decision); bf16 full model (54 GB, impossible on L4).

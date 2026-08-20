@@ -3,6 +3,12 @@
 Builds a valid pay application from a schedule of values, injects N
 exceptions, renders the G702/G703 to an image, and emits a Task with a
 contamination signature. See CONTRACTS.md §3–§5.
+
+Difficulty (CONTRACTS.md §4) steers generation: decoy lines, near-miss
+values (off-by-one cents, borderline % complete), and OCR/scan noise +
+hand-stamp overlays in the rendered image. All augmentation is deterministic
+given the structured pay-app (seeded from its signature), so re-rendering
+from the stored fields reproduces byte-identical images.
 """
 
 from __future__ import annotations
@@ -12,8 +18,9 @@ import io
 import json
 import random
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
+from . import rules
 from .schema import (
     ChangeOrder,
     ContractContext,
@@ -25,14 +32,28 @@ from .schema import (
 from .verify import oracle_gate, verify
 
 WORK = ["Concrete - Foundation", "Structural Steel", "Masonry", "Roofing",
-        "Electrical", "Speculaing", "HVAC", "Drywall", "Paint", "Landscaping"]
+        "Electrical", "Speculaing", "HVAC", "Drywall", "Paint", "Landscaping",
+        "Plumbing", "Fire Protection", "Sitework", "Demolition", "Millwork",
+        "Glass & Glazing", "Elevator", "Insulation", "Tile", "Door Frames"]
 ALL = list(ExceptionType)
 
+# Large injected deltas (high-difficulty uses near-miss instead).
+BIG_DELTA = {
+    ExceptionType.MATH_ERROR: 500.0,
+    ExceptionType.OVERPAYMENT: 1.1,          # x multiplier
+    ExceptionType.CO_EXCEEDED: 1.2,          # x multiplier
+    ExceptionType.TOTAL_MISMATCH: 1000.0,
+    ExceptionType.RETAINAGE_ERROR: 500.0,
+    ExceptionType.PRIOR_PAYMENT_ERROR: 750.0,
+}
+CENT = 0.01  # near-miss delta (off-by-one cent), still > 0.005 oracle tolerance
 
-def _valid_app(rng: random.Random) -> tuple[PayApplication, ContractContext]:
+
+def _valid_app(rng: random.Random, difficulty: float) -> tuple[PayApplication, ContractContext]:
     n_lines = rng.randint(4, 8)
+    n_decoy = rng.randint(0, round(difficulty * 3))  # extra valid lines to scan
     lines: list[SOVLine] = []
-    descriptions = rng.sample(WORK, n_lines)
+    descriptions = rng.sample(WORK, n_lines + n_decoy)
     contract_sum = 0.0
     prior_total = 0.0
     prior_cumulative: dict[str, float] = {}
@@ -51,7 +72,9 @@ def _valid_app(rng: random.Random) -> tuple[PayApplication, ContractContext]:
             cumulative=cumulative,
             balance=round(contract - cumulative, 2),
         ))
-    retainage_pct = rng.choice([0.05, 0.10, 0.0])
+    state = rules.get(rng.choice(rules.states()))
+    overall_done = sum(l.cumulative for l in lines) / contract_sum if contract_sum else 0.0
+    retainage_pct = rules.effective_retainage_pct(state, overall_done)
     completed = round(sum(l.cumulative for l in lines), 2)
     less_ret = round(completed * retainage_pct, 2)
     prior_payments = round(prior_total * rng.uniform(0.9, 1.0), 2)
@@ -61,7 +84,8 @@ def _valid_app(rng: random.Random) -> tuple[PayApplication, ContractContext]:
     ctx = ContractContext(contract_sum=round(contract_sum, 2),
                           retainage_pct=retainage_pct,
                           prior_cumulative=prior_cumulative,
-                          change_orders=[co], waiver_amount=due)
+                          change_orders=[co], waiver_amount=due,
+                          state=state.state, difficulty=difficulty)
     payapp = PayApplication(lines=lines, completed_stored=completed,
                             less_retainage=less_ret, prior_payments=prior_payments,
                             current_due=due)
@@ -72,21 +96,23 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
                   difficulty: float = 0.5):
     if injections is None:
         injections = []
-    payapp, ctx = _valid_app(rng)
+    payapp, ctx = _valid_app(rng, difficulty)
     inj = set(injections)
+    pristine = [l.model_copy() for l in payapp.lines]
 
     if ExceptionType.MATH_ERROR in inj and payapp.lines:
         line = payapp.lines[0]
-        line.this_period = round(line.this_period + 500, 2)
+        delta = CENT if difficulty >= 0.6 else BIG_DELTA[ExceptionType.MATH_ERROR]
+        line.this_period = round(line.this_period + delta, 2)
     if ExceptionType.OVERPAYMENT in inj and payapp.lines:
         line = payapp.lines[-1]
         line.cumulative = round(line.contract_amount * 1.1, 2)
         line.this_period = round(line.cumulative - ctx.prior_cumulative[line.description], 2)
         line.balance = round(line.contract_amount - line.cumulative, 2)
     if ExceptionType.PERCENT_OVERSTATED in inj and payapp.lines:
-        payapp.lines[0].percent_complete = 1.05
+        payapp.lines[0].percent_complete = 1.001 if difficulty >= 0.6 else 1.05
     if ExceptionType.DOUBLE_COUNT in inj and payapp.lines:
-        dup = payapp.lines[0].model_copy()
+        dup = pristine[0].model_copy()  # pristine: no injected error leaked into the dup
         payapp.lines.append(dup)
         ctx.contract_sum = round(ctx.contract_sum + dup.contract_amount, 2)
     if ExceptionType.CO_EXCEEDED in inj:
@@ -95,15 +121,15 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
     # Recompute G702 summary fields consistently (order matters).
     completed = round(sum(l.cumulative for l in payapp.lines), 2)
     if ExceptionType.TOTAL_MISMATCH in inj:
-        completed = round(completed + 1000, 2)
+        completed = round(completed + (CENT if difficulty >= 0.6 else 1000), 2)
     payapp.completed_stored = completed
     less_ret = round(completed * ctx.retainage_pct, 2)
     if ExceptionType.RETAINAGE_ERROR in inj:
-        less_ret = round(less_ret + 500, 2)
+        less_ret = round(less_ret + (CENT if difficulty >= 0.6 else 500), 2)
     payapp.less_retainage = less_ret
     due = round(completed - less_ret - payapp.prior_payments, 2)
     if ExceptionType.PRIOR_PAYMENT_ERROR in inj:
-        due = round(due + 750, 2)
+        due = round(due + (CENT if difficulty >= 0.6 else 750), 2)
     payapp.current_due = due
 
     if ExceptionType.WAIVER_MISSING in inj:
@@ -124,9 +150,11 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
             return Task(
                 task_id=f"pay-{seed}-{rng.randint(0, 10**9):09d}",
                 seed=seed, payapp=payapp, context=ctx,
-                image_payapp_sha256=hashlib.sha256(img).hexdigest(),
+                image_payapp_sha256=hashlib.sha256(
+                    _raw_pixels(img)).hexdigest(),
                 expected=verify(payapp, ctx),
                 signature=signature(payapp, ctx),
+                difficulty=difficulty,
             )
     raise RuntimeError(f"oracle gate failed n_exceptions={n_exceptions}")
 
@@ -157,6 +185,46 @@ def render_app(payapp: PayApplication, ctx: ContractContext) -> bytes:
                f"{l.this_period:10g} {l.cumulative:10g} {l.balance:10g}",
                fill="black", font=small)
         y += 16
+    img = _augment(img, ctx)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
+
+def _raw_pixels(png: bytes) -> bytes:
+    """Raw RGB pixels from a rendered PNG.
+
+    Hash stability: the sha256 self-check must be byte-stable across
+    environments. PNG encoding (zlib/compression) varies by OS, so hash the
+    decoded pixels, not the compressed bytes.
+    """
+    return Image.open(io.BytesIO(png)).tobytes()
+
+
+def _augment(img: Image.Image, ctx: ContractContext) -> Image.Image:
+    """Deterministic scan/OCR noise + hand-stamp, seeded from the app signature.
+
+    Deterministic so re-rendering from the stored structured fields reproduces
+    byte-identical images (dataset builder relies on this)."""
+    diff = getattr(ctx, "difficulty", 0.5)
+    data = {"ctx": ctx.model_dump(mode="json"), "d": diff}
+    seed = int(hashlib.sha256(
+        json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:16], 16)
+    rng = random.Random(seed)
+    if diff >= 0.3:
+        img = img.rotate(rng.uniform(-0.8, 0.8), fillcolor="white", expand=False)
+        img = img.filter(ImageFilter.GaussianBlur(radius=rng.uniform(0.1, 0.5)))
+    if diff >= 0.55:
+        d = ImageDraw.Draw(img)
+        for _ in range(int(diff * 120)):
+            x, y = rng.randint(0, img.size[0] - 1), rng.randint(0, img.size[1] - 1)
+            g = rng.randint(170, 255)
+            d.point((x, y), fill=(g, g, g))
+    if diff >= 0.8:
+        stamp = ImageFont.load_default(size=26)
+        d = ImageDraw.Draw(img)
+        for i, lab in enumerate(["RECEIVED", "PAID"]):
+            ox = rng.randint(80, 480)
+            oy = rng.randint(60, 300) + i * rng.randint(120, 220)
+            d.text((ox, oy), lab, fill=(220, 60, 60), font=stamp)
+    return img

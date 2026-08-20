@@ -1,15 +1,37 @@
 PY ?= uv run
+export UV_NO_EDITABLE ?= 1
 
-.PHONY: sync validate study bench
+BENCH := forge/data/benchmark.jsonl
+BENCH_FALLBACK := forge/data/val.jsonl
+
+.PHONY: sync validate study bench bench-gen eval train
 
 sync:
 	cd forge && uv sync --no-editable --extra dev && chflags -R nohidden .venv
+	- cd model && uv sync --no-editable --extra dev && chflags -R nohidden .venv
+	- cd eval && uv sync --no-editable --extra dev && chflags -R nohidden .venv
 
 validate:
 	cd forge && uv run python -m pytest -q
+	- cd model && uv run python -m pytest -q
+	- cd eval && uv run python -m pytest -q
 
 study:
 	cd forge && $(PY) python -m plumb_forge.cli pilot --seed 7 --n 400
 
-bench:
-	cd model && $(PY) python -m plumb_model.benchmark_eval --tasks-file data/benchmark.jsonl
+train:
+	cd model && $(PY) python -m plumb_model.train --data ../$(BENCH)
+
+train-smoke:
+	cd model && $(PY) python -m plumb_model.train --data ../$(BENCH) --smoke
+
+bench-gen:
+	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --out data/benchmark.jsonl
+
+bench: bench-gen
+	cd model && $(PY) python -m plumb_model.benchmark_eval --tasks-file ../$(BENCH)
+
+eval:
+	@if [ -f $(BENCH) ]; then T=../$(BENCH); else echo "note: $(BENCH) missing; using $(BENCH_FALLBACK)"; T=../$(BENCH_FALLBACK); fi; \
+	cd eval && uv run python -m plumb_eval mock --tasks "$$T" --out ../forge/data/results.jsonl --mode oracle --workers 8 \
+	&& uv run python -m plumb_eval score --tasks "$$T" --predictions ../forge/data/results.jsonl

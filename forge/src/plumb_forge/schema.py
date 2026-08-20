@@ -72,6 +72,8 @@ class ContractContext(BaseModel):
     prior_cumulative: dict[str, float]  # line description -> prior cumulative
     change_orders: list[ChangeOrder] = Field(default_factory=list)
     waiver_amount: float = 0.0
+    state: str = "DEFAULT"       # rule-registry state; DEFAULT == flat CONTRACTS §3
+    difficulty: float = 0.5      # generation difficulty 0..1 (drives augmentation)
 
 
 class PayApplication(BaseModel):
@@ -105,3 +107,5 @@ class Task(BaseModel):
     image_payapp_sha256: str
     expected: Verdict
     signature: str
+    difficulty: float = 0.5
+    partition: str = "pilot"  # "train" | "val" | "benchmark" | "pilot"

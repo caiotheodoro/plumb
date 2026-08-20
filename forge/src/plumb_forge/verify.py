@@ -13,6 +13,7 @@ from .schema import (
     Exception_,
     PayApplication,
     Severity,
+    SOVLine,
     Verdict,
 )
 
@@ -104,18 +105,17 @@ def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
                             f"applied <= {co.approved_amount:g}",
                             f"CO {co.number}", "cap applied to the approved entitlement"))
 
-    seen_desc: dict[str, int] = {}
+    seen_desc: dict[str, list[SOVLine]] = {}
     for line in payapp.lines:
-        seen_desc[line.description] = seen_desc.get(line.description, 0) + 1
-    for desc, n in seen_desc.items():
-        if n > 1:
-            amts = {round(l.contract_amount, 2)
-                    for l in payapp.lines if l.description == desc}
-            if len(amts) == 1:
-                out.append(_exc(ExceptionType.DOUBLE_COUNT, desc,
-                                f"listed {n}x at {amts.pop():g}",
-                                "listed once", "G703",
-                                "remove the duplicated line"))
+        seen_desc.setdefault(line.description, []).append(line)
+    for desc, dupes in seen_desc.items():
+        if len(dupes) > 1:
+            amts = {round(l.contract_amount, 2) for l in dupes}
+            amounts = " ".join(f"{a:g}" for a in sorted(amts))
+            out.append(_exc(ExceptionType.DOUBLE_COUNT, desc,
+                            f"listed {len(dupes)}x at {amounts}",
+                            "listed once", "G703",
+                            "remove the duplicated line"))
 
     if payapp.current_due > ctx.waiver_amount + 0.005:
         out.append(_exc(ExceptionType.WAIVER_MISSING, "waivers",

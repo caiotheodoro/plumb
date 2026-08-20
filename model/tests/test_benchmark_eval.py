@@ -1,0 +1,226 @@
+"""Benchmark eval: MockProvider, normalization bridge, checkpoint/resume."""
+
+import json
+import random
+from pathlib import Path
+
+from plumb_forge.generate import task
+from plumb_model.benchmark_eval import (
+    APIProvider,
+    _load_done_ids,
+    _predict_one,
+    make_provider,
+    normalize_severity,
+    normalize_type,
+    run_benchmark,
+    to_forge_verdict,
+)
+from plumb_model.schema import VerdictOut, parse
+
+
+def _write_tasks(path: Path, *tasks) -> None:
+    path.write_text("".join(t.model_dump_json() + "\n" for t in tasks))
+
+
+def test_mock_provider_full_parse_rate(tmp_path: Path):
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "results.jsonl"
+
+    res = run_benchmark(tasks_file, "mock", 1, out)
+
+    assert res["scored_now"] == 1
+    assert res["summary"]["parse_rate"] == 1.0
+    row = json.loads(out.read_text().splitlines()[0])
+    assert set(row) >= {"task_id", "model", "predicted", "raw"}
+    assert row["task_id"] == t.task_id
+    assert row["model"] == "mock"
+    assert row["predicted"]["verdict"] == t.expected.verdict
+    assert row["raw"]
+
+
+def test_checkpoint_resume_second_run_processes_zero(tmp_path: Path):
+    tasks = [task(random.Random(7), seed=7, n_exceptions=1)
+             for _ in range(3)]
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, *tasks)
+    out = tmp_path / "results.jsonl"
+
+    first = run_benchmark(tasks_file, "mock", 1, out)
+    second = run_benchmark(tasks_file, "mock", 1, out)
+
+    assert first["scored_now"] == 3
+    assert second["scored_now"] == 0
+    rows = [json.loads(ln) for ln in out.read_text().splitlines() if ln.strip()]
+    assert len(rows) == 3
+    assert {r["task_id"] for r in rows} == {t.task_id for t in tasks}
+
+
+def test_resume_appends_only_missing(tmp_path: Path):
+    rng = random.Random(7)
+    t1 = task(rng, seed=7, n_exceptions=1)
+    t2 = task(rng, seed=8, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t1, t2)
+    out = tmp_path / "results.jsonl"
+    out.write_text(json.dumps({"task_id": t1.task_id, "model": "mock",
+                               "predicted": None, "raw": "", "score": {}}) + "\n")
+
+    res = run_benchmark(tasks_file, "mock", 1, out)
+
+    assert res["scored_now"] == 1
+    rows = [json.loads(ln) for ln in out.read_text().splitlines() if ln.strip()]
+    assert len(rows) == 2
+    assert {r["task_id"] for r in rows} == {t1.task_id, t2.task_id}
+
+
+def test_normalization_bridge_free_strings_to_enums():
+    assert normalize_type("MATH_ERROR") == "MATH_ERROR"
+    assert normalize_type("  math error ") == "MATH_ERROR"
+    assert normalize_type("MATH ERROR") == "MATH_ERROR"
+    assert normalize_type("Arithmetic Error") == "MATH_ERROR"
+    assert normalize_type("retainage error") == "RETAINAGE_ERROR"
+    assert normalize_type("totally-made-up-class") is None
+    assert normalize_type("") is None
+    assert normalize_severity("high") == "HIGH"
+    assert normalize_severity("Med") == "MEDIUM"
+    assert normalize_severity("critical") == "HIGH"
+    assert normalize_severity("urgent") is None
+
+
+def test_to_forge_verdict_bridges_and_drops_unknown():
+    from plumb_forge.schema import ExceptionType, Verdict
+
+    out = parse('{"verdict": "FLAG", "exceptions": ['
+                '{"type": "math error", "severity": "high", "line": "l"},'
+                '{"type": "NOT_A_REAL_TYPE", "severity": "HIGH", "line": "l"}]}')
+    fv = to_forge_verdict(out)
+    assert isinstance(fv, Verdict)
+    assert fv.verdict == "FLAG"
+    assert [e.type for e in fv.exceptions] == [ExceptionType.MATH_ERROR]
+    assert to_forge_verdict(None) is None
+
+
+def test_predict_one_mock_returns_verdict_out(tmp_path: Path):
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    from plumb_forge.generate import render_app
+
+    img = render_app(t.payapp, t.context)
+    parsed = _predict_one(t, "mock", img)
+    assert isinstance(parsed, VerdictOut)
+    assert parsed.verdict == t.expected.verdict
+
+
+def test_unknown_provider_raises():
+    import pytest
+
+    with pytest.raises(KeyError):
+        make_provider("no-such-model")
+
+
+def test_api_provider_payload_and_post_hook(monkeypatch):
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    from plumb_forge.generate import render_app
+
+    captured = {}
+
+    def fake_post(url, headers, body):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["body"] = body
+        return {"choices": [{"message": {"content":
+                                         '{"verdict":"PASS","exceptions":[]}'}}]}
+
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", "http://llm.local/v1")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    monkeypatch.setenv("LLM_API_KEY", "sk-test")
+    from plumb_model.config import reset_config
+    reset_config()
+    provider = make_provider("deepseek-v4-flash")
+    provider._post = staticmethod(fake_post)
+
+    img = render_app(t.payapp, t.context)
+    raw = provider.predict(t, img)
+
+    assert raw == '{"verdict":"PASS","exceptions":[]}'
+    assert captured["url"] == "http://llm.local/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer sk-test"
+    assert captured["body"]["model"] == "deepseek-v4-flash"
+    assert captured["body"]["temperature"] == 0
+    assert captured["body"]["messages"][0]["role"] == "system"
+    # DeepSeek is text_mode=True -> user content is a string, not image list
+    assert isinstance(captured["body"]["messages"][1]["content"], str)
+    assert "G703 SCHEDULE OF VALUES" in captured["body"]["messages"][1]["content"]
+
+
+def test_api_provider_raises_without_endpoint(monkeypatch):
+    import pytest
+
+    from plumb_model.config import build_config, reset_config
+
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("QWEN_BASE_URL", raising=False)
+    monkeypatch.delenv("DEEPSEEK_BASE_URL", raising=False)
+    # Isolate from the repo .env: force all base URLs empty.
+    monkeypatch.setenv("QWEN_BASE_URL", "")
+    monkeypatch.setenv("DEEPSEEK_BASE_URL", "")
+    monkeypatch.setenv("LLM_BASE_URL", "")
+    reset_config()
+    provider = APIProvider()
+    provider.name = "stub"
+    with pytest.raises(NotImplementedError):
+        provider.predict(None, b"\x89PNG")
+
+
+def test_local_provider_lazy_no_torch(tmp_path: Path):
+    import pytest
+
+    from plumb_model.benchmark_eval import LocalHFProvider
+
+    provider = LocalHFProvider()
+    with pytest.raises(NotImplementedError):
+        provider.predict(None, b"\x89PNG")
+
+
+def test_load_done_ids_skips_blank_lines(tmp_path: Path):
+    out = tmp_path / "results.jsonl"
+    out.write_text(json.dumps({"task_id": "a"}) + "\n\n" + json.dumps({"task_id": "b"}) + "\n")
+    assert _load_done_ids(out) == {"a", "b"}
+
+
+def test_normalization_bridge_handles_free_strings():
+    out = VerdictOut(
+        verdict="FLAG",
+        exceptions=[
+            {"type": "math error", "severity": "high", "line": "l",
+             "observed": "o", "corrected": "c", "citation": "", "correction": ""},
+            {"type": "TOTAL DOES NOT TIE", "severity": "MED", "line": "l",
+             "observed": "o", "corrected": "c", "citation": "", "correction": ""},
+        ],
+    )
+    fv = to_forge_verdict(out)
+    assert fv is not None
+    assert fv.verdict == "FLAG"
+    assert len(fv.exceptions) == 2
+    assert fv.exceptions[0].type.value == "MATH_ERROR"
+    assert fv.exceptions[0].severity.value == "HIGH"
+    assert fv.exceptions[1].type.value == "TOTAL_MISMATCH"
+
+
+def test_normalization_bridge_drops_unknown():
+    out = VerdictOut(verdict="FLAG", exceptions=[
+        {"type": "TOTALLY_FAKE", "severity": "HIGH", "line": "l",
+         "observed": "o", "corrected": "c", "citation": "", "correction": ""}])
+    fv = to_forge_verdict(out)
+    assert fv is not None
+    assert fv.exceptions == []
+
+
+def test_normalize_type_severity():
+    assert normalize_type("  MATH ERROR ") == "MATH_ERROR"
+    assert normalize_type("ARITHMETIC") == "MATH_ERROR"
+    assert normalize_type("nonsense") is None
+    assert normalize_severity("CRITICAL") == "HIGH"
+    assert normalize_severity("LOW") == "LOW"
+    assert normalize_severity("meh") is None
