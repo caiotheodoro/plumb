@@ -79,7 +79,9 @@ fi
 if [ "$ENGINE" = "vllm" ]; then
   SERVECMD="pip install -q vllm && vllm serve $MODEL --served-model-name $SERVED --port 8000 --max-model-len 16384 --host 0.0.0.0"
 else
-  SERVECMD="curl -fsSL https://ollama.com/install.sh | sh && ollama serve & sleep 5 && ollama run $MODEL"
+  # ollama + GGUF: most robust for the new qwen3_5 arch. Pulls from HF registry.
+  SERVECMD="curl -fsSL https://ollama.com/install.sh | sh && ollama serve > /var/log/ollama-serve.log 2>&1 & sleep 8 && ollama pull $MODEL"
+  echo "# NOTE: ollama shim = http://localhost:11434/v1, model id = '$MODEL'"
 fi
 
 USERDATA=$(cat <<EOF
@@ -103,7 +105,7 @@ INSTANCE_ID=$(aws ec2 run-instances \
   --image-id "$AMI" --instance-type "$ITYPE" \
   --iam-instance-profile "Name=$ROLE_NAME" \
   --security-group-ids "$SG_ID" \
-  --block-device-mappings '[{"DeviceName":"/dev/sda1","VolumeSize":64,"Ebs":{"VolumeType":"gp3"}}]' \
+  --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":64,"VolumeType":"gp3"}}]' \
   --tag-specifications '[{"ResourceType":"instance","Tags":[
      {"Key":"Name","Value":"'"$NAME"'"},
      {"Key":"project","Value":"plumb"},

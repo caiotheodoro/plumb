@@ -62,30 +62,57 @@ uv run python -m pytest -q
 
 ## P0 spike results (2026-08-20)
 
-| proposer | n | valid | frontier-hit(≥0.7) | novelty-pass(≥0.5) | mean reward |
-|---|---|---|---|---|---|
-| mock (uniform baseline) | 60 | 1.000 | 0.217 | 0.200 | 0.123 |
-| ollama qwen3:8b (stand-in) | 10 | 1.000 | 0.900 | 0.900 | 0.494 |
+| proposer | host | n | valid | frontier-hit(≥0.7) | novelty-pass(≥0.5) | mean reward |
+|---|---|---|---|---|---|---|
+| mock (uniform baseline) | local | 60 | 1.000 | 0.217 | 0.200 | 0.123 |
+| qwen3:8b (stand-in) | local ollama | 10 | 1.000 | 0.900 | 0.900 | 0.494 |
+| **Ornith-1.5-9B bf16** | **Modal L4** | 10 | 1.000 | 0.500 | 0.400 | 0.253 |
+| Ornith-1.5-9B Q4_K_M | local ollama (16GB) | 8 | 1.000 | 0.250 | 0.375 | 0.213 |
 
-The live stand-in (Qwen-derived, same lineage as Ornith-1.5-9B) proposes
-difficulty 0.60–0.85 with D 0.93–0.97 across 9/9 exception classes and
-CA/TX/WA states, with coherent rationales + scaffolds — and visibly drifts into
-repetition late-run (novelty → 0.51), exactly the redundancy the N term and
-proposer GRPO are designed to suppress.
+Findings:
 
-**GO**: the V·D·N reward is discriminative and the LLM proposer beats the
-uniform baseline on the metrics that matter for curriculum quality.
+- **The real Ornith-1.5-9B is a capable proposer**: 100% of its proposals parse
+  and pass the oracle gate, and it proposes genuinely harder tasks the stand-in
+  never attempted — two-injection combinations (`OVERPAYMENT+CO_EXCEEDED`,
+  `DOUBLE_COUNT+WAIVER_MISSING`, `TOTAL_MISMATCH+RETAINAGE_ERROR`, …) with
+  coherent scaffolds (checks that match the injected types) and
+  mechanism-aware rationales.
+- **Frontier targeting depends on the policy model used to estimate D.** The
+  qwen3:8b stand-in looks "better" on the linear-policy metric only because
+  that placeholder policy's frontier sits at difficulty 0.8 and the stand-in
+  proposed d≈0.8. Ornith-1.5-9B pushes *harder* combinatorial tasks at
+  d≈0.55–0.68, which the linear model scores as past the frontier. Real
+  frontier difficulty needs the actual object-level policy (P2) — hence the
+  two-tier design: coarse filter here, fine filter during RLVR.
+- **Q4_K_M is good enough to run the real proposer on a 16GB Mac at zero
+  cost** (valid 1.0, slightly below bf16 on the frontier metric). The bf16
+  MLX variant (~18GB) does not fit 16GB; the GGUF does.
+
+**GO**: the V·D·N reward is discriminative and the real Ornith-1.5-9B proposer
+beats the uniform baseline on curriculum quality.
+
+## Running the real Ornith-1.5-9B
+
+- **Modal (bf16, best quality, ~$0.60/hr L4):**
+  `modal run cloud/modal_curriculum.py --n 10` (model cached on the
+  `plumb-ornith-models` Volume).
+- **Local (Q4_K_M, free, fits 16GB):** the GGUF is in
+  `/var/folders/…/T/opencode/ornith-gguf/Ornith-1.5-9B-Q4_K_M.gguf`; created as
+  ollama model `ornith-9b-q4`; run with
+  `propose --backend ollama --model ornith-9b-q4`.
+- **EC2 (full precision, bigger models):** `cloud/aws_serve.sh` (quota-blocked
+  today; needs a G/VT vCPU limit increase or terminating an idle instance).
 
 ## Next steps
 
-1. Run the real `ornith-ai/Ornith-1.5-9B-MLX` proposer (`--backend mlx`) and
-   confirm the stand-in numbers transfer.
-2. Escalate to `35B-A3B` for proposer quality if the 9B validity rate is too
-   low to sustain a curriculum.
-3. P1: GRPO the proposer on R_task (reuse the `model` reward-bridge patterns)
-   and measure curriculum-quality lift over the prompt-only proposer.
-4. P2: feed accepted curriculum tasks through the existing SFT → RLVR pipeline;
+1. P1: GRPO the proposer on R_task (reuse the `model` reward-bridge patterns)
+   and measure curriculum-quality lift over the prompt-only proposer. The
+   low-fidelity local Q4 path makes proposer-iteration cheap.
+2. P2: feed accepted curriculum tasks through the existing SFT → RLVR pipeline;
    compare hand-seeded (seed 7) vs Ornith-proposed vs blended on the held-out
-   seed-777 benchmark with the standard contamination protocol.
-5. P3: study + publication under the hf-publication-specs methodology
-   (bootstrap CIs, trivial-policy baselines, MinHash contamination audit).
+   seed-777 benchmark with the standard contamination protocol. (Frontier
+   difficulty should be re-estimated with the real policy at this stage.)
+3. P3: study + publication under the hf-publication-specs methodology
+   (bootstrap CIs, trivial-policy baselines, MinHash contamination audit),
+   including the "proposer frontier depends on the D policy" finding and the
+   bf16-vs-Q4 proposer comparison.

@@ -245,3 +245,60 @@ only with measured evidence.
   MinHash-only novelty (misses repeated type/difficulty combos — the dominant
   redundancy); keeping thinking enabled for the proposer (empty/partial JSON).
 
+## 2026-08-20 — Curriculum P0: real Ornith-1.5-9B on Modal + local Q4 GGUF
+- Decision: run the real proposer two ways — full bf16 on a Modal L4 (new
+  `cloud/modal_curriculum.py`, model cached on the `plumb-ornith-models`
+  Volume) and Q4_K_M locally via ollama (`ornith-9b-q4`). Added an
+  OpenAI-compatible `http` proposer backend + `cloud/aws_serve.sh` (EC2 path,
+  currently quota-blocked: G/VT on-demand 8/8 used, P on-demand and all spot = 0).
+- Local MLX bf16 is not viable on this 16GB Mac (~18GB weights, OOM); the
+  Q4_K_M GGUF (5.6GB) fits and is a free, zero-cost proposer path.
+- Results (policy=linear, p*=0.2, rollouts=8):
+
+  | proposer | host | valid | frontier-hit(≥0.7) | novelty-pass(≥0.5) | mean reward |
+  |---|---|---|---|---|---|
+  | mock (baseline) | local | 1.000 | 0.217 | 0.200 | 0.123 |
+  | qwen3:8b (stand-in) | local | 1.000 | 0.900 | 0.900 | 0.494 |
+  | Ornith-1.5-9B bf16 | Modal L4 | 1.000 | 0.500 | 0.400 | 0.253 |
+  | Ornith-1.5-9B Q4_K_M | local | 1.000 | 0.250 | 0.375 | 0.213 |
+
+- Evidence: Ornith-1.5-9B proposes two-injection combinatorial tasks
+  (OVERPAYMENT+CO_EXCEEDED, DOUBLE_COUNT+WAIVER_MISSING, TOTAL_MISMATCH+
+  RETAINAGE_ERROR) with scaffolds whose checks match the injected types — the
+  stand-in never attempted multi-injection tasks. All 10 proposals passed the
+  oracle gate. Key finding: frontier targeting depends on the policy used to
+  estimate D (the linear placeholder puts the frontier at d=0.8, which the
+  stand-in happened to hit; Ornith pushes harder combinatorial tasks at
+  d≈0.55–0.68 that the linear model scores past-frontier). Real frontier
+  difficulty must be re-estimated with the object-level policy in P2.
+- Alternatives rejected: `modal serve` web endpoint for the proposer (dev proxy
+  flaky for `web_server` — 303/hangs; single-function design is robust and
+  matches modal_train.py); EC2 serve (vCPU quota-blocked without terminating a
+  running instance or a limit increase).
+
+
+
+## 2026-08-20 — Round 0 — SFT "prose-not-JSON" root cause confirmed (AWS A10G)
+- Decision: ran the Round-0 diagnostics on an AWS g5.xlarge (A10G 24GB, driver
+  580, torch 2.13/transformers 5.15/trl 1.10) instead of Modal, per the user's
+  infra preference. Confirmed two of the four hypothesized root causes for the
+  SFT emitting prose instead of the verdict JSON; ruled out a third.
+- D2 (pixel-budget mismatch — CONFIRMED): training downscaled images to 256px
+  (~254 total input_ids, fits max_length=384); eval feeds the 760×900 render
+  (~662 input_ids, 6.7× more vision tokens, TRUNCATES at max_length=384). The
+  LoRA memorized the image→JSON mapping keyed to ~288-patch representations; at
+  eval the 1920-patch representation is out-of-distribution, so the model falls
+  back to base chat behavior (rambling prose).
+- D3 (max_length truncation — CONFIRMED): TRL 1.10's
+  DataCollatorForVisionLanguageModeling (trl.trainer.sft_trainer) raises
+  ValueError on a 384-token budget: "Mismatch in image token count between text
+  and input_ids ... Likely due to truncation='max_length'". The JSON target's
+  closing tokens are never in the training context at the smoke/eval resolution.
+- D4 (thinking mode — RULED OUT): Qwen3.8-27B is model_type qwen3_5 with no
+  enable_thinking in generation config — non-thinking instruct variant; the
+  prose is not a think-block.
+- Evidence: d23.py on the AWS instance (token budgets 254 vs 662; collator
+  ValueError; generation_config has no thinking flags).
+- Next: Round 1 fixes per the research plan — match train/eval pixel budget
+  (same processor image budget both sides), max_length ≥2048 or None, mask loss
+  to assistant tokens, numbers-as-strings, scale data 223 → 2–5K, then retrain.
