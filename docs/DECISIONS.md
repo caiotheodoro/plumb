@@ -276,6 +276,35 @@ only with measured evidence.
   matches modal_train.py); EC2 serve (vCPU quota-blocked without terminating a
   running instance or a limit increase).
 
+## 2026-08-20 — P1: proposer GRPO — machinery done, training BLOCKED upstream
+- Decision: build the proposer-GRPO stack (R_task reward wrapper, group
+  advantages + DAPO decoupled clip, per-completion LoRA trainer) and validate
+  the lift on the real proposer. New: `curriculum/src/plumb_curriculum/grpo.py`
+  (pure-python GRPO math + torch twin, 13 unit tests), `grpo_reward.py`
+  (proposal_reward/score_completions), `cloud/modal_proposer_grpo.py` (4-bit/bf16
+  LoRA GRPO trainer on Modal + base-vs-trained eval, model-agnostic via `--model`).
+- **BLOCKER (upstream):** qwen3_5-architecture models (Ornith-1.5-9B AND the
+  entire Qwen3 family — Qwen/Qwen3-4B/8B resolve to qwen3_5) cannot train in
+  transformers 5.15.1: the training/loss forward crashes in
+  `Qwen3_5GatedDeltaNet.forward` — `z.reshape(batch_size, seq_len, -1,
+  head_v_dim)` on a 0-element tensor with batch 0. Reproduced identically
+  across: L4+4-bit (OOM), A100+4-bit (OOM), A100+bf16 (crash), use_cache
+  True/False, explicit position_ids+attention_mask, and on tiny random
+  qwen3_5 configs (partial). The working `model.generate` path (cached decode)
+  is unaffected — generation, parsing, and the V·D·N reward all run fine; only
+  the with-grad loss forward is broken. This mirrors the habeas trl#4488
+  class of upstream-version blockers. Candidate fix: file an HF issue with the
+  repro; train the proposer on a non-qwen3_5 model until fixed.
+- Evidence (real Ornith-1.5-9B, A100 bf16, GRPO eval protocol, seeds 20000-20007,
+  policy=linear p*=0.2): base valid_rate 1.000, frontier_hit 0.25,
+  novelty_pass 0.375, mean_reward 0.145. Qwen3-4B base eval: valid 0.000 (too
+  weak to propose parseable tasks — confirms model quality matters, 9B is the
+  floor). 43 curriculum tests green (1 torch-twin skipped locally).
+- Alternatives rejected: TRL GRPOTrainer (same qwen3_5 forward path would crash;
+  custom loop keeps the failure surface minimal); vLLM-for-logprobs (heavy, same
+  training path); L4 for the 9B loss step (OOM even 4-bit batch-1).
+
+
 
 
 ## 2026-08-20 — Round 0 — SFT "prose-not-JSON" root cause confirmed (AWS A10G)
@@ -302,3 +331,46 @@ only with measured evidence.
 - Next: Round 1 fixes per the research plan — match train/eval pixel budget
   (same processor image budget both sides), max_length ≥2048 or None, mask loss
   to assistant tokens, numbers-as-strings, scale data 223 → 2–5K, then retrain.
+
+## 2026-08-20 — Round 1 — SFT fixes: thinking-off, assistant-only loss, streaming dataset
+- Decision: applied three confirmed fixes before retraining. (1) `enable_thinking=False`
+  in the eval chat template — the Qwen3.8-27B chat template injects
+  "Reasoning effort is set to xhigh" whenever enable_thinking is undefined, pushing the
+  model to emit long reasoning prose before any JSON (verified: the injection disappears
+  with enable_thinking=False). (2) `completion_only_loss=True` in SFTConfig — verified in
+  TRL 1.10's DataCollatorForVisionLanguageModeling that labels were NOT masked (prompt
+  tokens counted in loss); with prompt/completion dataset rows + completion_only_loss=True
+  the prompt is masked (verified: visible=86 ≈ assistant 81 + stop). (3) Streaming dataset
+  via Dataset.from_generator — holding all 3881 full-res PIL images (~8GB) plus the model
+  download OOM-killed the g5.xlarge (16GB RAM, kernel OOM at ~15GB RSS); a generator keeps
+  only the current batch's images in RAM.
+- Rationale: the two format bugs (thinking injection + unmasked prompt loss) fully explain
+  the prose-not-JSON failure even on memorized training tasks; the OOM was an infra blocker
+  on the 16GB instance (g5.2xlarge was unavailable — vCPU quota 8 fully used by the suture
+  repo's g6.xlarge, and we must not touch another session's instance).
+- Evidence: verify_format.py on the AWS instance (chat-template injection diff;
+  collator label masking 0 → prompt-masked with completion_only_loss=True); dmesg OOM kill
+  of pid 3127/4117 at ~15GB anon-rss.
+- Alternatives rejected: g5.2xlarge for headroom (vCPU quota exhausted by suture);
+  pre-downscaling images for memory (violates the pixel-budget fix).
+
+## 2026-08-20 — Round 1 — Training now runs on 24GB after lm_head bf16 patch
+- Decision: patched TRL 1.10's `sft_trainer._chunk` to compute logits in the
+  model's bf16 dtype instead of upcasting to fp32. Root cause of repeated
+  `torch.OutOfMemoryError` (tried to allocate 4.74 GiB) on both 16GB and 24GB
+  GPUs: Qwen3.8-27B has vocab 248,320 × hidden 5120 → the lm_head is ~5GB in
+  fp32, and TRL's `_chunk` materializes `h.float() @ w.float().t()` every
+  forward — a FIXED allocation independent of max_length (identical OOM at
+  384/1024/2048/4096). Reduced image to 512px (IMAGE_MAX_SIDE) + max_length
+  1024 for headroom; bf16 patch was the actual fix.
+- Rationale: the A10G 24GB could load the 4-bit base (~17GB used) but the fp32
+  lm_head matmul needed ~4.7GB more with only ~4GB free. Keeping the CE matmul
+  in bf16 halves that footprint; bf16 is the model's compute dtype so accuracy
+  impact is negligible for a task scored by a deterministic oracle.
+- Evidence: training now RUNNING on g5.xlarge (A10G 24GB): GPU 81% util, 20.6GB
+  used, ~20s/step, 1942 steps (3881 tasks × 2 epochs), launched detached via
+  setsid; earlier runs OOM-killed at the first step with the identical 4.74GiB
+  allocation across all max_length values.
+- Alternatives rejected: max_length shrinking alone (didn't help — fixed alloc);
+  g5.2xlarge (vCPU quota 8 exhausted by the suture repo's g6.xlarge); smaller
+  images below 512 (would reintroduce train/eval mismatch risk).

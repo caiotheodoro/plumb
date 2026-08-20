@@ -103,11 +103,27 @@ beats the uniform baseline on curriculum quality.
 - **EC2 (full precision, bigger models):** `cloud/aws_serve.sh` (quota-blocked
   today; needs a G/VT vCPU limit increase or terminating an idle instance).
 
+## P1 — Proposer GRPO (status: machinery done, training blocked upstream)
+
+- `grpo.py` — group advantages + DAPO decoupled clip (eps_low 0.2 / eps_high
+  1.0, methodology §3.2) + torch twin; `grpo_reward.py` — R_task reward wrapper
+  for rollout scoring; `cloud/modal_proposer_grpo.py` — model-agnostic LoRA GRPO
+  trainer (Modal) with base-vs-trained eval on the same seeds.
+- **Real Ornith-1.5-9B base-eval (A100 bf16, GRPO protocol, seeds 20000+):**
+  valid 1.000, frontier-hit 0.25, novelty-pass 0.375, mean reward 0.145.
+- **Upstream blocker:** the qwen3_5 architecture (Ornith-1.5-9B and the whole
+  Qwen3 family here) crashes in the with-grad loss forward —
+  `Qwen3_5GatedDeltaNet` reshapes a 0-element tensor (batch 0). Generation +
+  parsing + V·D·N reward all work; only training the proposer policy is broken
+  in transformers 5.15.1. See docs/DECISIONS.md 2026-08-20 for the full repro
+  and workaround attempts. Next: train the proposer on a non-qwen3_5 model, or
+  upstream-fix, or go straight to P2 (feed the P0 accepted curriculum through
+  the object-level RLVR path, which trains on Qwen3.8-27B-VL and is unaffected).
+
 ## Next steps
 
-1. P1: GRPO the proposer on R_task (reuse the `model` reward-bridge patterns)
-   and measure curriculum-quality lift over the prompt-only proposer. The
-   low-fidelity local Q4 path makes proposer-iteration cheap.
+1. P1a: proposer GRPO on a clean-trainable base once the qwen3_5 training bug
+   is fixed or bypassed (the machinery + eval harness are ready).
 2. P2: feed accepted curriculum tasks through the existing SFT → RLVR pipeline;
    compare hand-seeded (seed 7) vs Ornith-proposed vs blended on the held-out
    seed-777 benchmark with the standard contamination protocol. (Frontier
