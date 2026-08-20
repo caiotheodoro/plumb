@@ -37,17 +37,24 @@ There is no separate "delta mode" knob.
   ARE the baseline the LLM proposer must beat.
 - `ollama` — local Ollama server (Qwen-family chat template pinned; thinking
   disabled: qwen3-family thinking otherwise eats the token budget and returns
-  empty content — measured).
-- `mlx` — `mlx_lm` + `ornith-ai/Ornith-1.5-9B-MLX` from Hugging Face (the real
-  proposer; requires `pip install mlx-lm` and a first-run model download).
+  empty content — measured). Also serves the real Ornith-1.5-9B GGUF on a
+  16GB Mac: `Ornith-1.5-9B-Q4_K_M.gguf` (~5.4GB) fits where the bf16 MLX
+  (~18GB) cannot.
+- `mlx` — `mlx_lm` + `ornith-ai/Ornith-1.5-9B-MLX` from Hugging Face. Apple
+  Silicon only, and the bf16 MLX needs >16GB RAM (OOM on this machine).
+- `http` — any OpenAI-compatible `/v1/chat/completions` endpoint (vLLM,
+  SGLang, Ollama's OpenAI shim). This is the EC2 serve path: `cloud/aws_serve.sh`
+  launches an SSM-managed g6.xlarge serving Ornith-1.5-9B on :8000, accessed
+  locally through an SSM port-forward tunnel (no public exposure).
 
 ## Run
 
 ```sh
 uv sync --extra dev
 uv run python -m plumb_curriculum.cli propose --backend mock   --n 40   # offline baseline
-uv run python -m plumb_curriculum.cli propose --backend ollama --n 10   # live (stand-in)
-uv run python -m plumb_curriculum.cli propose --backend mlx    --n 10   # live (Ornith-1.5-9B-MLX)
+uv run python -m plumb_curriculum.cli propose --backend ollama --n 10   # local (stand-in or GGUF)
+uv run python -m plumb_curriculum.cli propose --backend mlx    --n 10   # local (Ornith-1.5-9B-MLX, >16GB)
+uv run python -m plumb_curriculum.cli propose --backend http --base-url http://localhost:8000/v1 --model ornith-9b --n 10  # EC2
 uv run python -m plumb_curriculum.cli report  --in-file data/curriculum.jsonl
 uv run python -m plumb_curriculum.cli sweep   --rounds 3 --n 20 --backend mock  # loop skeleton
 uv run python -m pytest -q

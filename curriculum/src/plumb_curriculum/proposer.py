@@ -231,6 +231,7 @@ class MlxProposer(Proposer):
 
     def propose(self, history: list[dict], recent: list[dict], seed: int = 0) -> Proposal:
         mlx_lm, model, tokenizer = self._load()
+        from mlx_lm.sample_utils import make_sampler
         system = SYSTEM_PROMPT.format(schema=schema_description(), pass_rate=0.5)
         user = USER_TEMPLATE.format(
             history=_format_history(history), recent=_format_recent(recent))
@@ -242,9 +243,10 @@ class MlxProposer(Proposer):
             prompt = tokenizer.apply_chat_template(messages, tokenize=False)
         except Exception:
             prompt = f"{system}\n\n{user}"
+        sampler = make_sampler(temp=self.temperature)
         text = mlx_lm.generate(
             model, tokenizer, prompt=prompt,
-            max_tokens=self.max_tokens, temperature=self.temperature,
+            max_tokens=self.max_tokens, sampler=sampler,
         )
         proposal = parse_proposal(text)
         if proposal is None:
@@ -254,7 +256,53 @@ class MlxProposer(Proposer):
         return proposal
 
 
-BACKENDS = {"mock": MockProposer, "ollama": OllamaProposer, "mlx": MlxProposer}
+class HttpProposer(Proposer):
+    """Any OpenAI-compatible /v1/chat/completions endpoint (vLLM, SGLang,
+    Ollama's OpenAI shim, etc.) — the EC2 serve path. Qwen-family thinking is
+    disabled when the server supports it; the reply is parsed strictly."""
+
+    name = "http"
+
+    def __init__(self, base_url: str = "http://localhost:8000/v1",
+                 model: str = "ornith-9b", api_key: str = "EMPTY",
+                 temperature: float = 0.9, max_tokens: int = 1024):
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.api_key = api_key
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+
+    def propose(self, history: list[dict], recent: list[dict], seed: int = 0) -> Proposal:
+        system = SYSTEM_PROMPT.format(schema=schema_description(), pass_rate=0.5)
+        user = USER_TEMPLATE.format(
+            history=_format_history(history), recent=_format_recent(recent))
+        body = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+        }
+        headers = {"Content-Type": "application/json"}
+        if self.api_key and self.api_key != "EMPTY":
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(body).encode(), headers=headers)
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            data = json.loads(resp.read().decode())
+        text = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
+        proposal = parse_proposal(text)
+        if proposal is None:
+            raise ValueError(f"HTTP proposer returned unparseable output: {text[:200]!r}")
+        if proposal.seed != seed:
+            proposal.seed = seed
+        return proposal
+
+
+BACKENDS = {"mock": MockProposer, "ollama": OllamaProposer, "mlx": MlxProposer, "http": HttpProposer}
 
 
 def make_proposer(backend: str, **kwargs) -> Proposer:

@@ -87,17 +87,26 @@ def cli():
 
 @cli.command()
 @click.option("--n", default=40, help="number of proposals in this round")
-@click.option("--backend", default="mock", help="mock|ollama|mlx")
-@click.option("--model", default=None, help="backend model id (ollama/mlx)")
+@click.option("--backend", default="mock", help="mock|ollama|mlx|http")
+@click.option("--model", default=None, help="backend model id (ollama/mlx/http)")
+@click.option("--base-url", default=None, help="OpenAI-compatible base URL for http backend")
+@click.option("--api-key", default="EMPTY", help="API key for http backend")
 @click.option("--policy", default="linear", help="rollout policy: perfect|coin|linear|oracle")
 @click.option("--rollouts", default=8, help="rollouts sampled per task for D")
 @click.option("--base-seed", default=1000)
 @click.option("--out", default="data/curriculum.jsonl")
 @click.option("--buffer", default="data/buffer.jsonl", help="persisted accepted-task buffer")
-def propose(n: int, backend: str, model: str | None, policy: str,
-            rollouts: int, base_seed: int, out: str, buffer: str) -> None:
+def propose(n: int, backend: str, model: str | None, base_url: str | None,
+            api_key: str, policy: str, rollouts: int, base_seed: int,
+            out: str, buffer: str) -> None:
     """One proposer round: propose, render, gate (V), score (D, N), emit records."""
-    proposer_kwargs = {"model": model} if model else {}
+    proposer_kwargs = {}
+    if model:
+        proposer_kwargs["model"] = model
+    if base_url:
+        proposer_kwargs["base_url"] = base_url
+    if backend == "http":
+        proposer_kwargs["api_key"] = api_key
     proposer = make_proposer(backend, **proposer_kwargs)
     p_success = policies.POLICIES[policy]
     accepted = TaskBuffer(_load_buffer(buffer).records())
@@ -178,15 +187,24 @@ def report(in_file: str) -> None:
 @click.option("--n", default=20, help="proposals per round")
 @click.option("--backend", default="mock")
 @click.option("--model", default=None)
+@click.option("--base-url", default=None)
+@click.option("--api-key", default="EMPTY")
 @click.option("--policy", default="linear")
 @click.option("--rollouts", default=8)
 @click.option("--base-seed", default=5000)
 @click.option("--out", default="data/curriculum.jsonl")
 @click.option("--buffer", default="data/buffer.jsonl")
-def sweep(rounds: int, n: int, backend: str, model: str | None, policy: str,
-          rollouts: int, base_seed: int, out: str, buffer: str) -> None:
+def sweep(rounds: int, n: int, backend: str, model: str | None, base_url: str | None,
+          api_key: str, policy: str, rollouts: int, base_seed: int,
+          out: str, buffer: str) -> None:
     """Iterative Ornith-style loop: propose -> V/D/N filter -> buffer -> next round."""
-    proposer_kwargs = {"model": model} if model else {}
+    proposer_kwargs = {}
+    if model:
+        proposer_kwargs["model"] = model
+    if base_url:
+        proposer_kwargs["base_url"] = base_url
+    if backend == "http":
+        proposer_kwargs["api_key"] = api_key
     proposer = make_proposer(backend, **proposer_kwargs)
     p_success = policies.POLICIES[policy]
     accepted = TaskBuffer(_load_buffer(buffer).records())
