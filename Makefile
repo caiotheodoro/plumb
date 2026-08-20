@@ -10,11 +10,13 @@ sync:
 	cd forge && uv sync --no-editable --extra dev && chflags -R nohidden .venv
 	- cd model && uv sync --no-editable --extra dev && chflags -R nohidden .venv
 	- cd eval && uv sync --no-editable --extra dev && chflags -R nohidden .venv
+	- cd curriculum && uv sync --no-editable --extra dev && chflags -R nohidden .venv
 
 validate:
 	cd forge && uv run python -m pytest -q
 	- cd model && uv run python -m pytest -q
 	- cd eval && uv run python -m pytest -q
+	- cd curriculum && uv run python -m pytest -q
 
 study:
 	cd forge && $(PY) python -m plumb_forge.cli pilot --seed 7 --n 400
@@ -30,6 +32,15 @@ bench-gen:
 
 bench: bench-gen
 	cd model && $(PY) python -m plumb_model.benchmark_eval --tasks-file ../$(BENCH)
+
+curriculum:
+	cd curriculum && $(PY) python -m plumb_curriculum.cli propose --backend mock --n 40
+
+curriculum-live:
+	cd curriculum && $(PY) python -m plumb_curriculum.cli propose --backend ollama --n 10
+
+curriculum-report:
+	cd curriculum && $(PY) python -m plumb_curriculum.cli report --in-file data/curriculum.jsonl
 
 eval:
 	@if [ -f $(BENCH) ]; then T=../$(BENCH); else echo "note: $(BENCH) missing; using $(BENCH_FALLBACK)"; T=../$(BENCH_FALLBACK); fi; \

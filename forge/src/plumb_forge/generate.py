@@ -49,9 +49,12 @@ BIG_DELTA = {
 CENT = 0.01  # near-miss delta (off-by-one cent), still > 0.005 oracle tolerance
 
 
-def _valid_app(rng: random.Random, difficulty: float) -> tuple[PayApplication, ContractContext]:
-    n_lines = rng.randint(4, 8)
-    n_decoy = rng.randint(0, round(difficulty * 3))  # extra valid lines to scan
+def _valid_app(rng: random.Random, difficulty: float, n_lines: int | None = None,
+               n_decoy: int | None = None, state: str | None = None) -> tuple[PayApplication, ContractContext]:
+    # Optional curriculum overrides (default None keeps the historical random
+    # behavior exactly — the CONTRACTS.md §3 contract is unchanged).
+    n_lines = rng.randint(4, 8) if n_lines is None else max(4, min(8, int(n_lines)))
+    n_decoy = rng.randint(0, round(difficulty * 3)) if n_decoy is None else max(0, int(n_decoy))
     lines: list[SOVLine] = []
     descriptions = rng.sample(WORK, n_lines + n_decoy)
     contract_sum = 0.0
@@ -72,7 +75,7 @@ def _valid_app(rng: random.Random, difficulty: float) -> tuple[PayApplication, C
             cumulative=cumulative,
             balance=round(contract - cumulative, 2),
         ))
-    state = rules.get(rng.choice(rules.states()))
+    state = rules.get(state) if state is not None else rules.get(rng.choice(rules.states()))
     overall_done = sum(l.cumulative for l in lines) / contract_sum if contract_sum else 0.0
     retainage_pct = rules.effective_retainage_pct(state, overall_done)
     completed = round(sum(l.cumulative for l in lines), 2)
@@ -93,10 +96,12 @@ def _valid_app(rng: random.Random, difficulty: float) -> tuple[PayApplication, C
 
 
 def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = None,
-                  difficulty: float = 0.5):
+                  difficulty: float = 0.5, n_lines: int | None = None,
+                  n_decoy: int | None = None, state: str | None = None):
     if injections is None:
         injections = []
-    payapp, ctx = _valid_app(rng, difficulty)
+    payapp, ctx = _valid_app(rng, difficulty, n_lines=n_lines, n_decoy=n_decoy,
+                             state=state)
     inj = set(injections)
     pristine = [l.model_copy() for l in payapp.lines]
 
@@ -141,10 +146,18 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
 
 
 def task(rng: random.Random, seed: int, n_exceptions: int = 1,
-         difficulty: float = 0.5, max_tries: int = 12) -> Task:
+         difficulty: float = 0.5, max_tries: int = 12,
+         injections: list[ExceptionType] | None = None,
+         n_lines: int | None = None, n_decoy: int | None = None,
+         state: str | None = None) -> Task:
     for _ in range(max_tries):
-        inj = [ExceptionType(rng.choice(ALL)) for _ in range(n_exceptions)]
-        payapp, ctx, injected = generate_pair(rng, inj, difficulty)
+        if injections is None:
+            inj = [ExceptionType(rng.choice(ALL)) for _ in range(n_exceptions)]
+        else:
+            inj = list(injections)
+        payapp, ctx, injected = generate_pair(rng, inj, difficulty,
+                                              n_lines=n_lines, n_decoy=n_decoy,
+                                              state=state)
         if oracle_gate(payapp, ctx, injected):
             img = render_app(payapp, ctx)
             return Task(

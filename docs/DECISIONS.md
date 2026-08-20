@@ -211,3 +211,37 @@ only with measured evidence.
   `plumb-checkpoints/sft/final/` contains adapter weights + processor config.
 - Alternatives rejected: L4 with further shrinking (still OOM); text-only training
   (violates multimodal-native decision); bf16 full model (54 GB, impossible on L4).
+
+## 2026-08-20 — Curriculum engine (Ornith-1.5 pilot) — forge extension + new `curriculum/` package
+- Decision: adopt the Ornith-1.5 self-improvement loop as the automated curriculum
+  engine for pay-app training data. The proposer (Ornith-1.5) emits a *parameter
+  vector* (injection set, difficulty, SOV shape, state, optional scaffold hint);
+  `plumb_forge.generate` renders it into an oracle-gated Task. Curriculum selection
+  uses the blog's multiplicative reward R_task = V * D * N, mapped 1:1 onto existing
+  assets: V = `oracle_gate`, D = `exp(-(p - 0.2)^2/2σ^2)` over policy rollouts
+  (p* = 0.2), N = 1 - max(parameter-type sim, MinHash content sim) vs a task buffer.
+- Generator extension (non-breaking): `_valid_app`/`generate_pair`/`task` accept
+  optional `n_lines`, `n_decoy`, `injections`, `state` overrides; defaults preserve
+  the historical CONTRACTS.md §3 behavior exactly (21 forge tests still green).
+  No CONTRACTS.md change.
+- Novelty representation: the "question" in this closed-world domain is the
+  parameter vector, so novelty is computed at the type level (injection Jaccard +
+  difficulty proximity + state/shape) *and* at the content level (MinHash over
+  normalized shingles — the ReconForge near-dup pattern); exact SHA-256 signature
+  is a hard zero.
+- Backends pluggable: `mock` (uniform sampler = the no-LLM baseline/ablation),
+  `ollama` (local, stand-in), `mlx` (ornith-ai/Ornith-1.5-9B-MLX via mlx_lm).
+  Qwen-family chat template pinned; Ollama proposer disables thinking
+  (`think: false`) — qwen3-family thinking otherwise consumes the whole token
+  budget and returns empty content (measured).
+- Evidence (P0 spike): mock baseline n=60 → valid 1.0, frontier-hit(≥0.7) 0.217,
+  novelty-pass 0.20, mean reward 0.123. Live stand-in (qwen3:8b via Ollama) n=10 →
+  valid 1.0, frontier-hit 0.90, novelty-pass 0.90, mean reward 0.494; proposes
+  difficulty 0.60–0.85 with D 0.93–0.97 across 9/9 exception classes and state
+  variety, drifting into repetition late-run (novelty → 0.51) — the redundancy the
+  N term + proposer GRPO is designed to suppress. 27 curriculum tests green.
+- Alternatives rejected: proposer emitting raw dollar figures (9B model is a weak
+  arithmetic generator — parameter vector keeps validity near-deterministic);
+  MinHash-only novelty (misses repeated type/difficulty combos — the dominant
+  redundancy); keeping thinking enabled for the proposer (empty/partial JSON).
+
