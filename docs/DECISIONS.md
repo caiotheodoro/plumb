@@ -304,6 +304,43 @@ only with measured evidence.
   custom loop keeps the failure surface minimal); vLLM-for-logprobs (heavy, same
   training path); L4 for the 9B loss step (OOM even 4-bit batch-1).
 
+## 2026-08-20 — qwen3_5 training bug: NOT duplicated, NOT a novel arch bug (verified)
+- The batch-0 `Qwen3_5GatedDeltaNet` reshape error is **not filed anywhere**
+  (GitHub/HF exact-match search = 0), but a deep-dive agent + a local repro on
+  the real small qwen3_5 model (Qwen/Qwen3.5-0.8B, LoRA, train mode, grad, all
+  of use_cache/pos/mask/bare/train-after-generate) **all pass on transformers
+  5.15.1**. The batch-0 observed on the 9B Modal runs was a harness/scale
+  artifact, not a clean architecture bug. Related real qwen3_5 bugs ARE already
+  filed+fixed: #44873 (stale rope_deltas, guard in 5.15.1), #44910 (FA2 + 3D
+  position_ids), #46093 (packing leak), #47831 (A_log bf16). Same-mechanism
+  empty-batch bug independently reported in ml-explore/mlx-vlm#1558.
+- Strength verdict: NOT a strong novel finding as stated. The defensible,
+  original finding is the **synthesis** — RL training of the just-released
+  hybrid-linear-attention family (Ornith-1.5, Qwen3.5) hits a wall of
+  version-specific transformers bugs (FA2/3D-pos, packing, A_log, rope_deltas)
+  plus 4-bit OOM and an opaque empty-reshape error, while inference is clean.
+  Worth documenting in the study writeup; the individual bugs are upstream's.
+- Evidence: local repro files in the session temp dir (repro_min/repro_genfirst
+  all OK on Qwen3.5-0.8B); agent report cites #44873/#44910/#46093/#47831,
+  mlx-vlm#1558.
+
+## 2026-08-20 — P2: curriculum -> training sets + head-to-head protocol
+- Decision: export the accepted Ornith-proposed curriculum into forge Task
+  JSONL + SFT shards and run the contamination audit vs the held-out seed-777
+  benchmark. New CLI: `grow` (local Ornith-1.5-9B Q4 via ollama, free) and
+  `export` (assemble + audit). Grew 48 Q4 Ornith tasks + re-rendered 10 Modal
+  bf16 = 58 Ornith tasks; 0 exact signature leaks, 0 MinHash near-dups vs the
+  benchmark. Built SFT shards: hand-seeded 223, Ornith 58, blended 281; all
+  sha-verified 0 mismatch (deterministic render round-trip confirmed).
+- Composition finding: the Ornith curriculum is distribution-shifted vs the
+  benchmark — mean difficulty 0.66 vs 0.49, 0% easy, 60% two-injection (vs 24%),
+  CA/TX-heavy, PASS-free; hand-seeded distribution-matches the benchmark. The
+  P2 head-to-head is a genuine tension (informativeness vs distribution-match,
+  cf. ReconForge B2). Training comparison is protocol-ready (modal_train +
+  modal_eval per curriculum) but not run today — no GPU budget remains
+  (Modal credits spent on P1 attempts; EC2 quota-blocked).
+
+
 
 
 

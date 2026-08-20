@@ -248,5 +248,115 @@ def sweep(rounds: int, n: int, backend: str, model: str | None, base_url: str | 
     click.echo(f"wrote {len(records)} records to {out}; buffer={len(accepted)}")
 
 
+@cli.command()
+@click.option("--n", default=40, help="proposals to attempt")
+@click.option("--backend", default="ollama", help="proposer backend for growing")
+@click.option("--model", default="ornith-9b-q4", help="proposer model id")
+@click.option("--policy", default="linear")
+@click.option("--rollouts", default=8)
+@click.option("--base-seed", default=30_000)
+@click.option("--buffer", default="data/buffer-ornith.jsonl", help="growing BufferEntry store")
+def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
+         base_seed: int, buffer: str) -> None:
+    """Grow the accepted curriculum via a live proposer (default: local
+    Ornith-1.5-9B Q4 through ollama). Accepts V*D*N>0 tasks into the buffer,
+    which also supplies novelty context for subsequent proposals."""
+    proposer_kwargs = {}
+    if backend in ("ollama", "mlx", "http"):
+        proposer_kwargs["model"] = model
+    proposer = make_proposer(backend, **proposer_kwargs)
+    p_success = policies.POLICIES[policy]
+    accepted = TaskBuffer(_load_buffer(buffer).records())
+    n_acc = n_new = 0
+    for i in range(n):
+        seed = base_seed + i
+        try:
+            proposal = proposer.propose(_history_from(accepted),
+                                        _recent_from([]), seed=seed)
+        except Exception as e:
+            click.echo(f"[{seed}] proposer error: {e}", err=True)
+            continue
+        task = render(proposal)
+        v = validity_reward(task)
+        if v and task is not None:
+            successes = policies.rollout_successes(task, p_success, rollouts, seed)
+            d = frontier_reward(successes, rollouts)
+            nn = novelty_reward(proposal, task, accepted)
+            r = v * d * nn
+            if r > 0:
+                accepted.add(BufferEntry(proposal=proposal, task=task))
+                n_acc += 1
+                n_new += 1
+        if (i + 1) % 10 == 0:
+            _dump_entries(buffer, accepted)
+            click.echo(f"[{i+1}/{n}] accepted={len(accepted)} (R={r:.3f}, D={d:.2f}, N={nn:.2f})")
+    _dump_entries(buffer, accepted)
+    click.echo(f"done: buffer={len(accepted)} accepted_this_round={n_acc}")
+
+
+@cli.command()
+@click.option("--ornith-buffer", default="data/buffer-ornith.jsonl",
+              help="BufferEntry JSONL of accepted Ornith-proposed tasks")
+@click.option("--ornith-records", multiple=True, default=[],
+              help="CurriculumRecord JSONL(s) to re-render (no full task stored)")
+@click.option("--benchmark", default="../forge/data/benchmark.jsonl",
+              help="held-out seed-777 benchmark Task JSONL (contamination audit)")
+@click.option("--out", default="data/ornith-train.jsonl", help="output forge Task JSONL")
+def export(ornith_buffer: str, ornith_records: list[str], benchmark: str,
+           out: str) -> None:
+    """Assemble the Ornith-proposed curriculum into forge Task JSONL (train
+    partition) and run the contamination audit against the held-out benchmark:
+    exact SHA-256 signature overlap + MinHash content near-duplicate (ReconForge
+    pattern). Refuses (exit 2) if any exact leak is found."""
+    from plumb_forge.schema import Task
+
+    tasks: dict[str, Task] = {}
+    if os.path.exists(ornith_buffer):
+        for e in _load_buffer(ornith_buffer).records():
+            e.task.partition = "train"
+            tasks[e.task.signature] = e.task
+    for rec_file in ornith_records:
+        for r in _load_records(rec_file):
+            t = render(r.proposal)
+            if t is not None and r.valid:
+                t.partition = "train"
+                tasks[t.signature] = t
+    if not tasks:
+        raise SystemExit(f"no tasks assembled from {ornith_buffer} {list(ornith_records)}")
+
+    from .buffer import TaskBuffer, content_dump, shingles, jaccard
+    leaked_exact = []
+    near_dups = []
+    if os.path.exists(benchmark):
+        bench = []
+        with open(benchmark) as f:
+            for line in f:
+                if line.strip():
+                    bench.append(Task.model_validate_json(line))
+        bench_sigs = {t.signature for t in bench}
+        bench_shingles = [shingles(content_dump(t)) for t in bench]
+        for sig, t in tasks.items():
+            if sig in bench_sigs:
+                leaked_exact.append(sig)
+            s = shingles(content_dump(t))
+            sim = max((jaccard(s, b) for b in bench_shingles), default=0.0) if s else 0.0
+            if sim >= 0.5:
+                near_dups.append((sig, round(sim, 3)))
+    _dump_tasks(out, list(tasks.values()))
+    click.echo(f"wrote {len(tasks)} Ornith curriculum tasks to {out}")
+    click.echo(f"exact signature leak vs benchmark: {len(leaked_exact)}")
+    click.echo(f"MinHash near-dup (sim>=0.5) vs benchmark: {len(near_dups)} {near_dups[:8]}")
+    if leaked_exact:
+        click.echo("EXACT LEAK: Ornith curriculum overlaps the benchmark", err=True)
+        raise SystemExit(2)
+
+
+def _dump_tasks(path: str, tasks) -> None:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w") as f:
+        for t in tasks:
+            f.write(t.model_dump_json() + "\n")
+
+
 if __name__ == "__main__":
     cli()

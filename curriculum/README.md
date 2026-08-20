@@ -103,6 +103,43 @@ beats the uniform baseline on curriculum quality.
 - **EC2 (full precision, bigger models):** `cloud/aws_serve.sh` (quota-blocked
   today; needs a G/VT vCPU limit increase or terminating an idle instance).
 
+## P2 — Curriculum -> training sets (done) + head-to-head protocol (ready)
+
+The accepted Ornith-proposed curriculum is exported to forge Task JSONL and
+built into SFT shards, with a contamination audit vs the held-out seed-777
+benchmark:
+
+| curriculum | tasks | SFT shards | sha-verified | exact leak | MinHash near-dup(≥0.5) |
+|---|---|---|---|---|---|
+| hand-seeded (train.jsonl) | 223 | 1 | 223 | 0 | 0 |
+| Ornith-proposed | 58 | 1 | 58 | 0 | 0 |
+| blended | 281 | 2 | 281 | 0 | 0 |
+
+- `cli grow` — grow the curriculum with a live proposer (default: local
+  Ornith-1.5-9B Q4 via ollama; free). 48 Ornith tasks grown + 10 Modal bf16
+  re-rendered = 58.
+- `cli export` — assemble Ornith buffer + records into forge Task JSONL +
+  contamination audit; refuses on any exact leak.
+
+**Composition finding (P2):** the Ornith curriculum is distribution-shifted vs
+the benchmark — mean difficulty 0.66 vs 0.49, 0% easy, 60% two-injection (vs
+benchmark 24%), CA/TX-heavy and PASS-free. The hand-seeded set distribution-
+matches the benchmark (the ReconForge B2 lesson). So the P2 head-to-head is a
+genuine tension: *harder/more-combinatorial (Ornith) vs distribution-matched
+(hand-seeded) vs blended* — same oracle, same seed-777 benchmark, same
+contamination protocol.
+
+**Head-to-head protocol (ready to run once GPU budget exists):**
+```sh
+# train one adapter per curriculum (Qwen3.8-27B-VL, A100, ~$1-2 each on Modal)
+modal run cloud/modal_train.py --data curriculum/data/sft-ornith/train.jsonl --out /checkpoints/sft-ornith
+modal run cloud/modal_train.py --data curriculum/data/sft-handseeded/... --out /checkpoints/sft-handseeded
+modal run cloud/modal_train.py --data curriculum/data/sft-blended/...    --out /checkpoints/sft-blended
+# eval each on the seed-777 benchmark
+modal run cloud/modal_eval.py --adapter /checkpoints/sft-<x> --tasks forge/data/benchmark.jsonl
+# + frontier re-estimation with the real policy (P2 requirement from P0 finding)
+```
+
 ## P1 — Proposer GRPO (status: machinery done, training blocked upstream)
 
 - `grpo.py` — group advantages + DAPO decoupled clip (eps_low 0.2 / eps_high
