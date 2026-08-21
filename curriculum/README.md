@@ -103,6 +103,30 @@ beats the uniform baseline on curriculum quality.
 - **EC2 (full precision, bigger models):** `cloud/aws_serve.sh` (quota-blocked
   today; needs a G/VT vCPU limit increase or terminating an idle instance).
 
+## Path A — cheap curriculum head-to-head (text policy, MLX-LoRA on the M5)
+
+The P2 head-to-head doesn't need the 27B for the *study* claim: a small **text**
+object-level policy trained on the same three curricula (hand-seeded / Ornith /
+blended), scored by the same oracle on the same seed-777 benchmark, isolates the
+curriculum effect at ~zero cost. The 27B multimodal path (Path B) remains the
+productization / real-scans follow-up.
+
+- `textdata.py` — `render_text` (pay app -> structured text), `assistant_json`
+  (camelCase verdict contract), `build_dataset` (mlx-lm `messages` format),
+  `build_eval_records`.
+- `scripts/mlx_train_text.py` — MLX-LoRA SFT (Qwen3-1.7B-4bit base; batch 1 +
+  grad-checkpoint fit 16GB, peak ~3.3GB). 8 epochs each.
+- `scripts/mlx_eval_text.py` — greedy generation on the benchmark, parsed via
+  `plumb_model.schema.parse` -> `to_forge_verdict` -> forge `score_predictions`
+  (the exact image-path scoring). **Must use the same SYSTEM_PROMPT_TEXT as
+  training** — a shorter prompt collapses parse rate to 0.
+- `scripts/compare_curricula.py` — head-to-head table from the eval artifacts.
+
+Status: ornith adapter trained (val_loss 0.59); 20-task probe parse_rate 1.0,
+HIGH-severity recall 1.0, sw-recall 0.33, precision 0.125 (over-flagging —
+typical 1.7B). Base + ornith full-benchmark evals and handseeded/blended
+trainings run in the background.
+
 ## P2 — Curriculum -> training sets (done) + head-to-head protocol (ready)
 
 The accepted Ornith-proposed curriculum is exported to forge Task JSONL and

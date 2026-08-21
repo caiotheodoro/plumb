@@ -340,6 +340,29 @@ only with measured evidence.
   modal_eval per curriculum) but not run today — no GPU budget remains
   (Modal credits spent on P1 attempts; EC2 quota-blocked).
 
+## 2026-08-20 — Path A: cheap curriculum head-to-head on a text policy (M5)
+- Decision: run the P2 comparison on a small *text* object-level policy
+  (Qwen3-1.7B-4bit, MLX-LoRA on the 16GB M5) so the curriculum effect is
+  measured for ~$0 while the 27B multimodal path (Path B) waits for GPU
+  budget. Same oracle, same seed-777 benchmark, same scoring — only the
+  training distribution varies. New: `textdata.py` (render_text / assistant_json
+  / build_dataset / build_eval_records), `scripts/mlx_train_text.py` (batch 1 +
+  grad-checkpoint: peak 3.3GB), `scripts/mlx_eval_text.py` (greedy, parse ->
+  to_forge_verdict -> score_predictions), `scripts/compare_curricula.py`.
+- Memory: MLX Metal OOMs at batch>=2 on 1100-token sequences; batch 1 +
+  gradient checkpointing fits comfortably (3.3GB peak). Ollama had to be
+  stopped (was holding ~10GB).
+- Format finding: the eval system prompt MUST equal the training
+  SYSTEM_PROMPT_TEXT — a shorter paraphrase collapsed parse rate to 0 (model
+  emitted its own extraction schema / verdict "APPROVED"); with the exact
+  prompt, parse_rate 1.0.
+- Evidence: ornith adapter val_loss 0.59 (8 epochs, 49 tasks); 20-task probe
+  parse 1.0, HIGH-severity recall 1.0, sw-recall 0.331, precision 0.125
+  (over-flagging, expected at 1.7B). Base + ornith full-benchmark evals and
+  handseeded/blended trainings running in the background. 51 curriculum tests
+  green (5 new textdata tests).
+
+
 
 
 
