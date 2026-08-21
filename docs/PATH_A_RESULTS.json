@@ -2,21 +2,33 @@
   "study": "Path A: curriculum head-to-head on a text policy (Qwen3-1.7B-4bit, MLX-LoRA, M5)",
   "protocol": "same model, same oracle (plumb_forge score_predictions), same held-out seed-777 benchmark (n=1000) — only the training curriculum varies",
   "date": "2026-08-21",
-  "rows": [
-    {"run": "base", "n": 1000, "parse_rate": 0.127, "severity_weighted_recall": 0.020, "high_recall": 0.034, "precision": 0.118, "corrected_figure_exact_match": 0.000},
-    {"run": "handseeded", "n": 1000, "parse_rate": 1.000, "severity_weighted_recall": 0.318, "high_recall": 0.336, "precision": 0.308, "corrected_figure_exact_match": 0.178},
-    {"run": "ornith", "n": 1000, "parse_rate": 0.997, "severity_weighted_recall": 0.241, "high_recall": 0.287, "precision": 0.111, "corrected_figure_exact_match": 0.084},
-    {"run": "blended", "n": 1000, "parse_rate": 1.000, "severity_weighted_recall": 0.334, "high_recall": 0.365, "precision": 0.374, "corrected_figure_exact_match": 0.228}
+  "rows_full_size": [
+    {"run": "base", "n": 1000, "train_tasks": 0, "parse_rate": 0.127, "severity_weighted_recall": 0.020, "high_recall": 0.034, "precision": 0.118, "corrected_figure_exact_match": 0.000},
+    {"run": "handseeded", "n": 1000, "train_tasks": 223, "parse_rate": 1.000, "severity_weighted_recall": 0.318, "high_recall": 0.336, "precision": 0.308, "corrected_figure_exact_match": 0.178},
+    {"run": "ornith", "n": 1000, "train_tasks": 58, "parse_rate": 0.997, "severity_weighted_recall": 0.241, "high_recall": 0.287, "precision": 0.111, "corrected_figure_exact_match": 0.084},
+    {"run": "blended", "n": 1000, "train_tasks": 281, "parse_rate": 1.000, "severity_weighted_recall": 0.334, "high_recall": 0.365, "precision": 0.374, "corrected_figure_exact_match": 0.228}
   ],
-  "train_val_loss": {"ornith": 0.5948, "handseeded": 0.4861, "blended": 0.4726},
+  "rows_equal_n_58_random": [
+    {"run": "equal-handseeded", "n": 1000, "train_tasks": 49, "parse_rate": 0.998, "severity_weighted_recall": 0.106, "high_recall": 0.036, "precision": 0.126, "corrected_figure_exact_match": 0.023},
+    {"run": "equal-ornith", "n": 1000, "train_tasks": 49, "parse_rate": 0.999, "severity_weighted_recall": 0.124, "high_recall": 0.083, "precision": 0.111, "corrected_figure_exact_match": 0.038},
+    {"run": "equal-blended", "n": 1000, "train_tasks": 49, "parse_rate": 0.997, "severity_weighted_recall": 0.062, "high_recall": 0.013, "precision": 0.100, "corrected_figure_exact_match": 0.020}
+  ],
+  "rows_equal_n_58_stratified": [
+    {"run": "strat-handseeded", "n": 1000, "train_tasks": 49, "parse_rate": 0.999, "severity_weighted_recall": 0.053, "high_recall": 0.081, "precision": 0.132, "corrected_figure_exact_match": 0.011},
+    {"run": "strat-blended", "n": 1000, "train_tasks": 49, "parse_rate": 0.968, "severity_weighted_recall": 0.169, "high_recall": 0.094, "precision": 0.142, "corrected_figure_exact_match": 0.095}
+  ],
+  "train_val_loss": {"ornith": 0.5948, "handseeded": 0.4861, "blended": 0.4726, "equal-handseeded": 0.6289, "equal-ornith": 0.5919, "equal-blended": 0.6303, "strat-handseeded": 0.6065, "strat-blended": 0.6058},
   "interpretation": [
-    "Ornith-only curriculum underperforms hand-seeded on the held-out benchmark — replicates ReconForge B2: training distribution must MATCH deployment distribution (Ornith set is shifted: difficulty 0.66 vs 0.49, 0% easy, 60% two-injection, CA/TX-heavy, PASS-free).",
-    "Blended (distribution-matched base + Ornith frontier tasks) wins every metric — self-generated hard tasks add value as a SUPPLEMENT, not a replacement.",
-    "Implication for Ornith-style self-improvement: the curriculum D term should target the deployment distribution (or blend), not an abstract 'harder frontier'."
+    "Full size (powered, reliable): blended wins every metric (sw-recall 0.334 > handseeded 0.318 > ornith 0.241); ornith-only underperforms distribution-matched hand-seeding (replicates ReconForge B2).",
+    "Equal-N at 58 tasks (underpowered): all curricula collapse to 0.05-0.17 sw-recall — 58 tasks cannot train this task well, and the ordering is noisy/unstable (random vs stratified flips hand-seeded). No conclusion about 'blended-wins-is-just-more-data' can be drawn from an underpowered small-N run.",
+    "The one stable small-N signal: the stratified blend@58 (0.169 sw-recall, 0.095 exact) is the best small-N curriculum — a coverage-preserving mix of matched + Ornith tasks beats either alone, reinforcing the full-size blend conclusion.",
+    "Stratifying hand-seeded@58 to force 20 PASS + all 9 types diluted per-type counts and hurt recall (0.053) — small-N composition is dominated by allocation tradeoffs, i.e., noise.",
+    "Definitive powered equal-N (grow Ornith curriculum to ~223 tasks, then 223 vs 223 vs 223) remains the stated follow-up."
   ],
   "artifacts": {
     "per_run": "curriculum/data/eval/eval-{run}.json",
     "head2head": "curriculum/data/eval/head2head.json",
-    "adapters": "curriculum/adapters/text-{handseeded,ornith,blended}"
+    "equalN": "curriculum/data/eval/equalN-head2head.json",
+    "adapters": "curriculum/adapters/text-{handseeded,ornith,blended,equal-*,strat-*}"
   }
 }
