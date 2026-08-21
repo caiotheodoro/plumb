@@ -1,0 +1,22 @@
+{
+  "study": "Path A: curriculum head-to-head on a text policy (Qwen3-1.7B-4bit, MLX-LoRA, M5)",
+  "protocol": "same model, same oracle (plumb_forge score_predictions), same held-out seed-777 benchmark (n=1000) — only the training curriculum varies",
+  "date": "2026-08-21",
+  "rows": [
+    {"run": "base", "n": 1000, "parse_rate": 0.127, "severity_weighted_recall": 0.020, "high_recall": 0.034, "precision": 0.118, "corrected_figure_exact_match": 0.000},
+    {"run": "handseeded", "n": 1000, "parse_rate": 1.000, "severity_weighted_recall": 0.318, "high_recall": 0.336, "precision": 0.308, "corrected_figure_exact_match": 0.178},
+    {"run": "ornith", "n": 1000, "parse_rate": 0.997, "severity_weighted_recall": 0.241, "high_recall": 0.287, "precision": 0.111, "corrected_figure_exact_match": 0.084},
+    {"run": "blended", "n": 1000, "parse_rate": 1.000, "severity_weighted_recall": 0.334, "high_recall": 0.365, "precision": 0.374, "corrected_figure_exact_match": 0.228}
+  ],
+  "train_val_loss": {"ornith": 0.5948, "handseeded": 0.4861, "blended": 0.4726},
+  "interpretation": [
+    "Ornith-only curriculum underperforms hand-seeded on the held-out benchmark — replicates ReconForge B2: training distribution must MATCH deployment distribution (Ornith set is shifted: difficulty 0.66 vs 0.49, 0% easy, 60% two-injection, CA/TX-heavy, PASS-free).",
+    "Blended (distribution-matched base + Ornith frontier tasks) wins every metric — self-generated hard tasks add value as a SUPPLEMENT, not a replacement.",
+    "Implication for Ornith-style self-improvement: the curriculum D term should target the deployment distribution (or blend), not an abstract 'harder frontier'."
+  ],
+  "artifacts": {
+    "per_run": "curriculum/data/eval/eval-{run}.json",
+    "head2head": "curriculum/data/eval/head2head.json",
+    "adapters": "curriculum/adapters/text-{handseeded,ornith,blended}"
+  }
+}

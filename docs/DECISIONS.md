@@ -362,6 +362,27 @@ only with measured evidence.
   handseeded/blended trainings running in the background. 51 curriculum tests
   green (5 new textdata tests).
 
+## 2026-08-21 — Path A result: blended curriculum wins; Ornith-only loses (B2 replicated)
+- Decision: full 1000-task head-to-head on the seed-777 benchmark, same
+  Qwen3-1.7B-4bit, same oracle (score_predictions), only the curriculum varies.
+  Final table (docs/PATH_A_RESULTS.json):
+  base parse 0.127 sw-R 0.020 high 0.034 prec 0.118 exact 0.000;
+  handseeded parse 1.000 sw-R 0.318 high 0.336 prec 0.308 exact 0.178;
+  ornith parse 0.997 sw-R 0.241 high 0.287 prec 0.111 exact 0.084;
+  blended parse 1.000 sw-R 0.334 high 0.365 prec 0.374 exact 0.228.
+- Interpretation: (1) Ornith-only underperforms hand-seeded — replicates
+  ReconForge B2 (training distribution must match deployment; the Ornith set is
+  shifted: difficulty 0.66 vs 0.49, 0% easy, 60% two-injection, CA/TX-heavy,
+  PASS-free). (2) Blended wins every metric — the self-generated frontier tasks
+  add value as a supplement, not a replacement. (3) For Ornith-style
+  self-improvement, the D term should target the deployment distribution (or a
+  blend), not an abstract harder frontier. This is the study's headline,
+  mechanism-clean result.
+- Evidence: eval artifacts curriculum/data/eval/eval-{base,handseeded,ornith,
+  blended}.json (per-prediction), adapters/text-*. All trainings 8 epochs
+  (val_loss 0.49/0.59/0.47).
+
+
 
 
 

@@ -127,6 +127,29 @@ HIGH-severity recall 1.0, sw-recall 0.33, precision 0.125 (over-flagging —
 typical 1.7B). Base + ornith full-benchmark evals and handseeded/blended
 trainings run in the background.
 
+### Path A results (full 1000-task benchmark, same oracle + model, only curriculum varies)
+
+| run | parse | sw-recall | HIGH-recall | precision | exact-match |
+|---|---|---|---|---|---|
+| base (untrained) | 0.127 | 0.020 | 0.034 | 0.118 | 0.000 |
+| handseeded | 1.000 | 0.318 | 0.336 | 0.308 | 0.178 |
+| ornith | 0.997 | 0.241 | 0.287 | 0.111 | 0.084 |
+| **blended** | **1.000** | **0.334** | **0.365** | **0.374** | **0.228** |
+
+- **Ornith-only underperforms hand-seeded** — replicates ReconForge B2: the
+  Ornith curriculum is distribution-shifted vs the benchmark (difficulty 0.66
+  vs 0.49, 0% easy, 60% two-injection, CA/TX-heavy, PASS-free), and the
+  distribution-matched set generalizes better.
+- **Blended wins every metric** — the Ornith self-generated frontier tasks add
+  real value as a *supplement* to the distribution-matched base, lifting
+  precision (0.31→0.37) and HIGH-recall (0.34→0.37).
+- **Implication for Ornith-style self-improvement:** the curriculum D term
+  should target the deployment distribution (or blend), not an abstract
+  "harder frontier" — a concrete, study-worthy finding.
+- Full artifacts: `docs/PATH_A_RESULTS.json`; per-run evals in
+  `curriculum/data/eval/eval-{run}.json` (gitignored); adapters in
+  `curriculum/adapters/text-*`.
+
 ## P2 — Curriculum -> training sets (done) + head-to-head protocol (ready)
 
 The accepted Ornith-proposed curriculum is exported to forge Task JSONL and
