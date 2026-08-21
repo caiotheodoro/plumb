@@ -30,6 +30,8 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="0 = all")
     ap.add_argument("--max-new-tokens", type=int, default=300)
     ap.add_argument("--out-dir", default="data/eval")
+    ap.add_argument("--resume", action="store_true",
+                    help="skip tasks already scored in the existing artifact")
     opts = ap.parse_args()
 
     from mlx_lm.generate import generate
@@ -45,6 +47,14 @@ def main() -> int:
     recs = [json.loads(l) for l in open(opts.eval_file) if l.strip()]
     if opts.limit:
         recs = recs[:opts.limit]
+
+    done_ids = set()
+    artifact_path = Path(opts.out_dir) / f"eval-{opts.run}.json"
+    if opts.resume and artifact_path.exists():
+        old = json.loads(artifact_path.read_text())
+        done_ids = {o["task_id"] for o in old.get("per_prediction", [])}
+        print(f"[resume] skipping {len(done_ids)} already-scored tasks")
+    recs = [r for r in recs if r["task_id"] not in done_ids]
 
     model, tokenizer = load(opts.base_model, adapter_path=opts.adapter,
                             tokenizer_config={"trust_remote_code": True})
@@ -78,15 +88,21 @@ def main() -> int:
         if (i + 1) % 50 == 0:
             print(f"[eval] {i+1}/{len(recs)} ({time.perf_counter()-t0:.0f}s)", flush=True)
 
-    summary = summarize(results)
+    if opts.resume and artifact_path.exists():
+        old = json.loads(artifact_path.read_text())
+        all_results = old.get("results_accum", []) + results
+        all_outputs = old.get("per_prediction", []) + outputs
+    else:
+        all_results, all_outputs = results, outputs
+    summary = summarize(all_results)
     artifact = {
         "run": opts.run, "base_model": opts.base_model, "adapter": opts.adapter,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "n": len(recs), "metrics": summary, "per_prediction": outputs,
+        "n": len(all_outputs), "metrics": summary,
+        "per_prediction": all_outputs, "results_accum": all_results,
     }
     out_dir = Path(opts.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    artifact_path = out_dir / f"eval-{opts.run}.json"
     artifact_path.write_text(json.dumps(artifact, indent=2) + "\n")
 
     print("=" * 60)
