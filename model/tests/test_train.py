@@ -21,13 +21,23 @@ def task_file(tmp_path: Path) -> Path:
 
 
 def test_records_from_tasks_shape(task_file: Path):
-    recs = records_from_tasks(task_file, max_tasks=3)
+    recs = records_from_tasks(task_file, max_tasks=3, target="verdict")
     assert len(recs) == 3
     for r in recs:
         assert set(r) == {"image_bytes", "prompt", "response"}
         assert r["image_bytes"].startswith(b"\x89PNG")
         assert "verdict" in r["response"]
         assert json.loads(r["response"])["verdict"] in ("PASS", "FLAG")
+
+
+def test_records_from_tasks_extract_target(task_file: Path):
+    recs = records_from_tasks(task_file, max_tasks=2, target="extract")
+    assert len(recs) == 2
+    for r in recs:
+        body = json.loads(r["response"])
+        assert "lines" in body
+        assert "verdict" not in body
+        assert "completed_stored" in body
 
 
 def test_records_max_tasks_caps(task_file: Path):
@@ -52,9 +62,9 @@ def test_make_dataset_applies_chat_template(task_file: Path):
     rows = make_dataset(recs, _FakeProcessor())
     assert len(rows) == 2
     for r in rows:
-        assert set(r) == {"image", "messages"}
-        assert r["messages"][0]["role"] == "user"
-        assert r["messages"][1]["role"] == "assistant"
+        assert set(r) == {"image", "prompt", "completion"}
+        assert r["prompt"][0]["role"] == "user"
+        assert r["completion"][0]["role"] == "assistant"
 
 
 def test_make_dataset_empty_raises():
@@ -87,4 +97,4 @@ def test_train_is_callable_without_torch():
     assert callable(train)
     params = inspect.signature(train).parameters
     assert set(params) == {"smoke", "epochs", "data", "out", "resume",
-                           "max_tasks"}
+                           "max_tasks", "target", "adapter"}

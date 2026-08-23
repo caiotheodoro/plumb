@@ -1,15 +1,15 @@
-"""QLoRA SFT entry point (python -m plumb_model.train).
+"""SFT entry point (python -m plumb_model.train).
 
 The module referenced by cloud/Dockerfile CMD and cloud/gcp_spot.sh. Runs
 locally or in the Modal container. Consumes forge task JSONL, builds a
 multimodal dataset (re-rendered pay-app images + chat template), and fine-tunes
-Qwen3.8-27B with QLoRA 4-bit. `--smoke` caps to a few steps and 4-bit is always
-on (L4 24GB cannot hold the 28B VL model in bf16).
+Qwen2.5-VL-7B-Instruct with bf16 LoRA. Default target is extract-then-verify
+(printed PayApplication JSON). `--smoke` caps to a few steps + save/reload.
 
 Usage:
   python -m plumb_model.train --data forge/data/train.jsonl --smoke
-  python -m plumb_model.train --data forge/data/train.jsonl --epochs 3 \
-      --out /checkpoints/sft
+  python -m plumb_model.train --data forge/data/train.jsonl --epochs 1 \
+      --out /checkpoints/sft-extract
 """
 
 from __future__ import annotations
@@ -22,12 +22,14 @@ from io import BytesIO
 from pathlib import Path
 
 from .config import get_config
+from .extract import IMAGE_MAX_SIDE, resize_image
 from .train_config import lora_config, trainer_kwargs
 
 _log = logging.getLogger(__name__)
 
 
-def records_from_tasks(tasks_file: Path, max_tasks: int | None = None) -> list[dict]:
+def records_from_tasks(tasks_file: Path, max_tasks: int | None = None,
+                       target: str = "extract") -> list[dict]:
     """Convert forge task JSONL into multimodal SFT records.
 
     Each record is {image_bytes, prompt, response} where image_bytes is the
@@ -43,7 +45,7 @@ def records_from_tasks(tasks_file: Path, max_tasks: int | None = None) -> list[d
         if max_tasks is not None and len(records) >= max_tasks:
             break
         task = Task.model_validate_json(line)
-        rec = build_record(task)
+        rec = build_record(task, target=target)
         if rec is None:  # sha256 mismatch — skip, logged by builder
             continue
         records.append({
@@ -61,75 +63,111 @@ def _pil_image(image_bytes: bytes):
 
 def make_dataset(records: list[dict], processor,
                  image_max_side: int | None = None) -> list[dict]:
-    """Build TRL vision-language rows of {"image", "messages"}.
+    """Build TRL vision-language rows of {"image", "prompt", "completion"}.
 
-    Rows follow TRL's DataCollatorForVisionLanguageModeling documented format:
-    an `image` key holding the PIL image (the collator pops it into `images`)
-    plus a `messages` key whose content is plain text. TRL's
-    `prepare_multimodal_messages` injects the image placeholder before the
-    first user turn and fills it from `images`. `image_max_side` downscales the
-    longest side (used by --smoke to cut vision-token memory on the 24GB L4).
-    Empty input raises so a misconfigured run fails loudly.
+    Using TRL's prompt/completion split (rather than one messages list) makes
+    the collator mask the loss to the assistant completion only — the model
+    learns to emit the verdict JSON, not to echo the constant user prompt
+    (Round 1 fix, see DECISIONS.md 2026-08-20). Rows follow
+    DataCollatorForVisionLanguageModeling's documented format: an `image` key
+    (the collator pops it into `images`) plus `prompt`/`completion` message
+    lists. `image_max_side` downscales the longest side (smoke-only; real runs
+    keep full resolution to match eval).
     """
     if not records:
         raise ValueError("no training records (data file missing or all "
                          "sha256 checks failed)")
     rows = []
     for rec in records:
-        image = _pil_image(rec["image_bytes"])
-        if image_max_side and max(image.size) > image_max_side:
-            w, h = image.size
-            scale = image_max_side / max(w, h)
-            image = image.resize((max(1, int(w * scale)),
-                                  max(1, int(h * scale))))
+        image = resize_image(_pil_image(rec["image_bytes"]),
+                             image_max_side or IMAGE_MAX_SIDE)
         rows.append({
             "image": image,
-            "messages": [
+            "prompt": [
                 {"role": "user", "content": rec["prompt"]},
+            ],
+            "completion": [
                 {"role": "assistant", "content": rec["response"]},
             ],
         })
     return rows
 
 
-def train(smoke: bool = False, epochs: int = 2, data: str = "forge/data/train.jsonl",
+def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.jsonl",
           out: str = "/checkpoints/sft", resume: str = "",
-          max_tasks: int | None = None) -> str:
-    """QLoRA SFT on the forge dataset. Returns the adapter path.
+          max_tasks: int | None = None, target: str = "extract",
+          adapter: str = "") -> str:
+    """bf16 LoRA SFT on the forge dataset. Returns the adapter path.
 
-    All heavy imports are lazy so `python -m plumb_model.train --help` and
-    unit tests run without torch.
+    Default target is extract (printed PayApplication JSON). Train and eval
+    share IMAGE_MAX_SIDE=768. 7B fits bf16 LoRA on 24GB — no bitsandbytes
+    unless --smoke still needs a shorter max_length.
     """
     from datasets import Dataset
-    from transformers import (AutoModelForMultimodalLM, AutoProcessor,
-                              BitsAndBytesConfig)
+    from transformers import AutoModelForImageTextToText, AutoProcessor
     from peft import LoraConfig, get_peft_model, PeftModel
     from trl import SFTTrainer, SFTConfig
 
     cfg = get_config()
     model_id = cfg.base_model
     tasks_file = Path(data)
-    records = records_from_tasks(tasks_file, max_tasks=max_tasks)
-    _log.info("built %d records from %s", len(records), tasks_file)
+
+    import gc as _gc
+    from plumb_forge.schema import Task
+    from .dataset_builder import build_record
+
+    def row_from_task(task):
+        rec = build_record(task, target=target)
+        if rec is None:
+            return None
+        image = resize_image(_pil_image(base64.b64decode(rec["image_b64"])),
+                             IMAGE_MAX_SIDE)
+        # Extract: one prompt (EXTRACT_PROMPT). Verdict: system + user.
+        prompt = rec["user_text"] if target == "extract" else (
+            rec["system"] + "\n\n" + rec["user_text"])
+        return {
+            "image": image,
+            "prompt": [{"role": "user", "content": prompt}],
+            "completion": [{"role": "assistant", "content": rec["assistant_json"]}],
+        }
 
     processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
-    rows = make_dataset(records, processor,
-                        image_max_side=(256 if smoke else None))
-    dataset = Dataset.from_list(rows)
-    if len(dataset) == 0:
+    chunks, chunk = [], []
+    CHUNK = 256
+    n = 0
+    for line in tasks_file.read_text().splitlines():
+        if not line.strip():
+            continue
+        if max_tasks is not None and n >= max_tasks:
+            break
+        task = Task.model_validate_json(line)
+        row = row_from_task(task)
+        if row is None:
+            continue
+        chunk.append(row)
+        n += 1
+        if len(chunk) >= CHUNK:
+            chunks.append(Dataset.from_list(chunk))
+            chunk = []
+            _gc.collect()
+    if chunk:
+        chunks.append(Dataset.from_list(chunk))
+    if not chunks:
         raise ValueError("dataset is empty — nothing to train on")
+    from datasets import concatenate_datasets
+    dataset = chunks[0] if len(chunks) == 1 else concatenate_datasets(chunks)
+    _log.info("built %d records from %s target=%s", len(dataset), tasks_file,
+              target)
 
-    bnb = BitsAndBytesConfig(
-        load_in_4bit=True,  # QLoRA: never full bf16 on an L4
-        bnb_4bit_quant_type="nf4",
-        bnb_4bit_compute_dtype="bfloat16",
-        bnb_4bit_use_double_quant=True,
-    )
-    model = AutoModelForMultimodalLM.from_pretrained(
+    model = AutoModelForImageTextToText.from_pretrained(
         model_id, device_map="auto", torch_dtype="bfloat16",
-        quantization_config=bnb, trust_remote_code=True)
+        trust_remote_code=True)
     model.config.use_cache = False
-    model = get_peft_model(model, LoraConfig(**lora_config(cfg)))
+    if adapter:
+        _log.info("continuing LoRA from %s", adapter)
+        model = PeftModel.from_pretrained(model, adapter, is_trainable=True)
+    else:
+        model = get_peft_model(model, LoraConfig(**lora_config(cfg)))
 
     kwargs = trainer_kwargs(smoke, cfg)
     kwargs["output_dir"] = out
@@ -138,11 +176,13 @@ def train(smoke: bool = False, epochs: int = 2, data: str = "forge/data/train.js
     kwargs["logging_steps"] = 1 if smoke else 10
     kwargs["save_strategy"] = "no" if smoke else "steps"
     kwargs["report_to"] = "none"
+    kwargs["optim"] = "adamw_torch"
     if smoke:
-        kwargs["max_length"] = min(kwargs.get("max_length", 1 << 30), 384)
+        kwargs["max_length"] = min(kwargs.get("max_length", 1 << 30), 1024)
         kwargs["per_device_train_batch_size"] = 1
         kwargs["gradient_accumulation_steps"] = 1
-        kwargs["optim"] = "adamw_8bit"  # 8-bit optimizer frees VRAM on the L4
+    else:
+        kwargs["max_length"] = min(int(kwargs.get("max_length", 2048)), 2048)
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF",
                           "expandable_segments:True")
 
@@ -164,8 +204,8 @@ def train(smoke: bool = False, epochs: int = 2, data: str = "forge/data/train.js
     final = f"{out}/final"
     trainer.save_model(final)
     if smoke:
-        PeftModel.from_pretrained(model, final)  # save -> reload round-trip
-        _log.info("SMOKE OK: 4-bit load, vision forward pass, train step, "
+        PeftModel.from_pretrained(model, final)
+        _log.info("SMOKE OK: bf16 LoRA, vision forward pass, train step, "
                   "save/reload round-trip")
         return "SMOKE OK"
     _log.info("TRAIN DONE -> %s", final)
@@ -173,20 +213,24 @@ def train(smoke: bool = False, epochs: int = 2, data: str = "forge/data/train.js
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Plumb QLoRA SFT (python -m plumb_model.train)")
+    ap = argparse.ArgumentParser(description="Plumb LoRA SFT (python -m plumb_model.train)")
     ap.add_argument("--data", default="forge/data/train.jsonl",
                     help="forge task JSONL (default: forge/data/train.jsonl)")
     ap.add_argument("--smoke", action="store_true",
-                    help="4-bit + max_steps=4 + save/reload round-trip (DeltaNet gate)")
-    ap.add_argument("--epochs", type=int, default=2)
+                    help="max_steps=4 + save/reload round-trip")
+    ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--out", default="/checkpoints/sft")
     ap.add_argument("--resume", default="", help="checkpoint dir to resume from")
+    ap.add_argument("--adapter", default="",
+                    help="existing LoRA dir to continue training from")
     ap.add_argument("--max-tasks", type=int, default=None,
                     help="cap records for quick local runs")
+    ap.add_argument("--target", choices=["extract", "verdict"], default="extract")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     result = train(smoke=args.smoke, epochs=args.epochs, data=args.data,
-                   out=args.out, resume=args.resume, max_tasks=args.max_tasks)
+                   out=args.out, resume=args.resume, max_tasks=args.max_tasks,
+                   target=args.target, adapter=args.adapter)
     print(result)
 
 
