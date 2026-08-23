@@ -255,43 +255,128 @@ def sweep(rounds: int, n: int, backend: str, model: str | None, base_url: str | 
 @click.option("--policy", default="linear")
 @click.option("--rollouts", default=8)
 @click.option("--base-seed", default=30_000)
+@click.option("--anchor", default=None,
+              help="train/deployment Task JSONL (NOT the held-out eval). "
+                   "Hard mix constraint: reject proposals that push the buffer "
+                   "mix past the prior. Instruction note cites the train prior.")
+@click.option("--novelty-floor", default=0.3, type=float,
+              help="reject proposals with N below this (kills near-duplicates)")
+@click.option("--mix-epsilon", default=0.08, type=float,
+              help="allowed mix drift vs the train prior (only with --anchor)")
+@click.option("--mix-warmup", default=6, type=int,
+              help="do not enforce mix quotas until the buffer has this many tasks")
+@click.option("--deficit-fill/--no-deficit-fill", default=True,
+              help="on mix reject, sample an under-represented class (controller fill)")
+@click.option("--error-profile", default=None,
+              help="JSON residual-error rates of the object-level policy; "
+                   "retargets D at where that policy actually fails")
 @click.option("--buffer", default="data/buffer-ornith.jsonl", help="growing BufferEntry store")
 def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
-         base_seed: int, buffer: str) -> None:
-    """Grow the accepted curriculum via a live proposer (default: local
-    Ornith-1.5-9B Q4 through ollama). Accepts V*D*N>0 tasks into the buffer,
-    which also supplies novelty context for subsequent proposals."""
+         base_seed: int, anchor: str | None, novelty_floor: float,
+         mix_epsilon: float, mix_warmup: int, deficit_fill: bool,
+         error_profile: str | None, buffer: str) -> None:
+    """Grow the accepted curriculum via a live proposer.
+
+    Accepts a task only if V=1 AND N >= novelty-floor AND (if --anchor)
+    mix_feasible AND R=V*D*N>0. The seed-777 benchmark is eval-only and
+    must not be passed as --anchor.
+    """
     proposer_kwargs = {}
     if backend in ("ollama", "mlx", "http"):
         proposer_kwargs["model"] = model
+    profile = None
+    if anchor:
+        from .deployment import DeploymentProfile
+        profile = DeploymentProfile.from_jsonl(anchor)
+        desc = profile.describe()
+        click.echo(f"anchor profile (train/deployment prior): {desc}")
+        proposer_kwargs["anchor_note"] = (
+            "DEPLOYMENT DISTRIBUTION (training/deployment prior — match it): "
+            "average difficulty %.2f (std %.2f), PASS tasks %.0f%% of the time, "
+            "single-injection %.0f%%, two-injection %.0f%%. Propose PASS and "
+            "easy/mid-difficulty tasks too; do not always maximize difficulty "
+            "or injection count."
+            % (desc["difficulty_mean"], desc["difficulty_std"],
+               desc["count_marginal"].get(0, 0) * 100,
+               desc["count_marginal"].get(1, 0) * 100,
+               desc["count_marginal"].get(2, 0) * 100))
+    if backend == "mock" and profile is not None:
+        proposer_kwargs["anchor_profile"] = profile
     proposer = make_proposer(backend, **proposer_kwargs)
-    p_success = policies.POLICIES[policy]
+    p_success = policies.resolve_policy(
+        policy, profile=profile, error_profile_path=error_profile)
     accepted = TaskBuffer(_load_buffer(buffer).records())
-    n_acc = n_new = 0
+    n_acc = n_tried = n_mix = n_nov = n_fill = 0
+    r = d = nn = m = 0.0
+    recent: list[dict] = []
+    feedback = ""
     for i in range(n):
         seed = base_seed + i
+        n_tried += 1
         try:
-            proposal = proposer.propose(_history_from(accepted),
-                                        _recent_from([]), seed=seed)
+            proposal = proposer.propose(_history_from(accepted), recent,
+                                        seed=seed, feedback=feedback)
         except Exception as e:
             click.echo(f"[{seed}] proposer error: {e}", err=True)
+            feedback = ("Last output was not valid JSON. Emit one JSON object. "
+                        "seed must be a decimal integer, not hex.")
             continue
+        recent.append({"difficulty": proposal.difficulty,
+                       "injections": [x.value for x in proposal.injections]})
+        recent = recent[-8:]
         task = render(proposal)
         v = validity_reward(task)
-        if v and task is not None:
-            successes = policies.rollout_successes(task, p_success, rollouts, seed)
-            d = frontier_reward(successes, rollouts)
-            nn = novelty_reward(proposal, task, accepted)
-            r = v * d * nn
-            if r > 0:
-                accepted.add(BufferEntry(proposal=proposal, task=task))
-                n_acc += 1
-                n_new += 1
+        if not (v and task is not None):
+            feedback = "Last proposal failed to render. Vary n_lines/injections."
+            continue
+        successes = policies.rollout_successes(task, p_success, rollouts, seed)
+        d = frontier_reward(successes, rollouts)
+        nn = novelty_reward(proposal, task, accepted)
+        m = profile.match(proposal) if profile else 1.0
+        r = v * d * nn
+        if nn < novelty_floor:
+            n_nov += 1
+            feedback = ("Last proposal was a near-duplicate (novelty below floor). "
+                        "Change injections, difficulty, state, or n_lines.")
+        elif profile is not None and not profile.mix_feasible(
+                accepted, proposal, epsilon=mix_epsilon, warmup=mix_warmup):
+            n_mix += 1
+            feedback = profile.mix_hint(accepted, epsilon=mix_epsilon,
+                                        warmup=mix_warmup)
+            if deficit_fill:
+                fill = profile.deficit_proposal(
+                    accepted, seed, epsilon=mix_epsilon, warmup=mix_warmup)
+                if fill is not None:
+                    ftask = render(fill)
+                    if ftask is not None and validity_reward(ftask):
+                        fd = frontier_reward(
+                            policies.rollout_successes(ftask, p_success, rollouts, seed),
+                            rollouts)
+                        fnn = novelty_reward(fill, ftask, accepted)
+                        if (fnn >= novelty_floor
+                                and profile.mix_feasible(
+                                    accepted, fill, epsilon=mix_epsilon,
+                                    warmup=mix_warmup)
+                                and fd * fnn > 0):
+                            accepted.add(BufferEntry(proposal=fill, task=ftask))
+                            n_acc += 1
+                            n_fill += 1
+                            r, d, nn, m = fd * fnn, fd, fnn, profile.match(fill)
+                            feedback = ""
+        elif r > 0:
+            accepted.add(BufferEntry(proposal=proposal, task=task))
+            n_acc += 1
+            feedback = ""
+        else:
+            feedback = ""
         if (i + 1) % 10 == 0:
             _dump_entries(buffer, accepted)
-            click.echo(f"[{i+1}/{n}] accepted={len(accepted)} (R={r:.3f}, D={d:.2f}, N={nn:.2f})")
+            click.echo(f"[{i+1}/{n}] accepted={len(accepted)} "
+                       f"(R={r:.3f}, D={d:.2f}, N={nn:.2f}, M={m:.2f}) "
+                       f"rej_nov={n_nov} rej_mix={n_mix} fill={n_fill}")
     _dump_entries(buffer, accepted)
-    click.echo(f"done: buffer={len(accepted)} accepted_this_round={n_acc}")
+    click.echo(f"done: buffer={len(accepted)} accepted_this_round={n_acc} "
+               f"tried={n_tried} rej_nov={n_nov} rej_mix={n_mix} fill={n_fill}")
 
 
 @cli.command()

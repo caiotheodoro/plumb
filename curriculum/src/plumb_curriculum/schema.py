@@ -60,6 +60,7 @@ class CurriculumRecord(BaseModel):
     frontier: float = 0.0
     novelty: float = 0.0
     reward: float = 0.0
+    anchor_match: float | None = None  # deployment-match term M (anchored runs)
     task_id: str | None = None
     signature: str | None = None
     successes: int = 0
