@@ -22,6 +22,50 @@ def _write_tasks(path: Path, *tasks) -> None:
     path.write_text("".join(t.model_dump_json() + "\n" for t in tasks))
 
 
+class _GoldExtractProvider:
+    """Returns the printed pay-app JSON — a perfect extractor."""
+
+    def predict(self, task, img_bytes: bytes) -> str:
+        return task.payapp.model_dump_json()
+
+
+def test_extract_mode_perfect_extraction_scores_ceiling(tmp_path: Path):
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "extract.jsonl"
+
+    res = run_benchmark(tasks_file, "mock", 1, out, mode="extract",
+                        provider=_GoldExtractProvider())
+
+    assert res["scored_now"] == 1
+    row = json.loads(out.read_text().splitlines()[0])
+    assert row["extracted"] is not None
+    assert "oracle_verdict" in row
+    assert row["field_accuracy"]["accuracy"] == 1.0
+    assert row["score"]["parsed"] == 1.0
+    assert row["score"]["caught"] == row["score"]["total"]
+
+
+def test_extract_mode_parse_miss_keeps_denominators(tmp_path: Path):
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "extract.jsonl"
+
+    class _Bad:
+        def predict(self, task, img_bytes: bytes) -> str:
+            return "not json"
+
+    res = run_benchmark(tasks_file, "mock", 1, out, mode="extract",
+                        provider=_Bad())
+    row = json.loads(out.read_text().splitlines()[0])
+    assert row["extracted"] is None
+    assert row["score"]["parsed"] == 0.0
+    assert row["score"]["total"] >= 0
+    assert res["scored_now"] == 1
+
+
 def test_mock_provider_full_parse_rate(tmp_path: Path):
     t = task(random.Random(7), seed=7, n_exceptions=1)
     tasks_file = tmp_path / "tasks.jsonl"

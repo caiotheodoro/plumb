@@ -29,6 +29,15 @@ from pathlib import Path
 
 from .config import get_config
 from .dataset_builder import USER_PROMPT
+from .extract import (
+    EXTRACT_PROMPT,
+    IMAGE_MAX_SIDE,
+    field_accuracy,
+    oracle_from_extraction,
+    parse_extraction,
+    resize_image,
+    summarize_extract,
+)
 from .schema import SYSTEM_PROMPT, VerdictOut, parse
 
 _log = logging.getLogger(__name__)
@@ -308,9 +317,11 @@ class LocalHFProvider(Provider):
 
     name = "local"
 
-    def __init__(self, model_name: str | None = None, adapter_path: str | None = None):
+    def __init__(self, model_name: str | None = None, adapter_path: str | None = None,
+                 mode: str = "extract"):
         self.model_name = model_name
         self.adapter_path = adapter_path
+        self.mode = mode
         self._pipe = None
 
     def predict(self, task, img_bytes: bytes) -> str:
@@ -319,22 +330,23 @@ class LocalHFProvider(Provider):
         model, processor = self._pipe
         from plumb_forge.schema import Task
         t = task if isinstance(task, Task) else Task.model_validate(task)
-        img = self._to_pil(img_bytes)
-        # Match the SFT message format (train.py make_dataset): the user
-        # message is `system + "\n\n" + user_text`. TRL's vision collator
-        # injects the image as a multimodal content item so the Qwen3-VL
-        # chat template emits <|image_pad|> in the text (which the processor
-        # later fills with the vision features). Reproduce exactly that:
-        # content = [{type:image}, {type:text, text: prompt}] + images=[img].
-        prompt = SYSTEM_PROMPT + "\n\n" + USER_PROMPT
+        img = resize_image(self._to_pil(img_bytes), IMAGE_MAX_SIDE)
+        # Same IMAGE_MAX_SIDE as train (Round 0: train/eval pixel mismatch
+        # collapsed parse rate to ~0). Qwen2.5-VL: image + extract prompt.
+        prompt = EXTRACT_PROMPT if self.mode == "extract" else (
+            SYSTEM_PROMPT + "\n\n" + USER_PROMPT)
         messages = [
             {"role": "user", "content": [
                 {"type": "image"},
                 {"type": "text", "text": prompt},
             ]},
         ]
-        text = processor.apply_chat_template(messages, tokenize=False,
-                                             add_generation_prompt=True)
+        tmpl_kwargs = {"tokenize": False, "add_generation_prompt": True}
+        try:
+            text = processor.apply_chat_template(
+                messages, enable_thinking=False, **tmpl_kwargs)
+        except TypeError:
+            text = processor.apply_chat_template(messages, **tmpl_kwargs)
         inputs = processor(text=[text], images=[img],
                            return_tensors="pt", padding=True)
         inputs = {k: v.to(model.device) for k, v in inputs.items()}
@@ -352,31 +364,20 @@ class LocalHFProvider(Provider):
 
     def _load(self):
         try:
-            import torch
-            from transformers import (AutoModelForMultimodalLM,
-                                      AutoProcessor, BitsAndBytesConfig)
+            from transformers import AutoModelForImageTextToText, AutoProcessor
             from peft import PeftModel
         except ImportError as e:
             raise NotImplementedError(
                 "LocalHFProvider needs torch+transformers+peft (install via "
                 "'uv sync --extra ml'; heavy deps are cloud-only)") from e
 
-        model_id = self.model_name or "Qwen/Qwen3.8-27B"
+        model_id = self.model_name or get_config().base_model
         processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
-        # 4-bit inference: the 28B VL model is ~54GB in bf16, which does not
-        # fit even an A100 40GB; NF4 keeps it ~14GB and inference on-device.
-        # Use AutoModelForMultimodalLM — the SAME loader class as training —
-        # so PeftModel.from_pretrained applies onto an identical architecture
-        # and the LoRA actually takes effect (a class mismatch can no-op it).
-        bnb = BitsAndBytesConfig(
-            load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype="bfloat16",
-            bnb_4bit_use_double_quant=True,
-        )
-        model = AutoModelForMultimodalLM.from_pretrained(
-            model_id, device_map="auto", quantization_config=bnb,
-            torch_dtype="bfloat16", trust_remote_code=True)
+        # 7B bf16 LoRA fits a 24GB GPU; same loader class as train.py so the
+        # adapter actually applies.
+        model = AutoModelForImageTextToText.from_pretrained(
+            model_id, device_map={"": 0}, torch_dtype="bfloat16",
+            trust_remote_code=True)
         if self.adapter_path:
             model = PeftModel.from_pretrained(model, self.adapter_path)
             active = getattr(model, "active_adapter", None)
@@ -387,7 +388,6 @@ class LocalHFProvider(Provider):
                                    f"({self.adapter_path})")
         model.eval()
         return model, processor
-        return object()
 
 
 _PROVIDERS: dict[str, type[Provider]] = {
@@ -449,16 +449,21 @@ def _load_done_ids(out: Path) -> set[str]:
 def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
                   adapter_path: str | None = None,
                   post=None, model_name: str | None = None,
-                  provider: Provider | None = None) -> dict:
+                  provider: Provider | None = None,
+                  mode: str = "verdict") -> dict:
     """Score remaining tasks, appending each row as it completes (resumable).
 
+    `mode=extract`: parse extraction JSON, run the forge oracle against
+    ground-truth context, score the oracle verdict. Rows also carry
+    field_accuracy (the model metric) and context-side exception labels.
+
     CONTRACTS §6: rows are keyed by task_id and written incrementally, so an
-    interrupted run resumes cleanly. `provider` (a pre-built LocalHFProvider)
-    is reused across tasks — critical for local inference, where rebuilding the
-    28B VLM per task would reload ~14GB each time. Returns summary/scored_now.
+    interrupted run resumes cleanly. `provider` is reused across tasks.
+    Returns summary/scored_now.
     """
     from plumb_forge.generate import render_app
     from plumb_forge.schema import Task
+    from .extract import extract_image_png
     from plumb_forge.score import score_predictions, summarize
 
     tasks = [Task.model_validate_json(ln) for ln in
@@ -477,13 +482,38 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
             scored += 1
 
     def score_one(t) -> None:
-        img = render_app(t.payapp, t.context)
+        img = (extract_image_png(t.payapp, t.context) if mode == "extract"
+               else render_app(t.payapp, t.context))
         if provider is not None:
             raw = provider.predict(t, img)
-            parsed = parse(raw)
         else:
-            raw, parsed = _score_task(t, model, img, adapter_path=adapter_path,
-                                      post=post, model_name=model_name)
+            raw, _ = _score_task(t, model, img, adapter_path=adapter_path,
+                                 post=post, model_name=model_name)
+        if mode == "extract":
+            ext = parse_extraction(raw)
+            if ext is None:
+                score = score_predictions(t.expected, None)
+                emit({
+                    "task_id": t.task_id, "model": model, "mode": "extract",
+                    "extracted": None, "oracle_verdict": None,
+                    "field_accuracy": None, "raw": raw, "score": score,
+                    "expected_types": [e.type.value for e in t.expected.exceptions],
+                    "oracle_types": [],
+                })
+                return
+            verdict = oracle_from_extraction(ext, t.context)
+            emit({
+                "task_id": t.task_id, "model": model, "mode": "extract",
+                "extracted": ext.model_dump(),
+                "oracle_verdict": verdict.model_dump(mode="json"),
+                "field_accuracy": field_accuracy(ext, t.payapp),
+                "raw": raw,
+                "score": score_predictions(t.expected, verdict),
+                "expected_types": [e.type.value for e in t.expected.exceptions],
+                "oracle_types": [e.type.value for e in verdict.exceptions],
+            })
+            return
+        parsed = parse(raw)
         emit({
             "task_id": t.task_id,
             "model": model,
@@ -492,7 +522,7 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
             "score": score_predictions(t.expected, to_forge_verdict(parsed)),
         })
 
-    if _is_local(model, adapter_path):
+    if _is_local(model, adapter_path) or provider is not None:
         for t in remaining:
             score_one(t)
     else:
@@ -500,16 +530,27 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
             for _ in ex.map(score_one, remaining):
                 pass
 
+    rows = []
     all_scores = []
     for ln in out.read_text().splitlines():
         if not ln.strip():
             continue
         rec = json.loads(ln)
+        rows.append(rec)
         if "score" in rec and "total" in rec["score"]:
             all_scores.append(rec["score"])
-    summary = summarize(all_scores)
-    print(json.dumps({"model": model, "scored_now": scored, "summary": summary},
-                     indent=2))
+    if mode == "extract":
+        summary = summarize_extract(rows)
+        accs = [r["field_accuracy"]["accuracy"] for r in rows
+                if r.get("field_accuracy")]
+        summary["field_accuracy"] = sum(accs) / len(accs) if accs else 0.0
+        summary["context_side_note"] = (
+            "CO_EXCEEDED and WAIVER_MISSING fire from ground-truth context, "
+            "not from extraction quality")
+    else:
+        summary = summarize(all_scores)
+    print(json.dumps({"model": model, "mode": mode, "scored_now": scored,
+                      "summary": summary}, indent=2))
     return {"summary": summary, "scored_now": scored}
 
 
@@ -524,11 +565,20 @@ def main() -> None:
                     help="LoRA adapter path for --model local")
     ap.add_argument("--model-name", default=None,
                     help="explicit model id for --model model (router providers)")
+    ap.add_argument("--mode", choices=["extract", "verdict"], default="extract",
+                    help="extract: transcribe then oracle; verdict: score JSON")
     args = ap.parse_args()
     cfg = get_config()
     out = Path(args.out) if args.out else Path(cfg.eval_out_dir) / "results.jsonl"
+    provider = None
+    if args.model == "local" or args.adapter_path:
+        provider = LocalHFProvider(
+            model_name=args.model_name or cfg.base_model,
+            adapter_path=args.adapter_path, mode=args.mode)
+        provider._load()
     run_benchmark(Path(args.tasks_file), args.model, args.concurrency, out,
-                  adapter_path=args.adapter_path, model_name=args.model_name)
+                  adapter_path=args.adapter_path, model_name=args.model_name,
+                  provider=provider, mode=args.mode)
 
 
 if __name__ == "__main__":
