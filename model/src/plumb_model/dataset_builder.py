@@ -21,6 +21,7 @@ import random
 from pathlib import Path
 
 from .config import get_config
+from .extract import EXTRACT_PROMPT, extract_image_png
 from .schema import SYSTEM_PROMPT, VerdictOut
 
 _log = logging.getLogger(__name__)
@@ -60,33 +61,48 @@ def convert_verdict(verdict) -> dict:
     ).model_dump()
 
 
-def build_record(task) -> dict | None:
+def _assistant_json(task, target: str) -> str:
+    if target == "extract":
+        return json.dumps(task.payapp.model_dump(mode="json"),
+                          separators=(",", ":"))
+    return json.dumps(convert_verdict(task.expected), separators=(",", ":"))
+
+
+def build_record(task, target: str = "extract") -> dict | None:
     """Render the pay app image, verify the sha256, return an SFT record.
 
-    None if the re-rendered bytes don't hash to Task.image_payapp_sha256
-    (mismatch is logged and the task skipped, not fatal).
+    `target` is "extract" (printed PayApplication JSON) or "verdict"
+    (oracle exception report). None if the re-rendered bytes don't hash
+    to Task.image_payapp_sha256 (mismatch is logged and the task skipped).
     """
     from plumb_forge.generate import render_app, _raw_pixels
 
+    if target not in ("extract", "verdict"):
+        raise ValueError(f"unknown target {target!r}")
     img = render_app(task.payapp, task.context)
     sha = hashlib.sha256(_raw_pixels(img)).hexdigest()
     if sha != task.image_payapp_sha256:
         _log.warning("sha256 mismatch for %s: got %s want %s",
                      task.task_id, sha, task.image_payapp_sha256)
         return None
+    # Official scan stays the identity check. The extractor trains on a
+    # large-type view — 14px + blur on 760x900 is why 768px SFT stalled.
+    if target == "extract":
+        img = extract_image_png(task.payapp, task.context)
+    user_text = EXTRACT_PROMPT if target == "extract" else USER_PROMPT
     return {
         "task_id": task.task_id,
         "image_b64": _b64(img),
-        "user_text": USER_PROMPT,
-        "system": SYSTEM_PROMPT,
-        "assistant_json": json.dumps(convert_verdict(task.expected),
-                                     separators=(",", ":")),
+        "user_text": user_text,
+        "system": SYSTEM_PROMPT if target == "verdict" else EXTRACT_PROMPT,
+        "assistant_json": _assistant_json(task, target),
     }
 
 
 def build(tasks_jsonl: Path, out_dir: Path, split: str = "train",
           val_fraction: float = 0.1, max_tasks: int | None = None,
-          smoke: bool = False, seed: int | None = None) -> dict:
+          smoke: bool = False, seed: int | None = None,
+          target: str = "extract") -> dict:
     """Convert forge task JSONL into sharded jsonl with a train/val split.
 
     Returns stats: {"wrote", "shards", "sha_checked", "sha_mismatch"}.
@@ -124,7 +140,7 @@ def build(tasks_jsonl: Path, out_dir: Path, split: str = "train",
     shard_i = 0
     for line in selected:
         task = Task.model_validate_json(line)
-        rec = build_record(task)
+        rec = build_record(task, target=target)
         stats["sha_checked"] += 1
         if rec is None:
             stats["sha_mismatch"] += 1
@@ -167,12 +183,13 @@ def main() -> None:
     ap.add_argument("--max-tasks", type=int, default=None)
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--target", choices=["extract", "verdict"], default="extract")
     args = ap.parse_args()
     tasks_file = Path(args.tasks_file)
     out_dir = Path(args.out_dir)
     stats = smoke(tasks_file, out_dir) if args.smoke else build(
         tasks_file, out_dir, split=args.split, val_fraction=args.val_fraction,
-        max_tasks=args.max_tasks, seed=args.seed)
+        max_tasks=args.max_tasks, seed=args.seed, target=args.target)
     print(json.dumps(stats, indent=2))
 
 

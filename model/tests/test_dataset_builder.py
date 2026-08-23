@@ -15,6 +15,7 @@ from plumb_model.dataset_builder import (
     convert_verdict,
     smoke,
 )
+from plumb_model.extract import EXTRACT_PROMPT, parse_extraction
 from plumb_model.schema import SYSTEM_PROMPT, parse
 
 
@@ -38,9 +39,33 @@ def test_convert_verdict_is_camelcase_contract():
     assert parse(json.dumps(converted)) is not None
 
 
+def test_build_record_extract_target_is_printed_payapp():
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    rec = build_record(t, target="extract")
+    assert rec is not None
+    assert rec["user_text"] == EXTRACT_PROMPT
+    assert "verdict" not in rec["assistant_json"]
+    ext = parse_extraction(rec["assistant_json"])
+    assert ext is not None
+    assert ext.completed_stored == t.payapp.completed_stored
+    assert len(ext.lines) == len(t.payapp.lines)
+
+
+def test_build_record_extract_uses_view_after_official_hash():
+    """sha256 still gates on render_app; the stored PNG is the extract view."""
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    rec = build_record(t, target="extract")
+    assert rec is not None
+    view = base64.b64decode(rec["image_b64"])
+    assert view.startswith(b"\x89PNG")
+    assert hashlib.sha256(_raw_pixels(view)).hexdigest() != t.image_payapp_sha256
+    official = render_app(t.payapp, t.context)
+    assert hashlib.sha256(_raw_pixels(official)).hexdigest() == t.image_payapp_sha256
+
+
 def test_build_record_renders_png_and_matches_sha256():
     t = task(random.Random(7), seed=7, n_exceptions=1)
-    rec = build_record(t)
+    rec = build_record(t, target="verdict")
     assert rec is not None
     img = base64.b64decode(rec["image_b64"])
     assert img.startswith(b"\x89PNG")
