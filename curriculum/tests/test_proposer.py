@@ -36,8 +36,33 @@ def test_parse_proposal_roundtrip():
     assert parsed == p
 
 
+def test_parse_proposal_repairs_unquoted_hex_seed():
+    raw = '{"seed": 84402e075f20, "n_lines": 6, "n_decoy": 1, "n_exceptions": 1, "injections": ["MATH_ERROR"], "difficulty": 0.47, "state": "CA"}'
+    parsed = parse_proposal(raw)
+    assert parsed is not None
+    assert parsed.n_lines == 6
+    assert parsed.difficulty == 0.47
+
+
+def test_parse_proposal_repairs_ollama_hex_token():
+    raw = '{"seed": 183719989c91, "n_lines": 6, "n_decoy": 1, "n_exceptions": 1, "injections": ["TOTAL_MISMATCH"], "difficulty": 0.46, "state": "CA", "rationale": "ok"}'
+    parsed = parse_proposal(raw)
+    assert parsed is not None
+    assert parsed.n_lines == 6
+
+
+def test_parse_proposal_coerces_quoted_hex_seed():
+    blob = json.dumps({
+        "seed": "84402e075f20", "n_lines": 6, "n_decoy": 1, "n_exceptions": 1,
+        "injections": [ExceptionType.MATH_ERROR.value], "difficulty": 0.47,
+        "state": "CA",
+    })
+    parsed = parse_proposal(blob)
+    assert parsed is not None
+    assert parsed.injections == [ExceptionType.MATH_ERROR]
+
+
 def test_parse_proposal_rejects_bad_schema():
-    assert parse_proposal('{"seed": "not-an-int"}') is None
     assert parse_proposal("not json at all") is None
     assert parse_proposal("") is None
     assert parse_proposal(None) is None

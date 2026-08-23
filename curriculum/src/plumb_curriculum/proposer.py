@@ -38,10 +38,14 @@ Output ONLY one JSON object, no prose, no markdown fences. Schema:
 Rules:
 - "injections" lists the exception classes to hide in the pay application
   (0-2 items). PASS tasks use an empty list.
+- "seed" MUST be a JSON decimal integer (example: 12345). Never hex, never
+  unquoted alphanumeric tokens like 84402e075f20.
 - "difficulty" is 0.0..1.0. Higher difficulty means near-miss off-by-one-cent
   deltas, more decoy SOV lines, and more scan/OCR noise.
 - "n_lines" is 4-8 real SOV lines; "n_decoy" is 0-3 extra valid decoy lines.
 - "state" selects the retainage/prompt-pay rule registry.
+- Match the deployment mix: leave injections empty (PASS, n_exceptions=0)
+  about one third of the time. Do not only propose single-injection mid tasks.
 - Prefer tasks AT the frontier: too-easy tasks teach nothing, impossible tasks
   yield no reward. The model currently solves ~{pass_rate:.0%} of easy tasks and
   fails most hard ones.
@@ -97,9 +101,26 @@ def parse_proposal(text: str) -> Proposal | None:
     try:
         data = json.loads(blob)
     except json.JSONDecodeError:
+        repaired = re.sub(r'"seed"\s*:\s*[^\s,}\]]+', '"seed": 0', blob)
+        try:
+            data = json.loads(repaired)
+        except json.JSONDecodeError:
+            return None
+    if not isinstance(data, dict) or "seed" not in data:
         return None
-    if not isinstance(data, dict):
-        return None
+    if "seed" in data and not (
+            isinstance(data["seed"], int) and 0 <= data["seed"] < 2**31):
+        data = dict(data)
+        raw = data["seed"]
+        coerced = 0
+        if isinstance(raw, str):
+            try:
+                coerced = int(raw, 0) % (2**31)
+            except ValueError:
+                coerced = 0
+        elif isinstance(raw, float):
+            coerced = int(raw) % (2**31)
+        data["seed"] = coerced
     try:
         return Proposal.model_validate(data)
     except Exception:
@@ -110,7 +131,8 @@ class Proposer(ABC):
     name = "base"
 
     @abstractmethod
-    def propose(self, history: list[dict], recent: list[dict], seed: int = 0) -> Proposal:
+    def propose(self, history: list[dict], recent: list[dict], seed: int = 0,
+                feedback: str = "") -> Proposal:
         ...
 
     def propose_many(self, history: list[dict], recent: list[dict],
@@ -137,17 +159,48 @@ def _format_recent(recent: list[dict], limit: int = 8) -> str:
     return "\n".join(rows)
 
 
+def _user_prompt(history: list[dict], recent: list[dict], feedback: str = "") -> str:
+    user = USER_TEMPLATE.format(
+        history=_format_history(history), recent=_format_recent(recent))
+    if feedback:
+        user += "\n\nCONSTRAINT (previous proposal rejected): " + feedback
+    return user
+
+
 class MockProposer(Proposer):
-    """Deterministic uniform sampler — the no-LLM baseline / ablation.
+    """Deterministic sampler — the no-LLM baseline / ablation.
 
     Mirrors the seeded generator's own parameter distribution so P0 numbers
-    from the mock ARE the random baseline the LLM proposer must beat.
+    from the mock ARE the random baseline the LLM proposer must beat. With an
+    anchor profile, it samples from the DEPLOYMENT marginals instead — the
+    'distribution-matched random proposer' baseline for the anchored study.
     """
 
     name = "mock"
 
-    def propose(self, history: list[dict], recent: list[dict], seed: int = 0) -> Proposal:
+    def __init__(self, anchor_note: str = "", anchor_profile=None):
+        self.anchor_note = anchor_note
+        self.anchor_profile = anchor_profile
+
+    def propose(self, history: list[dict], recent: list[dict], seed: int = 0,
+                feedback: str = "") -> Proposal:
         rng = random.Random(seed)
+        if self.anchor_profile is not None:
+            prof = self.anchor_profile
+            # sample injection count from the deployment-prior marginal
+            counts = list(prof.count_marginal.keys())
+            weights = list(prof.count_marginal.values())
+            n_exc = rng.choices(counts, weights=weights, k=1)[0]
+            difficulty = max(0.0, min(1.0, rng.gauss(prof.difficulty_mean,
+                                                     prof.difficulty_std)))
+            injections = [ExceptionType(rng.choice(list(ExceptionType)))
+                          for _ in range(n_exc)]
+            return Proposal(
+                seed=seed, n_lines=rng.randint(4, 8), n_decoy=rng.randint(0, 2),
+                n_exceptions=n_exc, injections=injections,
+                difficulty=round(difficulty, 2),
+                state=rng.choice(["DEFAULT", "CA", "TX", "WA"]),
+                rationale="(mock proposer — deployment-marginal baseline)")
         n_exc = rng.choice([0, 1, 1, 2])
         injections = [ExceptionType(rng.choice(list(ExceptionType)))
                       for _ in range(n_exc)]
@@ -169,15 +222,18 @@ class OllamaProposer(Proposer):
     name = "ollama"
 
     def __init__(self, model: str = "qwen3:8b", url: str = "http://localhost:11434",
-                 temperature: float = 0.9):
+                 temperature: float = 0.9, anchor_note: str = ""):
         self.model = model
         self.url = url.rstrip("/")
         self.temperature = temperature
+        self.anchor_note = anchor_note
 
-    def propose(self, history: list[dict], recent: list[dict], seed: int = 0) -> Proposal:
+    def propose(self, history: list[dict], recent: list[dict], seed: int = 0,
+                feedback: str = "") -> Proposal:
         system = SYSTEM_PROMPT.format(schema=schema_description(), pass_rate=0.5)
-        user = USER_TEMPLATE.format(
-            history=_format_history(history), recent=_format_recent(recent))
+        if self.anchor_note:
+            system += "\n\n" + self.anchor_note
+        user = _user_prompt(history, recent, feedback)
         payload = {
             "model": self.model,
             "messages": [
@@ -216,10 +272,12 @@ class MlxProposer(Proposer):
     name = "mlx"
 
     def __init__(self, model: str = "ornith-ai/Ornith-1.5-9B-MLX",
-                 max_tokens: int = 512, temperature: float = 0.9):
+                 max_tokens: int = 512, temperature: float = 0.9,
+                 anchor_note: str = ""):
         self.model_id = model
         self.max_tokens = max_tokens
         self.temperature = temperature
+        self.anchor_note = anchor_note
         self._loaded = None
 
     def _load(self):
@@ -229,12 +287,14 @@ class MlxProposer(Proposer):
             self._loaded = (mlx_lm, model, tokenizer)
         return self._loaded
 
-    def propose(self, history: list[dict], recent: list[dict], seed: int = 0) -> Proposal:
+    def propose(self, history: list[dict], recent: list[dict], seed: int = 0,
+                feedback: str = "") -> Proposal:
         mlx_lm, model, tokenizer = self._load()
         from mlx_lm.sample_utils import make_sampler
         system = SYSTEM_PROMPT.format(schema=schema_description(), pass_rate=0.5)
-        user = USER_TEMPLATE.format(
-            history=_format_history(history), recent=_format_recent(recent))
+        if self.anchor_note:
+            system += "\n\n" + self.anchor_note
+        user = _user_prompt(history, recent, feedback)
         messages = [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
@@ -265,17 +325,21 @@ class HttpProposer(Proposer):
 
     def __init__(self, base_url: str = "http://localhost:8000/v1",
                  model: str = "ornith-9b", api_key: str = "EMPTY",
-                 temperature: float = 0.9, max_tokens: int = 1024):
+                 temperature: float = 0.9, max_tokens: int = 1024,
+                 anchor_note: str = ""):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.temperature = temperature
         self.max_tokens = max_tokens
+        self.anchor_note = anchor_note
 
-    def propose(self, history: list[dict], recent: list[dict], seed: int = 0) -> Proposal:
+    def propose(self, history: list[dict], recent: list[dict], seed: int = 0,
+                feedback: str = "") -> Proposal:
         system = SYSTEM_PROMPT.format(schema=schema_description(), pass_rate=0.5)
-        user = USER_TEMPLATE.format(
-            history=_format_history(history), recent=_format_recent(recent))
+        if self.anchor_note:
+            system += "\n\n" + self.anchor_note
+        user = _user_prompt(history, recent, feedback)
         body = {
             "model": self.model,
             "messages": [
