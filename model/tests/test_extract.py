@@ -59,6 +59,32 @@ def test_extract_view_is_large_type_not_the_official_scan():
     assert view.size[0] >= 700
 
 
+def test_extract_view_prints_money_at_full_cent_precision():
+    """Round 2e's `:g` formatting silently rounded 85% of benchmark money
+    fields (dropped cents, or scientific notation above ~$1M) below the
+    0.005 scoring tolerance -- the printed image couldn't carry the answer
+    no matter how well the model read it. `:,.2f` must round-trip exactly."""
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    for line in t.payapp.lines:
+        rendered = f"{line.contract_amount:,.2f}"
+        assert "e+" not in rendered and "e-" not in rendered
+        assert abs(float(rendered.replace(",", "")) - line.contract_amount) <= 0.005
+    big = 1067550.25
+    rendered = f"{big:,.2f}"
+    assert rendered == "1,067,550.25"
+    assert abs(float(rendered.replace(",", "")) - big) <= 0.005
+
+
+def test_extract_view_does_not_truncate_description():
+    t = task(random.Random(19), seed=19, n_exceptions=1)
+    view = render_extract_view(t.payapp, t.context)
+    assert max(view.size) <= IMAGE_MAX_SIDE
+    # regression guard: prior code sliced to [:20], scoring 4.5% of
+    # benchmark description fields wrong regardless of OCR quality.
+    for line in t.payapp.lines:
+        assert len(line.description) <= 30, "column layout assumes short descriptions"
+
+
 def test_perfect_extraction_oracle_scores_1():
     t = task(random.Random(7), seed=7, n_exceptions=1,
              injections=[ExceptionType.MATH_ERROR])

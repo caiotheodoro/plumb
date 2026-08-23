@@ -59,22 +59,25 @@ def render_extract_view(payapp, ctx) -> "Image.Image":
         ("prior_payments", payapp.prior_payments),
         ("current_due", payapp.current_due),
     ):
-        d.text((16, y), f"{name}: {val:g}", fill="black", font=body)
+        d.text((16, y), f"{name}: {val:,.2f}", fill="black", font=body)
         y += 28
     y += 8
     d.text((16, y), "G703 SCHEDULE OF VALUES", fill="black", font=title)
     y += 32
-    for x, head in ((16, "description"), (220, "amount"), (360, "pct"),
-                    (440, "period"), (560, "cumul"), (660, "balance")):
+    for x, head in ((16, "description"), (260, "amount"), (400, "pct"),
+                    (480, "period"), (600, "cumul"), (700, "balance")):
         d.text((x, y), head, fill="black", font=body)
     y += 28
     for line in payapp.lines:
-        d.text((16, y), str(line.description)[:20], fill="black", font=body)
-        d.text((220, y), f"{line.contract_amount:g}", fill="black", font=body)
-        d.text((360, y), f"{line.percent_complete:.3f}", fill="black", font=body)
-        d.text((440, y), f"{line.this_period:g}", fill="black", font=body)
-        d.text((560, y), f"{line.cumulative:g}", fill="black", font=body)
-        d.text((660, y), f"{line.balance:g}", fill="black", font=body)
+        # Max seen description length is 21 chars; no truncation needed at
+        # this column width. Truncating here (used to be [:20]) silently
+        # scored the model wrong on fields it read correctly off the image.
+        d.text((16, y), str(line.description), fill="black", font=body)
+        d.text((260, y), f"{line.contract_amount:,.2f}", fill="black", font=body)
+        d.text((400, y), f"{line.percent_complete:.3f}", fill="black", font=body)
+        d.text((480, y), f"{line.this_period:,.2f}", fill="black", font=body)
+        d.text((600, y), f"{line.cumulative:,.2f}", fill="black", font=body)
+        d.text((700, y), f"{line.balance:,.2f}", fill="black", font=body)
         y += 26
         if y > side - 28:
             break
@@ -91,7 +94,9 @@ def extract_image_png(payapp, ctx) -> bytes:
 
 EXTRACT_PROMPT = (
     "Transcribe the attached G702/G703 pay application image into JSON. "
-    "Copy every number exactly as printed. Do not judge, do not compute, "
+    "Copy every number exactly as printed, including every decimal digit, "
+    "but write it as a plain JSON number: drop thousands-separator commas "
+    "(1,234.56 -> 1234.56). Do not round, do not judge, do not compute, "
     "do not explain. Emit ONLY this schema: "
     '{"lines": [{"description": string, "contract_amount": number, '
     '"percent_complete": number, "this_period": number, "cumulative": number, '
