@@ -101,6 +101,14 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
   of the 50 from 2f). **Field accuracy 1.000 on all 300** — recall
   1.000, precision 1.000, 0 FP/task, 0 tasks below 1.0. Not a 50-task
   fluke. `/tmp/extract300-view-fixed.jsonl`.
+- **Round 3 (official scan fixed): done.** `render_app` money now
+  `:,.2f` via a single `_money()` helper; 86.0% of official-scan money
+  fields were previously unrecoverable (27,607/32,112), now 0.
+  Benchmark + pilot/train/val + pilot5k/train5k/val5k all regenerated
+  and hash-gate clean, contamination 0. See DECISIONS 2026-08-23
+  Round 3. **`make bench-gen` was silently generating from a stale
+  cached wheel** (`UV_NO_EDITABLE=1`); `bench-gen`/`study` now depend
+  on a `rebuild` target.
 - **Not next:** P4 RLVR on the 28B. That sentence is retired.
 
 ## Next actions
@@ -113,11 +121,14 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
    from `/tmp/extract300-view-fixed.jsonl` and fill in the `null`s in
    `docs/ROUND2_RESULTS.json` — exact match is one of the five README
    target metrics and is currently unrecorded.
-2. **`render_app`'s `:g` bug is still live.** It's the sha256-locked
-   official scan — fixing it changes `image_payapp_sha256` on the
-   whole benchmark, so it needs its own careful pass (fix + regen +
-   update anything that pins those hashes), not a quick edit. This is
-   now the most valuable remaining piece of technical debt.
+2. **`render_app`'s `:g` bug: FIXED (Round 3).** Benchmark and all
+   seeded sets regenerated. The regen was content-preserving — every
+   row differs in `image_payapp_sha256` and nothing else, so Path A,
+   the oracle ceiling, and the text-mode frontier rows stay comparable.
+   **Every image-scored result is now invalid**, including gpt-4o's
+   0.146 (scored on the broken scan) and the Round-2 adapter, which
+   was trained on the extract view and has never seen this render.
+   Re-run the frontier gate, then the 7B, on the new scan.
 3. Keep context-side classes (`CO_EXCEEDED`, `WAIVER_MISSING`) labeled.
 4. Modal L4 is the backup if the A10G is down. 7B bf16 LoRA fits.
 5. **All training runs on AWS** (`<instance-id>`), not locally,

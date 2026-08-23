@@ -813,3 +813,62 @@ only with measured evidence.
   `/tmp/extract*-view-fixed.jsonl` on the A10G and fill in
   `ROUND2_RESULTS.json`; copy the adapter of record and the eval JSONLs off
   the instance. Both need `<instance-id>` started.
+
+## 2026-08-23 — Round 3 — render_app's `:g` bug fixed; benchmark regenerated
+- Decision: fixed the money formatting in the official sha256-locked scan
+  (`plumb_forge.generate.render_app`) and regenerated every seeded data file.
+  Money now goes through a single `_money()` helper (`:,.2f`, `MONEY_COL=14`)
+  instead of inline `:g` / `:10g`; `description[:22]` truncation removed
+  (padding kept). This is the same fix Round 2f applied to
+  `render_extract_view`, now applied to the image CONTRACTS.md §1 actually
+  defines as the task input.
+- Rationale: `:g` is 6 significant digits. On the regenerated benchmark,
+  **27,607 / 32,112 money fields (86.0%)** printed below the 0.005 tolerance
+  CONTRACTS.md §3 scores against, and **1,024 (3.19%)** printed in scientific
+  notation. The official scan was worse than the extract view (85% / 0.7%)
+  because it also draws `contract_sum` — the 1,000-field difference between
+  32,112 and Round 2f's 31,112 is exactly one `contract_sum` per task, which
+  the view does not draw. After the fix: 0 fields below tolerance, 0 in
+  scientific notation.
+- Evidence — the regeneration is content-preserving. Old vs new
+  `benchmark.jsonl`, all 1000 rows: **1000 differ in `image_payapp_sha256`
+  and nothing else**; `task_id`, `signature`, `expected`, `payapp`,
+  `context`, `difficulty`, `seed` all identical; 1000 unique hashes. Same for
+  `pilot5k.jsonl` (5000/5000 differ only in the image hash). This holds
+  because `signature()` hashes ground truth only, and `_augment` seeds its
+  own RNG from the ctx hash rather than consuming the generator's `rng`, so
+  the stream is untouched. Consequence: every prior *non-image* result (Path
+  A, the oracle ceiling, the text-mode frontier runs) remains exactly
+  comparable; only image-based results are invalidated.
+- Evidence — regenerated and gate-checked: `benchmark.jsonl` 1000 (770 FLAG),
+  `pilot.jsonl` 400 → `train.jsonl` 223 / `val.jsonl` 177, `pilot5k.jsonl`
+  5000 → `train5k.jsonl` 3881 / `val5k.jsonl` 1119 — every count matches the
+  pre-fix files. All six pass the `render_app` sha256 self-check; both train
+  sets show `contamination.split_overlap` = 0 vs benchmark. 107 tests green
+  (25 forge / 75 model / 7 eval); 4 new render_app regression tests.
+- **Reproducibility bug found and fixed (pre-existing).** `Makefile:2` sets
+  `export UV_NO_EDITABLE ?= 1`, so make-invoked commands run a built wheel
+  rather than the source tree — and `uv run` served a **stale cached wheel**
+  after the source edit. The first `make bench-gen` after the fix silently
+  regenerated the benchmark from pre-fix `render_app` code, producing a file
+  byte-identical to the Aug-19 one while a direct (editable) `uv run` in the
+  same tree produced different hashes. Caught only by diffing the two. Added
+  a `rebuild` target (`uv sync --reinstall-package plumb-forge`) that
+  `bench-gen` and `study` now depend on. Any target that generates data must
+  force the rebuild first, or it can emit data from code that is no longer
+  on disk.
+- Alternatives rejected: `:.2f` without thousands separators (narrower, but
+  gratuitous train/serve skew against `render_extract_view`, which prints
+  commas — a model trained on the view would meet a different money format on
+  the official scan); widening the 760x900 canvas (that geometry is part of
+  the scan's identity; measured worst-case row is 570px of 760, so it was
+  never needed); per-column `d.text()` calls like the view (larger diff for
+  no benefit once the row was shown to fit).
+- Known unfixed, unrelated: `curriculum` has 2 failing tests
+  (`test_textdata.py`), `ModuleNotFoundError: No module named 'plumb_model'`
+  — `textdata.py:82` imports it inside a function and the curriculum venv
+  never had it installed. Pre-existing since `b853788`; not touched here.
+- Next: every image-based result is now invalid and must be re-measured on
+  the new scan — that means the Round-2 adapter (trained on the extract view)
+  has never seen this render, and `docs/BENCHMARK.md`'s frontier rows were
+  scored on the old broken scan. Re-run: frontier gate, then the 7B.

@@ -179,6 +179,19 @@ def signature(payapp: PayApplication, ctx: ContractContext) -> str:
         json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+# Money must print at full cent precision. `:g` (6 significant digits) dropped
+# cents on every field over ~$10k and used scientific notation over ~$1M, so
+# the rendered image did not carry the answer to the 0.005 scoring tolerance
+# of CONTRACTS.md §3 — 85% of benchmark fields were unrecoverable regardless
+# of how well a model read the image. Widest real value is "-3,110,470.89".
+MONEY_COL = 14
+
+
+def _money(v: float) -> str:
+    """Render a money value at full cent precision. Never `:g`."""
+    return f"{v:,.2f}"
+
+
 def render_app(payapp: PayApplication, ctx: ContractContext) -> bytes:
     img = Image.new("RGB", (760, 900), "white")
     d = ImageDraw.Draw(img)
@@ -186,16 +199,25 @@ def render_app(payapp: PayApplication, ctx: ContractContext) -> bytes:
     small = ImageFont.load_default(size=14)
     y = 20
     d.text((20, y), "APPLICATION AND CERTIFICATION FOR PAYMENT (G702)", fill="black", font=font); y += 24
-    d.text((20, y), f"1. Original contract sum: {ctx.contract_sum:g}", fill="black", font=small); y += 18
-    d.text((20, y), f"2. Total completed + stored: {payapp.completed_stored:g}", fill="black", font=small); y += 18
-    d.text((20, y), f"4. Less retainage: {payapp.less_retainage:g}", fill="black", font=small); y += 18
-    d.text((20, y), f"6. Less prior payments: {payapp.prior_payments:g}", fill="black", font=small); y += 18
-    d.text((20, y), f"8. Current payment due: {payapp.current_due:g}", fill="black", font=small); y += 26
+    d.text((20, y), f"1. Original contract sum: {_money(ctx.contract_sum)}", fill="black", font=small); y += 18
+    d.text((20, y), f"2. Total completed + stored: {_money(payapp.completed_stored)}", fill="black", font=small); y += 18
+    d.text((20, y), f"4. Less retainage: {_money(payapp.less_retainage)}", fill="black", font=small); y += 18
+    d.text((20, y), f"6. Less prior payments: {_money(payapp.prior_payments)}", fill="black", font=small); y += 18
+    d.text((20, y), f"8. Current payment due: {_money(payapp.current_due)}", fill="black", font=small); y += 26
     d.text((20, y), "SCHEDULE OF VALUES (G703)", fill="black", font=font); y += 22
     for i, l in enumerate(payapp.lines):
+        # Money is `:,.2f`, never `:g`. `:g` is 6 significant digits: it
+        # dropped cents on every field over ~$10k and switched to scientific
+        # notation over ~$1M, so the printed image did not carry the answer
+        # to the 0.005 scoring tolerance. Widest real value is
+        # "-3,110,470.89" (13 chars); width 14 ends at x=570 on a 760px
+        # canvas. `description` is padded, never truncated - max real length
+        # is 21 and silently clipping it scores the model wrong on a field
+        # it read correctly. Same fix as render_extract_view (Round 2f).
         d.text((20, y),
-               f"{l.description[:22]:22s} {l.contract_amount:10g} {l.percent_complete:6.3f} "
-               f"{l.this_period:10g} {l.cumulative:10g} {l.balance:10g}",
+               f"{l.description:22s} {_money(l.contract_amount):>{MONEY_COL}} "
+               f"{l.percent_complete:6.3f} {_money(l.this_period):>{MONEY_COL}} "
+               f"{_money(l.cumulative):>{MONEY_COL}} {_money(l.balance):>{MONEY_COL}}",
                fill="black", font=small)
         y += 16
     img = _augment(img, ctx)

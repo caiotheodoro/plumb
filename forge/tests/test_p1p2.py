@@ -213,3 +213,67 @@ def test_boundary_tolerances():
                           less_retainage=0.0, prior_payments=500.0, current_due=500.005)
     v2 = verify(app2, ctx)
     assert not any(e.type == ExceptionType.MATH_ERROR for e in v2.exceptions)
+
+
+def test_render_app_money_round_trips_at_cent_precision():
+    """Round 2f: `render_app` printed money with `:g` (6 significant digits),
+    dropping cents above ~$10k and switching to scientific notation above
+    ~$1M. 26,611/31,112 benchmark fields (85%) were printed below the 0.005
+    tolerance CONTRACTS.md §3 scores against, so the image could not carry
+    the answer no matter how well a model read it. This guards the helper
+    `render_app` actually calls, not a format string written twice."""
+    from plumb_forge.generate import _money
+
+    for v in (0.0, 0.01, 9_999.99, 10_000.005, 333_253.49, 1_067_550.25,
+              3_110_470.89, -39_824.23, -3_110_470.89):
+        s = _money(v)
+        assert "e+" not in s and "e-" not in s, f"scientific notation: {v} -> {s}"
+        assert abs(float(s.replace(",", "")) - v) <= 0.005, f"{v} -> {s}"
+
+    # every money field of real generated tasks, across the difficulty range
+    for seed in (3, 11, 42):
+        for diff in (0.1, 0.5, 0.9):
+            t = generate.task(random.Random(seed), seed=seed, n_exceptions=1,
+                              difficulty=diff)
+            vals = [t.context.contract_sum, t.payapp.completed_stored,
+                    t.payapp.less_retainage, t.payapp.prior_payments,
+                    t.payapp.current_due]
+            for l in t.payapp.lines:
+                vals += [l.contract_amount, l.this_period, l.cumulative, l.balance]
+            for v in vals:
+                s = _money(v)
+                assert "e" not in s
+                assert abs(float(s.replace(",", "")) - v) <= 0.005
+
+
+def test_render_app_source_has_no_g_format():
+    """Belt and braces: `:g` must never come back into the official scan."""
+    import inspect
+    src = inspect.getsource(generate.render_app)
+    assert ":g}" not in src and ":10g}" not in src
+
+
+def test_render_app_row_fits_the_canvas():
+    """`:,.2f` is wider than `:g`; the SOV row must still fit 760px."""
+    from PIL import Image, ImageDraw, ImageFont
+    from plumb_forge.generate import MONEY_COL, _money
+
+    font = ImageFont.load_default(size=14)
+    draw = ImageDraw.Draw(Image.new("RGB", (760, 900), "white"))
+    worst = -3_110_470.89
+    row = (f"{'Glass & Glazing':22s} {_money(worst):>{MONEY_COL}} "
+           f"{0.875:6.3f} {_money(worst):>{MONEY_COL}} "
+           f"{_money(worst):>{MONEY_COL}} {_money(worst):>{MONEY_COL}}")
+    assert 20 + draw.textlength(row, font=font) <= 760
+
+
+def test_render_app_does_not_truncate_description():
+    """Was `description[:22]`. Max real length is 21, so the slice never
+    fired — but a longer description would have been scored wrong on a
+    field the model read correctly, the same class of bug as `:g`."""
+    import inspect
+    assert "description[:22]" not in inspect.getsource(generate.render_app)
+    for seed in (5, 13, 29):
+        t = generate.task(random.Random(seed), seed=seed, n_exceptions=1)
+        for l in t.payapp.lines:
+            assert len(l.description) <= 22

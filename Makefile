@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train
+.PHONY: sync validate study bench bench-gen eval train rebuild
 
 sync:
 	cd forge && uv sync --no-editable --extra dev && chflags -R nohidden .venv
@@ -18,7 +18,7 @@ validate:
 	- cd eval && uv run python -m pytest -q
 	- cd curriculum && uv run python -m pytest -q
 
-study:
+study: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli pilot --seed 7 --n 400
 
 train:
@@ -27,7 +27,14 @@ train:
 train-smoke:
 	cd model && $(PY) python -m plumb_model.train --data ../$(BENCH) --smoke
 
-bench-gen:
+# UV_NO_EDITABLE=1 (line 2) installs a BUILT WHEEL, not the source tree, and
+# `uv run` will happily serve a stale cached wheel after a source edit. That
+# silently regenerated the benchmark from pre-fix render_app code once already
+# (2026-08-23). Any target that generates data must force the rebuild first.
+rebuild:
+	cd forge && uv sync --no-editable --extra dev --reinstall-package plumb-forge
+
+bench-gen: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --out data/benchmark.jsonl
 
 bench: bench-gen

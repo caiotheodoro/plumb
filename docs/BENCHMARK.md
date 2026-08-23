@@ -21,6 +21,19 @@ disabled (its API rejects `image_url`). gpt-4o: image input via the OpenAI key
 FP/task: DeepSeek 12.1, gpt-4o 2.4. Those phantom exceptions are the gap
 Plumb targets. Source: `docs/DECISIONS.md` 2026-08-18 P6 frontier gate entry._
 
+> **All image-scored rows invalidated (2026-08-23, Round 3).** `render_app`
+> printed money with `:g`, so 27,607 / 32,112 (86.0%) of the money fields on
+> the official scan were rendered below the 0.005 scoring tolerance and 1,024
+> (3.19%) in scientific notation. Any row scored from that image measures the
+> render, not the model. **gpt-4o's 0.146 is such a row** — it is a floor, not
+> a capability estimate. DeepSeek's row is *not* affected: it runs text-mode
+> via `_payload_text`, which has used `f"{v:.2f}"` ("full currency precision,
+> no %g truncation", `benchmark_eval.py:230`) since 2026-08-18. So the
+> head-to-head was structurally unfair — the text model got clean numbers
+> while the vision model got a corrupted image. The scan is fixed and the
+> benchmark regenerated; both frontier rows need re-running before any
+> comparison is quoted.
+
 > **Unverified figures withdrawn (2026-08-23).** This table previously carried
 > a DeepSeek row of 0.458 / 0.480 / 0.132 / 0.97 labeled "full 1000-task
 > benchmark, FP/task 11.8", contradicted two paragraphs later by a 100-task
