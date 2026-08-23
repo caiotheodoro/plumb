@@ -27,7 +27,8 @@ model/       plumb_model: extract.py, dataset_builder (target extract|verdict),
 curriculum/  Path A (1.7B text proposer) — locked, see PATH_A_RESULTS.json
 cloud/       Modal L4 backup (7B fits); 28B path is dead
 eval/        deterministic golden harness notes
-docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md
+docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
+             PATH_A_RESULTS.json, ROUND2_RESULTS.json
 ```
 
 ## Status (2026-08-23)
@@ -43,16 +44,18 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md
   Notion draft: https://app.notion.com/p/Ornith-1-5-Wrote-Its-Own-Training-Data-Distribution-Match-Won-3c3edebd9fcf8161a60acd6435c17bed
   Issues: github.com/caiotheodoro/plumb #1–#5.
 - **Round 1 (28B verdict SFT)**: closed. Format fixed (parse 1.0), precision
-  0.90, recall 0.13. The 28B PASSes FLAG docs because many exception types
+  0.90, severity-weighted recall 0.146. The 28B PASSes FLAG docs because many types
   are not on the image. Do not resume 28B train/eval/AWQ.
-- **Round 2 extract-then-verify: landed.**
+- **Round 2 extract-then-verify: landed.** All rounds tracked in
+  `docs/ROUND2_RESULTS.json` (rounds 2a-2g + Round 1, with a `known_gaps`
+  block). Read that file, not this summary, for the numbers.
   - Harness in-repo: `model/src/plumb_model/extract.py` +
     `model/tests/test_extract.py`. Perfect extraction scores 1.0. Shared
     `IMAGE_MAX_SIDE=768` (Round 0's 256px eval resize is gone).
   - Default `BASE_MODEL=Qwen/Qwen2.5-VL-7B-Instruct`. Train
     `--target extract` (default), `AutoModelForImageTextToText`, bf16 LoRA
     (no bitsandbytes), `max_length` 2048.
-  - 71 model tests green (`cd model && uv run python -m pytest -q`).
+  - 103 tests green: 75 model / 21 forge / 7 eval.
   - A10G (`<instance-id>`, g5.xlarge): smoke OK (16 tasks, 4 steps,
     11.7s). 1-epoch SFT on `forge/data/train.jsonl` (223 tasks, 56 steps,
     378.8s, loss 0.3695). Adapter: `/home/ubuntu/sft-extract/final`.
@@ -102,14 +105,22 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md
 
 ## Next actions
 
-1. **`render_app`'s `:g` bug is still live.** It's the sha256-locked
+1. **Get Round 2's evidence off the A10G.** The adapter of record
+   (`/home/ubuntu/sft-extract-view-fixed/final`) and every extract eval
+   JSONL live only in `/tmp` on `<instance-id>`. Until they are
+   copied off, the field-accuracy 1.000 result is an unreproducible claim.
+   While there, recover `corrected_figure_exact_match` and `high_recall`
+   from `/tmp/extract300-view-fixed.jsonl` and fill in the `null`s in
+   `docs/ROUND2_RESULTS.json` — exact match is one of the five README
+   target metrics and is currently unrecorded.
+2. **`render_app`'s `:g` bug is still live.** It's the sha256-locked
    official scan — fixing it changes `image_payapp_sha256` on the
    whole benchmark, so it needs its own careful pass (fix + regen +
    update anything that pins those hashes), not a quick edit. This is
    now the most valuable remaining piece of technical debt.
-2. Keep context-side classes (`CO_EXCEEDED`, `WAIVER_MISSING`) labeled.
-3. Modal L4 is the backup if the A10G is down. 7B bf16 LoRA fits.
-4. **All training runs on AWS** (`<instance-id>`), not locally,
+3. Keep context-side classes (`CO_EXCEEDED`, `WAIVER_MISSING`) labeled.
+4. Modal L4 is the backup if the A10G is down. 7B bf16 LoRA fits.
+5. **All training runs on AWS** (`<instance-id>`), not locally,
    not defaulted to Modal — user instruction, 2026-08-23.
 
 ## Bootstrap (fresh agent)

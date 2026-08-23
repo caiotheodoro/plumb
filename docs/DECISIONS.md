@@ -545,7 +545,7 @@ only with measured evidence.
   verdict. Default `BASE_MODEL` and train `--target` switched to extract.
   Shared `IMAGE_MAX_SIDE=512` for train and eval. No 28B train/eval/AWQ.
 - Rationale: Round-1's 28B verdict adapter was precise (0.90) and blind
-  (recall 0.13) because priors, retainage %, COs, and waivers live only on
+  (severity-weighted recall 0.146) because priors, retainage %, COs, and waivers live only on
   `ContractContext`. Asking a VLM to verdict from the image alone cannot
   recover those classes. The product split in README / CONTRACTS §1 already
   said extract-then-verify; this round implements it.
@@ -563,7 +563,7 @@ only with measured evidence.
     precision 0.085, 10.58 FP/task. Context-side caught 12
     (`CO_EXCEEDED`, `WAIVER_MISSING`).
 - Reading: format and line structure landed; numbers did not. The recall
-  jump vs Round-1's 0.13 is not extractor skill — wrong figures dump
+  jump vs Round-1's 0.146 is not extractor skill — wrong figures dump
   `MATH_ERROR` (375 vs 3 expected) and `TOTAL_MISMATCH` (96 vs 5) into
   the oracle. Next lever is more data or a 2nd epoch, not the 28B.
 - Alternatives rejected: more 28B verdict SFT (image cannot see ctx-only
@@ -768,3 +768,48 @@ only with measured evidence.
 - Next: this round's ceiling is closed. `render_app`'s identical `:g`
   bug (the sha256-locked official scan, still unfixed) is now the
   clear next highest-value item — see Round 2f note.
+
+## 2026-08-23 — Docs — Round-2 results tracked; frontier row reconciled
+- Decision: three documentation defects fixed, no code or benchmark change.
+  (1) **Round-2 results are now tracked.** Every extract-round number lived
+  only as prose in this log; the eval JSONLs are gitignored and sit in `/tmp`
+  on the A10G. Added `docs/ROUND2_RESULTS.json` — rounds 2a–2g plus Round 1
+  for reference, mirroring what `PATH_A_RESULTS.json` does for Path A, with
+  an explicit `known_gaps` block. (2) **`corrected_figure_exact_match` and
+  `high_recall` are recorded as `null`, not omitted.** `score.summarize`
+  computes both and `summarize_extract` passes them through, so they were in
+  every run's printed summary and simply never written down. Exact match is
+  one of the five README target metrics (> 95%), so Round 2 cannot be
+  declared against-target until they are recovered from the eval JSONLs.
+  (3) **The DeepSeek frontier row is withdrawn to its evidence-backed
+  version.** `docs/BENCHMARK.md` carried 0.458 / 0.480 / 0.132 / 0.97 labeled
+  "full 1000-task benchmark, FP/task 11.8", with a caption two paragraphs
+  later describing the same table as a 100-task sample at FP/task 12.1. The
+  table now shows the 100-task run recorded in the 2026-08-18 P6 frontier
+  gate entry (0.520 / 0.500 / 0.136 / 0.97, 12.1 FP/task) and carries an
+  explicit withdrawal note.
+- Rationale: CONTRACTS.md line 3 requires a DECISIONS entry with evidence for
+  any change to scoring-facing numbers. The 1000-task DeepSeek figures have
+  no such entry, no predictions JSONL, and no artifact of any kind — the
+  string `0.458` occurs in `docs/BENCHMARK.md` and nowhere else in the repo.
+  Both BENCHMARK.md paragraphs were added in the same commit (`4955014`), so
+  the contradiction shipped together and was never caught. An unbacked
+  frontier number is load-bearing: it is the row the project's whole
+  beats-frontier claim is measured against.
+- Evidence: `grep -rn 0.458` over the repo (excluding `.git`, `.venv`,
+  lockfiles) returns exactly one hit, `docs/BENCHMARK.md:12` (pre-edit).
+  `git log -- docs/BENCHMARK.md` shows no commit touching the file since
+  `4955014` (2026-08-20). `git show 4955014:docs/BENCHMARK.md` contains both
+  contradictory captions. Round-1 recall was also stated as both 0.146
+  (`:527`, the eval evidence line) and 0.13 (`:548`, `:566`,
+  `HANDOFF.md:46`); normalized to 0.146 and qualified as
+  severity-weighted. 103 tests green (75 model / 21 forge / 7 eval).
+- Alternatives rejected: deleting the 1000-task figures outright (they may be
+  a real unlogged run — the withdrawal note preserves them and states the
+  condition for restoring); leaving the table and adding a footnote (the row
+  itself is what gets quoted); back-filling a DECISIONS entry for a run whose
+  artifacts nobody can produce.
+- Next: recover `corrected_figure_exact_match` / `high_recall` from
+  `/tmp/extract*-view-fixed.jsonl` on the A10G and fill in
+  `ROUND2_RESULTS.json`; copy the adapter of record and the eval JSONLs off
+  the instance. Both need `<instance-id>` started.

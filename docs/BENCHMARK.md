@@ -1,35 +1,41 @@
 # Plumb — Benchmark Report
 
-_Current state (2026-08-18): oracle ceiling validated end-to-end; live frontier
-rows recorded via real API keys on a 100-task sample. Plumb's trained model
-row populates after P3 SFT / P6 head-to-head._
+_Current state (2026-08-23): oracle ceiling validated end-to-end; the only
+evidence-backed live frontier rows are 100-task samples. Plumb's trained-model
+row is still empty — the 7B extract-then-verify adapter has not been scored on
+the official `render_app` scan (see the note below the table)._
 
-| Model | Severity-w. recall | HIGH recall | Precision | Parse |
-|---|---|---|---|---|
-| **Oracle ceiling (harness self-check)** | **1.0000** | **1.0000** | **1.0000** | **1.0000** |
-| **Plumb (Qwen3.8-27B QLoRA + RLVR)** | — | — | — | — |
-| Qwen3.8-2.4T-A95B (frontier) | — | — | — | — |
-| DeepSeek v4-flash (frontier, text-mode) | 0.458 | 0.480 | 0.132 | 0.97 |
-| Base Qwen3.8-27B (zero-shot) | — | — | — | — |
-| gpt-4o (OpenAI vision, reference) | 0.146* | 0.239* | 0.116* | 1.00* |
+| Model | Severity-w. recall | HIGH recall | Precision | Parse | N |
+|---|---|---|---|---|---|
+| **Oracle ceiling (harness self-check)** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | 1000 |
+| **Plumb (Qwen3.8-27B QLoRA + RLVR)** | — | — | — | — | — |
+| Qwen3.8-2.4T-A95B (frontier) | — | — | — | — | — |
+| DeepSeek v4-flash (frontier, text-mode) | 0.520 | 0.500 | 0.136 | 0.97 | 100 |
+| Base Qwen3.8-27B (zero-shot) | — | — | — | — | — |
+| gpt-4o (OpenAI vision, reference) | 0.146 | 0.239 | 0.116 | 1.00 | 100 |
 
-_DeepSeek = full 1000-task benchmark (seed 777), live via paid key, thinking
-disabled, text serialization. gpt-4o = *100-task sample (full run not
-completed). Both run the identical system prompt + scorer. High FP/task
-(DeepSeek 11.8) reflects phantom exceptions — the gap Plumb's
-verifier-driven RLVR targets._
+_Both frontier rows = first 100 benchmark tasks (seed 777), identical system
+prompt + scorer. DeepSeek: text-mode full-precision serialization, thinking
+disabled (its API rejects `image_url`). gpt-4o: image input via the OpenAI key
+— no `Qwen/Qwen3.8-2.4T-A95B` endpoint is reachable with the available keys.
+FP/task: DeepSeek 12.1, gpt-4o 2.4. Those phantom exceptions are the gap
+Plumb targets. Source: `docs/DECISIONS.md` 2026-08-18 P6 frontier gate entry._
 
-_Sample = first 100 benchmark tasks (seed 777). DeepSeek: text-mode
-serialization + thinking disabled; gpt-4o: image input via the OpenAI key
-(no Qwen/Qwen3.8-2.4T-A95B endpoint is reachable with the available keys).
-Both run through the identical system prompt + scorer. High FP/task (DeepSeek
-12.1, gpt-4o 2.4) reflects phantom exceptions — the gap Plumb's verifier-driven
-RLVR targets._
+> **Unverified figures withdrawn (2026-08-23).** This table previously carried
+> a DeepSeek row of 0.458 / 0.480 / 0.132 / 0.97 labeled "full 1000-task
+> benchmark, FP/task 11.8", contradicted two paragraphs later by a 100-task
+> caption. CONTRACTS.md requires a DECISIONS.md entry with evidence for any
+> such change; no entry, predictions JSONL, or any other artifact for a
+> 1000-task DeepSeek run exists anywhere in the repo — the string `0.458`
+> occurs in this file and nowhere else. The row now shows the run that does
+> have evidence. If the 1000-task artifacts turn up, restore the row **with**
+> a DECISIONS entry.
 
-_Oracle ceiling = ground-truth predictions; validates the harness + scorer
-(83 tests green) on the 1000-task benchmark before any model runs. Precision,
-HIGH recall, and corrected-figure exact match come from
-`plumb_forge.score.summarize` (see `docs/DECISIONS.md` 2026-08-18 P1 entries)._
+_Oracle ceiling = ground-truth predictions; validates the harness + scorer on
+the 1000-task benchmark before any model runs (103 tests green: 75 model /
+21 forge / 7 eval). Precision, HIGH recall, and corrected-figure exact match
+come from `plumb_forge.score.summarize` (see `docs/DECISIONS.md` 2026-08-18
+P1 entries)._
 
 ## How to run
 
