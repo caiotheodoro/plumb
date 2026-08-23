@@ -382,6 +382,42 @@ only with measured evidence.
   blended}.json (per-prediction), adapters/text-*. All trainings 8 epochs
   (val_loss 0.49/0.59/0.47).
 
+## 2026-08-22 — Deployment-anchored protocol (train prior, mix constraint, novelty floor)
+- Decision: the in-flight M-term grow is exploratory and not a methods result.
+  Four defects: (1) `grow --anchor` fitted on seed-777 and told the proposer
+  to match the held-out eval; (2) accept-any-positive so multiplicative M never
+  filtered, and `count_match` scored common classes *lower* for being far from
+  uniform; (3) no novelty floor — 184 naive tasks kept only 24 at N≥0.3, and
+  pow-ornith@184 (0.163 [0.139,0.186]) is worse than ornith@58 (0.241
+  [0.214,0.268]); (4) D still used the linear placeholder. The control is a
+  hard mix constraint against the *train* prior (under-represented
+  PASS/single/double + difficulty bins), novelty floor 0.3, and D from an
+  error profile of the 1.7B policy on a train sample (never seed-777).
+- Bootstrap CIs (10k, seed 11) on the published table: Ornith-only vs
+  hand-seeded does not overlap on sw-recall/precision/exact. Blend vs
+  hand-seeded overlaps on sw-recall; precision is the surviving interval.
+- Evidence: curriculum tests 66 passed; DeploymentProfile.mix_feasible;
+  grow --novelty-floor / --error-profile; data/eval/intervals-published.json.
+
+## 2026-08-22 — Clean equal-N protocol result (N=18): all three bars missed
+- Decision: do not publish mix-constrained or error-targeted as beating naive
+  Ornith. Weak/strong/super all fail on 95% bootstrap CIs (10k, seed 11).
+- Result (sw-recall): naive 0.135 [0.114, 0.156] > mock 0.125 [0.104, 0.147]
+  (overlap) > mix 0.075 [0.059, 0.093] > hand-seeded 0.060 [0.044, 0.076] >
+  blend 0.055 [0.040, 0.071] > error 0.031 [0.022, 0.042]. Mix vs naive does
+  not overlap; mix lost. Error vs hand-seeded does not overlap; error lost.
+- N=18 is the equal-N the novelty floor actually produces (buffers: naive 24,
+  mix 22, error 18, mock-clean 22). 16 of 22 mix accepts were controller
+  deficit-fills after the 9B-q4 proposer locked onto single-injection mid
+  tasks. Mix warmup (6) and deficit-fill were required to grow past 1–2 tasks.
+- This cell cannot speak to the published full-size bars (hand-seeded 0.318,
+  blend 0.334). Fifteen SFT rows collapse every arm into 0.03–0.14 recall.
+- Evidence: data/eval/eval-eq-*.json, intervals-eq-*.json,
+  equalN-clean-head2head.json, docs/PATH_A_RESULTS.json rows_equal_n_clean.
+- Alternatives rejected: training the N=2 assemble from the pre-parser-fix
+  grow; fitting the prior on seed-777.
+
+
 
 
 
@@ -455,3 +491,202 @@ only with measured evidence.
 - Alternatives rejected: max_length shrinking alone (didn't help — fixed alloc);
   g5.2xlarge (vCPU quota 8 exhausted by the suture repo's g6.xlarge); smaller
   images below 512 (would reintroduce train/eval mismatch risk).
+
+## 2026-08-21 — Round 1 — SFT complete; 28B inference needs >24GB GPU
+- Decision: Round-1 SFT completed (3881 tasks × 2 epochs, final loss 0.040,
+  token acc 0.984, adapter saved at sft-r1/final, 499MB). Evaluation of the
+  trained adapter on a 24GB GPU is BLOCKED by a hard hardware floor: generation
+  allocates a fixed ~10.1 GiB (full-sequence logits in the VL forward) on top
+  of the 4-bit base, OOM-ing the A10G/L4 24GB regardless of image size
+  (verified identical 10.11 GiB alloc at 512/384/256px).
+- Rationale: the 28B model's inference peak (~22GB+) exceeds 24GB. Training
+  fits only because gradient checkpointing avoids full-activation peaks;
+  inference generation cannot checkpoint.
+- Evidence: g5.xlarge (A10G 24GB): eval OOM at all image sizes (10.11 GiB alloc
+  with 9.7GB free at 256px, model at 12.35GB). AWS blocked from larger GPUs by
+  vCPU quota 8 (suture's g6.xlarge holds 4). a secondary GCP project: 2 A100 free
+  but global GPU quota = 1 (habeas uses it). GCP repo project
+  (your-gcp-project): GPUS_ALL_REGIONS quota = 0. No reachable 40GB GPU.
+- Alternatives rejected: smaller eval images (256/384/512 all OOM — fixed alloc);
+  g5.12xlarge (4×A10G, needs 48 vCPU — far over quota); GCP A100 (global quota
+  consumed by habeas).
+- Next: eval the adapter once a 40GB GPU is reachable, or run Round-2
+  extract-then-verify with a small (≤8B) extractor that fits 24GB + the
+  deterministic oracle.
+
+## 2026-08-22 — Round 1 eval — SFT format fixed; precision 0.90, recall needs Round 2
+- Decision: evaluated the Round-1 SFT adapter on the held-out benchmark via
+  vLLM serving the 28B 4-bit + LoRA on the A10G 24GB (vLLM's paged attention
+  fits where transformers generate OOM'd — ~20.3GB vs the 10GB fp32 logits
+  allocation). Fixes along the way: vLLM needs CUDA toolkit 12.4 for flashinfer
+  JIT (apt 12.0 too old: cub FlagHeads error); --max-lora-rank 64 (our r=32
+  exceeded the default 16); --gpu-memory-utilization 0.98 + max-model-len 1024
+  + 384px images to fit KV+encoder cache.
+- Result (50 held-out tasks): parse_rate 1.0 (was ~0 — the prose-not-JSON bug
+  is FIXED), precision 0.90 (0.02 FP/task vs DeepSeek 12.1 / gpt-4o 2.4),
+  severity-weighted recall 0.146, HIGH recall 0.053. The model is precise but
+  conservative: it finds ~15% of errors without hallucinating.
+- Rationale: thinking-off + completion-only-loss + assistant-only loss + the
+  consistent 512px/384px representation fixed the format; SFT cold-start
+  teaches format + precision but not comprehensive error-finding. Recall is the
+  Round-2 (extract-then-verify) + Round-4 (RLVR with dense oracle reward)
+  target per the research plan.
+- Evidence: vllm_eval50.log on the AWS instance (parse 1.0, precision 0.9,
+  recall 0.146, FP/task 0.02); 50/50 parsed JSON; JSON sample
+  {"verdict":"PASS","exceptions":[]}.
+- Alternatives rejected: transformers generate on 24GB (OOM at 10GB logits);
+  SageMaker g5.12xlarge (no capacity — 1hr Pending); GCP A100 (quota consumed);
+  Modal L40 (billing-cycle spend limit).
+
+## 2026-08-21 — Round 2 — 7B extract-then-verify; drop the 28B
+- Decision: the model only transcribes printed G702/G703 fields
+  (`Qwen/Qwen2.5-VL-7B-Instruct`, bf16 LoRA). `plumb_forge.verify.verify`
+  merges that extraction with ground-truth `ContractContext` and emits the
+  verdict. Default `BASE_MODEL` and train `--target` switched to extract.
+  Shared `IMAGE_MAX_SIDE=512` for train and eval. No 28B train/eval/AWQ.
+- Rationale: Round-1's 28B verdict adapter was precise (0.90) and blind
+  (recall 0.13) because priors, retainage %, COs, and waivers live only on
+  `ContractContext`. Asking a VLM to verdict from the image alone cannot
+  recover those classes. The product split in README / CONTRACTS §1 already
+  said extract-then-verify; this round implements it.
+- Evidence (A10G g5.xlarge `<instance-id>`, adapter
+  `/home/ubuntu/sft-extract/final`):
+  - Harness: perfect extraction (`ext = task.payapp`) scores 1.0 through
+    the oracle; `CO_EXCEEDED` / `WAIVER_MISSING` labeled context-side.
+    71 model + 21 forge + 7 eval tests.
+  - Smoke: 16 tasks, 4 steps, 11.7s, loss 0.57→0.51, token acc ~0.82.
+  - 1-epoch SFT: 223 tasks (`forge/data/train.jsonl`), 56 steps, 378.8s,
+    train_loss 0.3695, token acc 0.867. No bitsandbytes.
+  - 50 held-out extract eval (LocalHF, not vLLM): parse 0.96, field
+    accuracy 0.256 (micro 0.259, 585/2262; line-count match 42/48; no
+    task above 0.36), severity-weighted recall 0.748, HIGH recall 0.75,
+    precision 0.085, 10.58 FP/task. Context-side caught 12
+    (`CO_EXCEEDED`, `WAIVER_MISSING`).
+- Reading: format and line structure landed; numbers did not. The recall
+  jump vs Round-1's 0.13 is not extractor skill — wrong figures dump
+  `MATH_ERROR` (375 vs 3 expected) and `TOTAL_MISMATCH` (96 vs 5) into
+  the oracle. Next lever is more data or a 2nd epoch, not the 28B.
+- Alternatives rejected: more 28B verdict SFT (image cannot see ctx-only
+  classes); prompting the Round-1 LoRA to extract (wrong schema, wrong
+  size); text-mode copy-back of `task.payapp` as an extraction eval
+  (would score the oracle, not the model); QLoRA/bitsandbytes on 7B
+  (bf16 LoRA fits 24GB and is the speed win).
+
+## 2026-08-22 — Round 2b — 3881-task extract SFT; field accuracy still the gate
+- Decision: grew extract SFT from 223 → 3881 tasks (`forge/data/train5k.jsonl`,
+  0 overlap with the seed-777 benchmark). One epoch, same 7B bf16 LoRA, no
+  2nd epoch on the 223 set (held-out OCR needs new forms, not more passes
+  over the same images). Adapter `/home/ubuntu/sft-extract-5k/final`.
+- Result (same 50 held-out tasks, LocalHF):
+
+  | | 223 × 1 ep | 3881 × 1 ep |
+  |---|---|---|
+  | parse | 0.96 | **1.00** |
+  | line-count match | 42/48 | **50/50** |
+  | field accuracy | 0.256 (max 0.36) | **0.322** (min 0.25, max 0.41) |
+  | severity-weighted recall | 0.748 | 0.892 |
+  | precision | 0.085 | 0.120 |
+  | FP/task | 10.58 | 9.86 |
+
+  Context-side `CO_EXCEEDED` 5/5. MATH_ERROR still 383 vs 3 expected —
+  wrong digits still dump the oracle.
+- Rationale: 17× more unique forms taught structure (parse + line count)
+  and moved field accuracy +6.6pp. It did not teach digit transcription.
+  End-to-end recall/precision still track extraction noise, not QC skill.
+- Evidence: A10G `<instance-id>` (us-east-1c, IP rotated). Train 971
+  steps, 6478s, train_loss 0.2674, token acc 0.882. Eval `/tmp/extract50-5k.jsonl`.
+  First-step CUDA OOM warnings (allocator retry) then stable at ~22GB.
+- Alternatives rejected: 2nd epoch on 223 (would memorize the small set);
+  28B (out of scope); regenerating a new 5k (train5k already has payapp
+  fields and is contamination-clean).
+- Next: 2nd epoch on 3881, or raise `IMAGE_MAX_SIDE` — not a bigger VLM.
+
+## 2026-08-22 — Round 2c — 2nd epoch on 3881; diminishing returns, raise pixels next
+- Decision: continued the 3881-task LoRA for one more epoch via
+  `train.py --adapter` (`PeftModel.from_pretrained(..., is_trainable=True)`).
+  Same 512px budget. Adapter `/home/ubuntu/sft-extract-5k-ep2/final`.
+- Result (same 50 held-out tasks):
+
+  | | 223×1 | 3881×1 | **3881×2** |
+  |---|---|---|---|
+  | field accuracy | 0.256 | 0.322 | **0.374** (min 0.30, max 0.48) |
+  | parse / line-count | 0.96 / 42/48 | 1.00 / 50/50 | 1.00 / 50/50 |
+  | recall | 0.748 | 0.892 | 0.892 |
+  | precision | 0.085 | 0.120 | 0.122 |
+  | FP/task | 10.58 | 9.86 | 9.18 |
+
+  No task above 0.50 field accuracy. MATH_ERROR 358 vs 3 expected.
+  End-to-end recall/precision did not move.
+- Rationale: more passes over the same 512px forms buy ~5pp of field
+  accuracy and do not recover QC metrics. Digits are the remaining
+  failure; a 3rd epoch is the wrong lever.
+- Evidence: train_loss 0.267 → 0.186, token acc 0.882 → 0.909, 971 steps,
+  6485s. Eval `/tmp/extract50-5k-ep2.jsonl`. `--adapter` signature covered
+  by `test_train_is_callable_without_torch`.
+- Alternatives rejected: 3rd epoch (diminishing, same pixels); 28B.
+- Next: raise shared `IMAGE_MAX_SIDE` (train and eval together). 768 is
+  the first try; 24GB already allocator-retried at 512 so watch OOM.
+
+## 2026-08-22 — Round 2d — 768px is not the digit unlock
+- Decision: raised shared `IMAGE_MAX_SIDE` 512 → 768 (train and eval).
+  Retrained 3881 × 1 ep from scratch (512 adapter does not transfer).
+  Adapter `/home/ubuntu/sft-extract-768/final`. Constant stays at 768
+  so both sides stay matched; the gain is not worth a 3rd epoch or 1024.
+- Result (same 50 held-out tasks):
+
+  | | 3881×2 @512 | **3881×1 @768** |
+  |---|---|---|
+  | field accuracy | 0.374 (max 0.48) | **0.387** (max 0.50) |
+  | parse / line-count | 1.00 / 50/50 | 1.00 / 50/50 |
+  | recall | 0.892 | 0.983 |
+  | precision | 0.122 | 0.131 |
+  | FP/task | 9.18 | 8.90 |
+
+  No task above 0.50. MATH_ERROR 339 vs 3 expected. Recall jumped
+  because wrong digits still flood the oracle, not because transcription
+  improved.
+- Rationale: 1.5× linear resolution cost 50% more train time (9.9s/step,
+  22.5/23 GB, no hard OOM) and +1.3pp field accuracy. Train loss looked
+  better (0.154 vs 0.186) — more vision tokens, not better held-out OCR.
+  1024px on this 24GB box is not the next try.
+- Evidence: 971 steps, 9573s, train_loss 0.1543, token acc 0.920,
+  4.78e6 tokens (vs 3.42e6 at 512). Eval `/tmp/extract50-768.jsonl`.
+  `test_shared_image_max_side_is_768` locks the constant.
+- Alternatives rejected: 1024px on A10G (already 22.5 GB at 768);
+  3rd epoch at 512; 28B.
+- Next: change what the model sees (renderer type size / SOV crop),
+  not more 7B SFT at the same form image.
+
+## 2026-08-23 — Round 2e — large-type/G703-crop view: modest gain, still no unlock
+- Decision: added `render_extract_view()` in `extract.py` — a separate
+  large-type / G703-crop rendering used only for SFT input and eval,
+  kept behind the official sha256-checked scan so the QC self-check is
+  untouched. Retrained 3881 × 1 ep from scratch on this view.
+  Adapter `/home/ubuntu/sft-extract-view/final`.
+- Result (same 50 held-out tasks):
+
+  | | 3881×1 @768 (raw scan) | **3881×1 @view** |
+  |---|---|---|
+  | field accuracy | 0.387 (max 0.50) | **0.404** (max **0.647**) |
+  | parse / line-count | 1.00 / 50/50 | 1.00 / 50/50 |
+  | recall | 0.983 | 0.961 |
+  | precision | 0.131 | 0.140 |
+  | FP/task | 8.90 | 8.68 |
+
+  Median field accuracy 0.40; only 2/50 tasks clear 0.50. Best single
+  task jumped to 0.65 (a first — no task cleared 0.50 in any prior
+  round), but the macro move is +1.7pp, not a step-change. MATH_ERROR
+  still dominates false positives; digits are still the failure mode.
+- Rationale: the view change bought a better ceiling (one task at
+  0.65) without moving the median. Legible type helps some tasks a lot
+  and most tasks not at all — consistent with per-task layout/crop
+  variance, not a systemic OCR fix. Train loss 0.141, token acc 0.933,
+  971 steps, 1.052e4s (~2h55m) — in line with the 768px run.
+- Evidence: eval `/tmp/extract50-view.jsonl` (50/50 rows, no
+  traceback). Recall/precision computed from `oracle_verdict.exceptions`
+  types vs `expected_types` (same method as prior rounds).
+- Alternatives rejected: another epoch on this view (diminishing per
+  Round 2c); reverting to raw-scan-only rendering (worse ceiling).
+- Next: the per-task variance (0.32–0.65) suggests some SOVs render
+  legibly and some don't — inspect which forms/fields still fail at
+  the view's best case before spending more SFT compute on this path.

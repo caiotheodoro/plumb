@@ -1,84 +1,137 @@
 # Plumb — Handoff (fresh-agent bootstrap)
 
-**What this is:** a fine-tune of Qwen3.8-27B (28B multimodal, Apache-2.0) that
-reviews AIA G702/G703 pay applications → PASS or line-level exceptions with
-corrected figures (construction payment QC). Specs: `README.md` (atomic
-spec), `CONTRACTS.md` (fixed benchmark contracts), `docs/methodology.md`
-(shared recipe across specula, suture, plumb, habeas).
+**What this is:** an extract-then-verify pay-app QC loop. A 7B VLM
+(`Qwen/Qwen2.5-VL-7B-Instruct`) transcribes printed AIA G702/G703 fields;
+`plumb_forge.verify.verify(payapp, context)` merges that extraction with
+ground-truth `ContractContext` and emits PASS/FLAG + line-level exceptions.
+Specs: `README.md` (atomic spec), `CONTRACTS.md` (fixed benchmark contracts),
+`docs/methodology.md` (shared recipe across specula, suture, plumb, habeas).
+
+```
+image → Qwen2.5-VL-7B extractor → PayApplication JSON
+                                    + gt ContractContext
+                                    → verify() → verdict → score_predictions
+```
+
+Model metric = **field accuracy** (0.005 tolerance). Product metric =
+end-to-end oracle scores. `CO_EXCEEDED` and `WAIVER_MISSING` are
+**context-side** — they fire from `ctx` even with a perfect extraction.
 
 ## Repo map
 
 ```
-forge/    plumb_forge: seeded pay-app generator + recompute verifier-as-oracle
-          + contamination monitor + CLI (pilot/split/leakprobe)
-model/    plumb_model: dataset builder (stub), benchmark eval (stub),
-          schema.py = model-output contract + parser + SYSTEM_PROMPT
-cloud/    Modal app (L4 24GB, QLoRA) + Dockerfile + GCP spot script
-eval/     deterministic golden harness notes
-docs/     DECISIONS.md, BENCHMARK.md (report template), HANDOFF.md,
-          methodology.md
+forge/       plumb_forge: seeded pay-app generator + recompute verifier-as-oracle
+             + contamination monitor + CLI (pilot/split/leakprobe)
+model/       plumb_model: extract.py, dataset_builder (target extract|verdict),
+             train.py (7B bf16 LoRA), benchmark_eval --mode extract
+curriculum/  Path A (1.7B text proposer) — locked, see PATH_A_RESULTS.json
+cloud/       Modal L4 backup (7B fits); 28B path is dead
+eval/        deterministic golden harness notes
+docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md
 ```
 
-## Status (2026-08-19)
+## Status (2026-08-23)
 
-- **P0 scaffold**: complete — README, CONTRACTS, forge (schema, recompute
-  oracle, generator, score, contamination, cli), model, cloud, docs.
-- **P1 forge**: complete — difficulty now real (near-miss, decoys, OCR/
-  hand-stamp augmentation), state retainage rule registry, extended scorer
-  (precision, HIGH recall, corrected-figure exact match), first-class
-  benchmark partition, DOUBLE_COUNT fix. 21 forge tests green.
-- **P1 model**: complete — dataset builder (sha256 self-checked re-render),
-  train_config, config loader, benchmark_eval with normalization bridge +
-  JSONL checkpoint/resume, hardened parse(), and the **`plumb_model.train`
-  entry point** (the module Dockerfile/gcp invoke) with a smoke path. 55 model
-  tests green.
-- **P1 cloud**: complete — modal_train fixes (4-bit, real dataset via the
-  shared train path, multimodal processor, local_entrypoint, smoke path), lean
-  Dockerfile, gcp_spot guard, modal_rlvr skeleton with a working reward()
-  bridge. 7 eval tests green.
-- **Verified green**: `make validate` (83 tests across forge/model/eval);
-  1000-task benchmark (770 FLAG) train_overlap=0; leak-probe ROC clean;
-  oracle ceiling 1.0000 on all metrics via `make eval` + `make bench`.
-- **P3 DeltaNet smoke gate: PASSED on A100 40GB** (2026-08-19). L4 24GB OOMs
-  on the 28B VL model (see DECISIONS.md); `PLUMB_GPU=A100` is now the default.
-  4 steps, loss 8.11→5.43, token acc 0.40→0.52, adapter saved to
-  `plumb-checkpoints/sft/final` + reload round-trip. Frontier baselines live:
-  DeepSeek 1000-task (recall 0.458, HIGH 0.480, precision 0.132), gpt-4o
-  100-task reference.
-- **Remaining:** P4 RLVR (trainer body in `cloud/modal_rlvr.py`), full gpt-4o
-  1000-task run, Qwen frontier row (needs a reachable Qwen endpoint), then
-  P6 writeup.
+- **P0–P1 scaffold**: complete. Oracle ceiling 1.0000. 21 forge + 7 eval tests.
+- **Path A curriculum** (1.7B text): done. Blended wins; Ornith-only loses.
+  Locked in `docs/PATH_A_RESULTS.json`. Hub:
+  [dataset](https://huggingface.co/datasets/caiotheodoro/plumb) ·
+  [handseeded](https://huggingface.co/caiotheodoro/plumb-handseeded) ·
+  [ornith](https://huggingface.co/caiotheodoro/plumb-ornith) ·
+  [blended](https://huggingface.co/caiotheodoro/plumb-blended) ·
+  [collection](https://huggingface.co/collections/caiotheodoro/plumb-6a89f2ea18c97d11b0238529).
+  Notion draft: https://app.notion.com/p/Ornith-1-5-Wrote-Its-Own-Training-Data-Distribution-Match-Won-3c3edebd9fcf8161a60acd6435c17bed
+  Issues: github.com/caiotheodoro/plumb #1–#5.
+- **Round 1 (28B verdict SFT)**: closed. Format fixed (parse 1.0), precision
+  0.90, recall 0.13. The 28B PASSes FLAG docs because many exception types
+  are not on the image. Do not resume 28B train/eval/AWQ.
+- **Round 2 extract-then-verify: landed.**
+  - Harness in-repo: `model/src/plumb_model/extract.py` +
+    `model/tests/test_extract.py`. Perfect extraction scores 1.0. Shared
+    `IMAGE_MAX_SIDE=768` (Round 0's 256px eval resize is gone).
+  - Default `BASE_MODEL=Qwen/Qwen2.5-VL-7B-Instruct`. Train
+    `--target extract` (default), `AutoModelForImageTextToText`, bf16 LoRA
+    (no bitsandbytes), `max_length` 2048.
+  - 71 model tests green (`cd model && uv run python -m pytest -q`).
+  - A10G (`<instance-id>`, g5.xlarge): smoke OK (16 tasks, 4 steps,
+    11.7s). 1-epoch SFT on `forge/data/train.jsonl` (223 tasks, 56 steps,
+    378.8s, loss 0.3695). Adapter: `/home/ubuntu/sft-extract/final`.
+  - 50-task extract eval (223 × 1 ep): parse 0.96, **field accuracy 0.256**,
+    recall 0.748, precision 0.085. Numbers were wrong; recall was noise.
+- **Round 2b (3881 × 1 ep): done.** field accuracy 0.322. Adapter:
+  `/home/ubuntu/sft-extract-5k/final`.
+- **Round 2c (3881 × 2 ep): done.** Continued via `train.py --adapter`.
+  Loss 0.267 → 0.186. Adapter: `/home/ubuntu/sft-extract-5k-ep2/final`.
+  Same 50 tasks: **field accuracy 0.374** (min 0.30, max 0.48, none
+  above 0.50), parse 1.00, line-count 50/50, recall 0.892, precision
+  0.122, 9.18 FP/task. Recall/precision flat vs 2b. A 3rd epoch will
+  not fix digits at 512px.
+- **Round 2d (3881 × 1 ep @768px): done.** Shared `IMAGE_MAX_SIDE=768`.
+  From-scratch SFT, 971 steps, 2h39m, loss 0.154, 22.5 GB, no OOM.
+  Adapter: `/home/ubuntu/sft-extract-768/final`. Same 50 tasks:
+  **field accuracy 0.387** (max 0.50), recall 0.983, precision 0.131,
+  8.90 FP/task. +1.3pp vs 512×2. Pixels are not the digit unlock.
+- **Round 2e (3881 × 1 ep @ extract-view): done.** New
+  `render_extract_view()` (large-type / G703-crop, separate from the
+  sha256-checked official scan) used for SFT + eval. From-scratch SFT,
+  971 steps, ~2h55m, loss 0.141, token acc 0.933, no traceback.
+  Adapter: `/home/ubuntu/sft-extract-view/final`. Same 50 tasks:
+  **field accuracy 0.404** (median 0.40, max **0.647** — first task
+  ever above 0.50), recall 0.961, precision 0.140, 8.68 FP/task. +1.7pp
+  macro vs 768px raw scan; ceiling moved more than the median. Only
+  2/50 tasks cleared 0.50 — high per-task variance, not a systemic fix.
+- **Not next:** P4 RLVR on the 28B. That sentence is retired.
 
 ## Next actions
 
-1. **P4**: implement the `cloud/modal_rlvr.py` GRPO/Dr.GRPO trainer body
-   (reward() bridge is already wired against the forge oracle) and run SFT +
-   RLVR on A100 (`modal run cloud/modal_train.py --epochs 3` then
-   `modal run cloud/modal_rlvr.py`).
-2. Run the full 1000-task gpt-4o benchmark (concurrency 1, ~4h, resumable) to
-   replace the 100-task reference.
-3. Wire a reachable Qwen endpoint (`QWEN_BASE_URL`/`QWEN_API_KEY`) to populate
-   the Qwen frontier row, or record it as unreachable with the keys available.
-4. P5+ judge calibration (CONTRACTS §7) vs a golden-100 subset (spec in
-   `eval/README.md`), then P6 head-to-head + BENCHMARK.md writeup.
+1. **Inspect the per-task variance** in the extract-view eval
+   (`/tmp/extract50-view.jsonl` on the A10G before it's stopped again,
+   or re-pull it) — field accuracy ranges 0.32–0.65 on the same view.
+   Find what makes the 0.65 task legible and the 0.32 tasks not before
+   spending more SFT compute on this path.
+2. Re-eval the same 50 after any further renderer/crop change. Gate:
+   field accuracy and precision must both move (FP/task << 10).
+3. Keep context-side classes (`CO_EXCEEDED`, `WAIVER_MISSING`) labeled.
+4. Modal L4 is the backup if the A10G is down. 7B bf16 LoRA fits.
 
 ## Bootstrap (fresh agent)
 
 ```sh
 cd ~/Documents/personal/plumb
 make sync && make validate
-cd forge && uv run python -m plumb_forge.cli pilot --seed 7 --n 400 --out data/pilot.jsonl
-cd forge && uv run python -m plumb_forge.cli split --pilot data/pilot.jsonl --out-train data/train.jsonl --out-val data/val.jsonl
-cd forge && uv run python -m plumb_forge.cli leakprobe --train data/train.jsonl --eval-file data/val.jsonl
+cd model && uv run python -m pytest -q
+# extract-target records (no GPU):
+#   python -m plumb_model.dataset_builder --tasks-file forge/data/train.jsonl --target extract
+# A10G train (existing box; start the instance first):
+#   ssh -i ~/.ssh/plumb-diag2.pem ubuntu@<public-ip>
+#   PYTHONPATH=/home/ubuntu/plumb/model/src:/home/ubuntu/plumb/forge/src \
+#     /home/ubuntu/venv/bin/python -m plumb_model.train \
+#     --data /home/ubuntu/plumb/forge/data/train.jsonl \
+#     --target extract --epochs 1 --out /home/ubuntu/sft-extract-5k \
+#     --adapter /home/ubuntu/sft-extract-5k/final   # optional continue
 ```
+
+Remote notes (A10G `<instance-id>`):
+- Code: `/home/ubuntu/plumb/`. Train venv: `/home/ubuntu/venv` (root-owned).
+- Extract train sets: `train223.jsonl` (223) and `train.jsonl` (3881,
+  same as local `forge/data/train5k.jsonl`). 3881 has 0 bench overlap.
+- Adapters: `sft-extract` (223×1 @512), `sft-extract-5k` (3881×1 @512),
+  `sft-extract-5k-ep2` (3881×2 @512), `sft-extract-768` (3881×1 @768),
+  `sft-extract-view` (3881×1 @extract-view).
+- Benchmark: `/home/ubuntu/plumb/forge/data/benchmark.jsonl`. 50-task slice:
+  `/tmp/bench50.jsonl` (lives in `/tmp`, regenerate with
+  `head -n 50 forge/data/benchmark.jsonl > /tmp/bench50.jsonl` after any
+  restart). Last eval: `/tmp/extract50-view.jsonl`.
+- SSH key: `~/.ssh/plumb-diag2.pem`. Public IP changes on restart.
+- Stop the instance when idle: `aws ec2 stop-instances --instance-ids <instance-id>`.
 
 ## Environment (already configured)
 
-- **Modal**: profile `your-modal-profile` (token verified 2026-08-17, $30/mo free
-  credit, L4 24GB). Volume `plumb-checkpoints`.
+- **AWS**: `plumb-r1` g5.xlarge A10G 24GB, instance `<instance-id>`.
+- **Modal**: profile `your-modal-profile` (L4 24GB backup for 7B). Volume
+  `plumb-checkpoints`.
 - **gcloud**: active account `you@example.com`, project
-  `your-gcp-project`, Compute API enabled, GPU quota 1000 (spot L4
-  fallback).
+  `your-gcp-project`.
 - uv + Python ≥3.11; macOS: `make sync` runs `chflags -R nohidden .venv`.
 
 ## Parallel repos
