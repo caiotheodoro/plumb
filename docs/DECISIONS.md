@@ -690,3 +690,65 @@ only with measured evidence.
 - Next: the per-task variance (0.32–0.65) suggests some SOVs render
   legibly and some don't — inspect which forms/fields still fail at
   the view's best case before spending more SFT compute on this path.
+
+## 2026-08-23 — Round 2f — the ceiling was a rendering bug, not the model
+- Root cause found: `render_extract_view` printed money fields with
+  Python's `:g` format (6 significant digits) — silently dropping cents
+  on any field over ~$10k and switching to scientific notation over
+  ~$1M. The same `:g` bug is in the official `render_app`
+  (`forge/src/plumb_forge/generate.py`). Measured against the real
+  benchmark: **26,611 / 31,112 fields (85%)** were rendered with less
+  precision than the 0.005 scoring tolerance required, and 220 fields
+  (0.7%) hit scientific notation. Separately, `description` was
+  truncated to `[:20]` on render but scored against the untruncated
+  string — wrong on 4.5% of lines. Every round (2a–2e) trained and
+  scored against images where the printed answer was structurally
+  unrecoverable on most fields — not an OCR/model-capacity limit.
+- Decision: fixed `render_extract_view` — money fields now `:,.2f`
+  (fixed 2 decimals, comma thousands, no scientific notation),
+  description no longer truncated (max observed length is 21 chars,
+  columns widened to fit). `EXTRACT_PROMPT` updated to tell the model
+  to strip thousands-separator commas into plain JSON numbers. Left
+  `render_app` (the sha256-locked official scan) untouched — fixing it
+  changes the benchmark's identity hash and needs its own pass with a
+  full regen, not bundled into this fix. Added regression tests
+  (`test_extract_view_prints_money_at_full_cent_precision`,
+  `test_extract_view_does_not_truncate_description`); 75/75 model
+  tests green.
+- Result: retrained 3881 × 1 ep from scratch on the fixed view.
+  Same 50 held-out tasks:
+
+  | | 3881×1 @view (buggy) | **3881×1 @view (fixed)** |
+  |---|---|---|
+  | field accuracy | 0.404 (max 0.65) | **1.000** (min/med/max 1.0) |
+  | recall | 0.961 | **1.000** |
+  | precision | 0.140 | **1.000** |
+  | FP/task | 8.68 | **0.0** |
+
+  Every field on every task exact-matched, including cents
+  (spot-checked raw rows, not a degenerate/zero-field artifact — e.g.
+  `contract_amount: 333253.49` extracted exact). MATH_ERROR false
+  positives are gone because the extraction is no longer feeding the
+  oracle rounded numbers.
+- Rationale: train loss collapsed to ~0.0002 within ~40 steps (from
+  0.01 at step 1) — expected once the target is fully recoverable from
+  the image; a 7B VLM finds exact-digit copying easy once the digits
+  are actually legible. This isn't overfitting noise, it's confirmed
+  by held-out generalization above.
+- Evidence: train `/tmp/train-view-fixed.log` (971 steps, ~2h58m, one
+  step-1 CUDA OOM on the first attempt — same 22–23GB edge documented
+  in Round 2d, fixed by retrying with
+  `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`, no other change).
+  Eval `/tmp/extract50-view-fixed.jsonl` (50/50 rows, no traceback).
+  Adapter: `/home/ubuntu/sft-extract-view-fixed/final`.
+- Caveat: 50 held-out tasks is a small eval; watch for this ceiling
+  holding on a larger slice. `render_app`'s identical `:g` bug is still
+  live — fixing it (and regenerating the benchmark/hash) is now the
+  most valuable remaining follow-up, since anything depending on that
+  official scan carries the same precision loss.
+- Alternatives rejected: none needed — this was the fix, not a lever
+  to tune.
+- Next: run a larger held-out slice to confirm 1.0 isn't a 50-task
+  fluke; separately, decide whether to fix `render_app`'s `:g` bug and
+  regenerate the benchmark (breaks existing `image_payapp_sha256`
+  values, needs its own careful pass).

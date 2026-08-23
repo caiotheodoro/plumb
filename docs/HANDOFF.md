@@ -80,19 +80,35 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md
   ever above 0.50), recall 0.961, precision 0.140, 8.68 FP/task. +1.7pp
   macro vs 768px raw scan; ceiling moved more than the median. Only
   2/50 tasks cleared 0.50 — high per-task variance, not a systemic fix.
+- **Round 2f — root cause found and fixed: done.** The 0.25–0.40
+  ceiling across every round (2a–2e) was a rendering bug, not the
+  model. `render_extract_view` (and the official `render_app`) printed
+  money with Python's `:g` format — silently dropped cents on 85% of
+  benchmark fields, scientific notation on 0.7%. The printed image
+  never carried the answer the scorer required. Fixed to `:,.2f`
+  (+ stopped truncating `description` to 20 chars, which broke another
+  4.5% of lines). Retrained 3881×1ep from scratch on the fixed view.
+  Same 50 tasks: **field accuracy 1.000**, recall 1.000, precision
+  1.000, 0 FP/task — every field on every task exact, spot-checked as
+  genuine (not a degenerate/zero-field artifact). Adapter:
+  `/home/ubuntu/sft-extract-view-fixed/final`. Full writeup in
+  DECISIONS.md.
 - **Not next:** P4 RLVR on the 28B. That sentence is retired.
 
 ## Next actions
 
-1. **Inspect the per-task variance** in the extract-view eval
-   (`/tmp/extract50-view.jsonl` on the A10G before it's stopped again,
-   or re-pull it) — field accuracy ranges 0.32–0.65 on the same view.
-   Find what makes the 0.65 task legible and the 0.32 tasks not before
-   spending more SFT compute on this path.
-2. Re-eval the same 50 after any further renderer/crop change. Gate:
-   field accuracy and precision must both move (FP/task << 10).
+1. **Confirm 1.0 isn't a 50-task fluke** — run a larger held-out slice
+   (100+ tasks) against `sft-extract-view-fixed/final` before calling
+   extract-then-verify solved.
+2. **`render_app`'s `:g` bug is still live.** It's the sha256-locked
+   official scan — fixing it changes `image_payapp_sha256` on the
+   whole benchmark, so it needs its own careful pass (fix + regen +
+   update anything that pins those hashes), not a quick edit. This is
+   now the most valuable remaining piece of technical debt.
 3. Keep context-side classes (`CO_EXCEEDED`, `WAIVER_MISSING`) labeled.
 4. Modal L4 is the backup if the A10G is down. 7B bf16 LoRA fits.
+5. **All training runs on AWS** (`<instance-id>`), not locally,
+   not defaulted to Modal — user instruction, 2026-08-23.
 
 ## Bootstrap (fresh agent)
 
@@ -117,11 +133,13 @@ Remote notes (A10G `<instance-id>`):
   same as local `forge/data/train5k.jsonl`). 3881 has 0 bench overlap.
 - Adapters: `sft-extract` (223×1 @512), `sft-extract-5k` (3881×1 @512),
   `sft-extract-5k-ep2` (3881×2 @512), `sft-extract-768` (3881×1 @768),
-  `sft-extract-view` (3881×1 @extract-view).
+  `sft-extract-view` (3881×1 @extract-view, buggy `:g` rendering),
+  **`sft-extract-view-fixed`** (3881×1 @extract-view, fixed rendering —
+  field accuracy 1.0, the one to use going forward).
 - Benchmark: `/home/ubuntu/plumb/forge/data/benchmark.jsonl`. 50-task slice:
   `/tmp/bench50.jsonl` (lives in `/tmp`, regenerate with
   `head -n 50 forge/data/benchmark.jsonl > /tmp/bench50.jsonl` after any
-  restart). Last eval: `/tmp/extract50-view.jsonl`.
+  restart). Last eval: `/tmp/extract50-view-fixed.jsonl`.
 - SSH key: `~/.ssh/plumb-diag2.pem`. Public IP changes on restart.
 - Stop the instance when idle: `aws ec2 stop-instances --instance-ids <instance-id>`.
 
