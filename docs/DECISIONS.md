@@ -752,3 +752,19 @@ only with measured evidence.
   fluke; separately, decide whether to fix `render_app`'s `:g` bug and
   regenerate the benchmark (breaks existing `image_payapp_sha256`
   values, needs its own careful pass).
+
+## 2026-08-23 — Round 2g — confirmed at 300 tasks: field accuracy 1.000 holds
+- Re-ran `sft-extract-view-fixed/final` (no retrain) against the first
+  300 benchmark tasks (a superset of the 50 used in Round 2f, same
+  `benchmark.jsonl`). **Field accuracy 1.000 on all 300** — min/median/max
+  all 1.0, 0 tasks below 1.0, line-count match 300/300, recall 1.000,
+  precision 1.000, 0 FP/task. Spot-checked tasks from the middle and end
+  of the set (not just the first 50) for genuine cent-precision matches
+  across varying field counts (28, 34, 52 fields) — not a scoring
+  artifact or a 50-task fluke.
+- Evidence: `/tmp/extract300-view-fixed.jsonl` (300/300 rows, no
+  traceback), `/tmp/bench300.jsonl` (first 300 of
+  `forge/data/benchmark.jsonl`).
+- Next: this round's ceiling is closed. `render_app`'s identical `:g`
+  bug (the sha256-locked official scan, still unfixed) is now the
+  clear next highest-value item — see Round 2f note.

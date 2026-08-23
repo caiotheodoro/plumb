@@ -93,21 +93,23 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md
   genuine (not a degenerate/zero-field artifact). Adapter:
   `/home/ubuntu/sft-extract-view-fixed/final`. Full writeup in
   DECISIONS.md.
+- **Round 2g (confirm at 300 tasks): done.** `sft-extract-view-fixed/final`
+  re-eval'd (no retrain) against the first 300 benchmark tasks (superset
+  of the 50 from 2f). **Field accuracy 1.000 on all 300** — recall
+  1.000, precision 1.000, 0 FP/task, 0 tasks below 1.0. Not a 50-task
+  fluke. `/tmp/extract300-view-fixed.jsonl`.
 - **Not next:** P4 RLVR on the 28B. That sentence is retired.
 
 ## Next actions
 
-1. **Confirm 1.0 isn't a 50-task fluke** — run a larger held-out slice
-   (100+ tasks) against `sft-extract-view-fixed/final` before calling
-   extract-then-verify solved.
-2. **`render_app`'s `:g` bug is still live.** It's the sha256-locked
+1. **`render_app`'s `:g` bug is still live.** It's the sha256-locked
    official scan — fixing it changes `image_payapp_sha256` on the
    whole benchmark, so it needs its own careful pass (fix + regen +
    update anything that pins those hashes), not a quick edit. This is
    now the most valuable remaining piece of technical debt.
-3. Keep context-side classes (`CO_EXCEEDED`, `WAIVER_MISSING`) labeled.
-4. Modal L4 is the backup if the A10G is down. 7B bf16 LoRA fits.
-5. **All training runs on AWS** (`<instance-id>`), not locally,
+2. Keep context-side classes (`CO_EXCEEDED`, `WAIVER_MISSING`) labeled.
+3. Modal L4 is the backup if the A10G is down. 7B bf16 LoRA fits.
+4. **All training runs on AWS** (`<instance-id>`), not locally,
    not defaulted to Modal — user instruction, 2026-08-23.
 
 ## Bootstrap (fresh agent)
