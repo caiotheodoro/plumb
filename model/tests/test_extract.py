@@ -1,0 +1,158 @@
+"""Extract-then-verify: parse, field accuracy, oracle ceiling, context-side."""
+
+import json
+import random
+
+from plumb_forge.generate import task
+from plumb_forge.schema import ExceptionType
+from plumb_forge.score import score_predictions
+from plumb_model.extract import (
+    CONTEXT_SIDE_TYPES,
+    EXTRACT_PROMPT,
+    IMAGE_MAX_SIDE,
+    exception_source,
+    field_accuracy,
+    oracle_from_extraction,
+    parse_extraction,
+    payapp_from_extraction,
+    render_extract_view,
+    resize_image,
+    summarize_extract,
+)
+
+
+def _gold_ext(t):
+    return t.payapp.model_dump(mode="json")
+
+
+def test_extract_prompt_is_transcription_only():
+    assert "verdict" not in EXTRACT_PROMPT.lower()
+    assert "recompute" not in EXTRACT_PROMPT.lower()
+    assert "transcri" in EXTRACT_PROMPT.lower() or "copy" in EXTRACT_PROMPT.lower()
+
+
+def test_shared_image_max_side_is_768():
+    assert IMAGE_MAX_SIDE == 768
+
+
+def test_resize_image_caps_longest_edge():
+    from PIL import Image
+    img = Image.new("RGB", (1024, 768), "white")
+    out = resize_image(img, 512)
+    assert max(out.size) == 512
+    assert resize_image(Image.new("RGB", (200, 100)), 512).size == (200, 100)
+
+
+def test_extract_view_is_large_type_not_the_official_scan():
+    """Official render is 760x900 / 14px + blur. The extractor sees a
+    clean large-type view whose longest edge stays on IMAGE_MAX_SIDE."""
+    from plumb_forge.generate import render_app
+    from PIL import Image
+    import io
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    official = Image.open(io.BytesIO(render_app(t.payapp, t.context)))
+    view = render_extract_view(t.payapp, t.context)
+    assert max(view.size) <= IMAGE_MAX_SIDE
+    assert view.mode == "RGB"
+    assert view.size != official.size or list(view.getdata()) != list(official.getdata())
+    # Type is large enough that 12 SOV lines still fit without a 14px crush.
+    assert view.size[0] >= 700
+
+
+def test_perfect_extraction_oracle_scores_1():
+    t = task(random.Random(7), seed=7, n_exceptions=1,
+             injections=[ExceptionType.MATH_ERROR])
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    assert ext is not None
+    verdict = oracle_from_extraction(ext, t.context)
+    score = score_predictions(t.expected, verdict)
+    assert score["parsed"] == 1.0
+    assert score["caught"] == score["total"]
+    assert score["fp"] == 0.0
+    if score["emitted"]:
+        assert score["precision"] == 1.0
+
+
+def test_parse_extraction_wrapped_json():
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    blob = json.dumps(_gold_ext(t))
+    raw = f"Here is the transcription:\n{blob}\nDone."
+    ext = parse_extraction(raw)
+    assert ext is not None
+    assert ext.completed_stored == t.payapp.completed_stored
+    assert len(ext.lines) == len(t.payapp.lines)
+
+
+def test_parse_extraction_miss_is_none():
+    assert parse_extraction("") is None
+    assert parse_extraction("not json") is None
+    assert parse_extraction("{not valid") is None
+
+
+def test_parse_miss_score_keeps_recall_denominators():
+    t = task(random.Random(7), seed=7, n_exceptions=1,
+             injections=[ExceptionType.TOTAL_MISMATCH])
+    score = score_predictions(t.expected, None)
+    assert score["parsed"] == 0.0
+    assert score["caught"] == 0.0
+    assert score["total"] > 0
+
+
+def test_field_accuracy_one_wrong_this_period_drops_that_field():
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    gold = _gold_ext(t)
+    ext = parse_extraction(json.dumps(gold))
+    perfect = field_accuracy(ext, t.payapp)
+    assert perfect["accuracy"] == 1.0
+    assert perfect["n_hit"] == perfect["n_fields"]
+    assert perfect["n_fields"] > 1
+
+    gold["lines"][0]["this_period"] = gold["lines"][0]["this_period"] + 50.0
+    bad = parse_extraction(json.dumps(gold))
+    scored = field_accuracy(bad, t.payapp)
+    assert scored["n_fields"] == perfect["n_fields"]
+    assert scored["n_hit"] == perfect["n_hit"] - 1
+    assert 0 < scored["accuracy"] < 1.0
+
+
+def test_payapp_from_extraction_round_trips_printed_fields():
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    payapp = payapp_from_extraction(ext)
+    assert payapp.completed_stored == t.payapp.completed_stored
+    assert payapp.lines[0].description == t.payapp.lines[0].description
+    assert abs(payapp.lines[0].contract_amount
+               - t.payapp.lines[0].contract_amount) <= 0.005
+
+
+def test_context_side_types_are_co_and_waiver():
+    assert ExceptionType.CO_EXCEEDED in CONTEXT_SIDE_TYPES
+    assert ExceptionType.WAIVER_MISSING in CONTEXT_SIDE_TYPES
+    assert ExceptionType.MATH_ERROR not in CONTEXT_SIDE_TYPES
+    assert exception_source(ExceptionType.CO_EXCEEDED) == "context"
+    assert exception_source(ExceptionType.MATH_ERROR) == "image"
+
+
+def test_perfect_extraction_still_fires_context_side_exceptions():
+    t = task(random.Random(11), seed=11, n_exceptions=1,
+             injections=[ExceptionType.CO_EXCEEDED])
+    assert any(e.type == ExceptionType.CO_EXCEEDED for e in t.expected.exceptions)
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    verdict = oracle_from_extraction(ext, t.context)
+    types = {e.type for e in verdict.exceptions}
+    assert ExceptionType.CO_EXCEEDED in types
+    summary = summarize_extract([{
+        "score": score_predictions(t.expected, verdict),
+        "expected_types": [e.type.value for e in t.expected.exceptions],
+        "oracle_types": [e.type.value for e in verdict.exceptions],
+    }])
+    assert summary["context_side_caught"] >= 1
+    assert "CO_EXCEEDED" in summary["context_side_types"]
+
+
+def test_perfect_extraction_still_fires_waiver_missing():
+    t = task(random.Random(13), seed=13, n_exceptions=1,
+             injections=[ExceptionType.WAIVER_MISSING])
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    verdict = oracle_from_extraction(ext, t.context)
+    assert ExceptionType.WAIVER_MISSING in {e.type for e in verdict.exceptions}
