@@ -14,8 +14,8 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULTS: dict[str, str] = {
-    "BASE_MODEL": "Qwen/Qwen3.8-27B",
-    "BASE_MODEL_FALLBACK": "Qwen/Qwen3.8-27B-FP8",
+    "BASE_MODEL": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "BASE_MODEL_FALLBACK": "Qwen/Qwen2.5-VL-7B-Instruct",
     "FRONTIER_MODELS": "Qwen/Qwen3.8-2.4T-A95B,deepseek-v4-flash",
     "HF_TOKEN": "",
     "LORA_RANK": "32",

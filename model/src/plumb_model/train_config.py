@@ -34,7 +34,13 @@ def trainer_kwargs(smoke: bool, cfg: Config | None = None) -> dict:
         "logging_steps": 10,
         "num_train_epochs": 1,
         "max_steps": SMOKE_MAX_STEPS if smoke else -1,
+        # Round 1 (DECISIONS.md 2026-08-20): compute loss on assistant tokens
+        # only so the model learns to emit the verdict JSON, not to echo the
+        # constant user prompt. Works with the prompt/completion dataset rows
+        # make_dataset emits. skip_prepare_dataset is a no-op for vision rows
+        # (TRL auto-treats them as on-the-fly), kept for clarity.
         "dataset_kwargs": {"skip_prepare_dataset": True},
+        "completion_only_loss": True,
     }
 
 

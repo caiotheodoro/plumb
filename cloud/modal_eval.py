@@ -1,15 +1,12 @@
 """Modal eval: score the trained Plumb adapter against the held-out benchmark.
 
-Runs on A100 (the 28B VL model needs 40GB even in bf16 inference — see the
-smoke-gate finding in DECISIONS.md). Loads the LoRA adapter from the
-`plumb-checkpoints` volume, re-renders each benchmark task via forge, generates
-the verdict JSON, and scores with the forge oracle via benchmark_eval's
-normalization bridge.
+Runs on L4 (24GB) — Qwen2.5-VL-7B bf16 + LoRA fits. Extract-then-verify:
+the model transcribes printed fields; the forge oracle scores.
 
 Run:
-  modal run cloud/modal_eval.py --adapter /checkpoints/sft-p3/final \
-      --tasks ../forge/data/benchmark.jsonl --out /tmp/plumb_adapter.jsonl \
-      --max-tasks 50
+  modal run cloud/modal_eval.py --adapter /checkpoints/sft-r1-final \
+      --tasks forge/data/benchmark.jsonl --out /checkpoints/eval-results.jsonl \
+      --max-tasks 100
 """
 
 from __future__ import annotations
@@ -22,7 +19,7 @@ import modal
 _CLOUD_DIR = Path(__file__).resolve().parent
 _REPO_ROOT = _CLOUD_DIR.parent
 
-BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen3.8-27B")
+BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-VL-7B-Instruct")
 _HF_TOKEN = os.environ.get("HF_TOKEN", "")
 HF_SECRET = modal.Secret.from_dict({"HF_TOKEN": _HF_TOKEN})
 
@@ -39,7 +36,7 @@ image = (
 )
 
 
-@app.function(image=image, gpu="A100", volumes={"/checkpoints": vol},
+@app.function(image=image, gpu="L4", volumes={"/checkpoints": vol},
               secrets=[HF_SECRET], timeout=60 * 60 * 2)
 def evaluate(tasks_bytes: bytes, adapter: str, out: str, max_tasks: int = 0) -> dict:
     """Load the adapter and score up to max_tasks (0 = all) benchmark tasks.
@@ -61,21 +58,21 @@ def evaluate(tasks_bytes: bytes, adapter: str, out: str, max_tasks: int = 0) -> 
     else:
         tasks_file = str(src)
 
-    provider = LocalHFProvider(model_name=BASE_MODEL, adapter_path=adapter)
-    # pre-build (loads the 28B VLM + adapter once, reused across tasks)
+    provider = LocalHFProvider(model_name=BASE_MODEL, adapter_path=adapter,
+                               mode="extract")
     provider._load()
     run_benchmark(
         Path(tasks_file), "local", concurrency=1, out=Path(out),
-        adapter_path=adapter, provider=provider,
+        adapter_path=adapter, provider=provider, mode="extract",
     )
     vol.commit()
     return {"tasks_file": tasks_file, "adapter": adapter, "out": out}
 
 
 @app.local_entrypoint()
-def main(adapter: str = "/checkpoints/sft-p3/final",
+def main(adapter: str = "/checkpoints/sft-extract/final",
          tasks: str = "forge/data/benchmark.jsonl",
-         out: str = "/checkpoints/eval-results.jsonl", max_tasks: int = 10) -> None:
+         out: str = "/checkpoints/eval-results.jsonl", max_tasks: int = 100) -> None:
     tasks_path = Path(tasks)
     if not tasks_path.exists() and not tasks_path.is_absolute():
         tasks_path = _REPO_ROOT / tasks_path

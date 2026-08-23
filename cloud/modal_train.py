@@ -23,9 +23,9 @@ _REPO_ROOT = _CLOUD_DIR.parent
 
 # Config lives in plumb_model.config (sibling workstream). Until it lands,
 # fall back to documented env vars (see .env.example).
-BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen3.8-27B")
+BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-VL-7B-Instruct")
 BASE_MODEL_FALLBACK = os.environ.get(
-    "BASE_MODEL_FALLBACK", "Qwen/Qwen3.8-27B-FP8")
+    "BASE_MODEL_FALLBACK", "Qwen/Qwen2.5-VL-7B-Instruct")
 
 # Qwen/Qwen3.8-27B is Apache-2.0 (not gated), so HF_TOKEN is optional. Modal
 # Secret.from_name raises lazily at deploy time (not at call time), so a
@@ -44,7 +44,7 @@ image = (
     .add_local_dir(_REPO_ROOT / "forge", remote_path="/workspace/forge",
                    copy=True, ignore=_IGNORE)
 )
-GPU = os.environ.get("PLUMB_GPU", "A100")  # A100 40GB: L4 24GB OOMs on the 28B VL smoke (2026-08-19 gate)
+GPU = os.environ.get("PLUMB_GPU", "L4")  # 7B bf16 LoRA fits L4 24GB
 
 
 def _synthetic_task() -> dict:
@@ -92,7 +92,7 @@ def train(data: bytes, smoke: bool = False, epochs: int = 2,
     try:
         result = sft(smoke=smoke, epochs=epochs, data=str(tmp),
                      out=out, resume=resume_from_checkpoint,
-                     max_tasks=(2 if smoke else None))
+                     max_tasks=(2 if smoke else None), target="extract")
     finally:
         tmp.unlink(missing_ok=True)
 

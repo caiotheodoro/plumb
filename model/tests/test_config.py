@@ -30,8 +30,8 @@ def test_load_env_parses_lines(tmp_path: Path):
 
 def test_build_config_defaults_match_env_example():
     cfg = build_config({})
-    assert cfg.base_model == "Qwen/Qwen3.8-27B"
-    assert cfg.base_model_fallback == "Qwen/Qwen3.8-27B-FP8"
+    assert cfg.base_model == "Qwen/Qwen2.5-VL-7B-Instruct"
+    assert cfg.base_model_fallback == "Qwen/Qwen2.5-VL-7B-Instruct"
     assert cfg.frontier_models == ["Qwen/Qwen3.8-2.4T-A95B", "deepseek-v4-flash"]
     assert cfg.hf_token == ""
     assert cfg.lora_rank == 32
