@@ -872,3 +872,72 @@ only with measured evidence.
   the new scan — that means the Round-2 adapter (trained on the extract view)
   has never seen this render, and `docs/BENCHMARK.md`'s frontier rows were
   scored on the old broken scan. Re-run: frontier gate, then the 7B.
+
+## 2026-08-23 — Round 3b — the adapter on the corrected official scan
+- Result: `sft-extract-view-fixed/final` (trained on the large-type view)
+  evaluated against the **corrected official scan**, 50 held-out tasks:
+
+  | | view (Round 2g, n=300) | **official scan (n=50)** | README target |
+  |---|---|---|---|
+  | field accuracy | 1.000 | **0.852** | — |
+  | precision | 1.000 | **0.174** | > 0.95 ✗ |
+  | FP/task | 0.0 | **5.14** | — |
+  | corrected-figure exact | 1.000 | **0.887** | > 0.95 ✗ |
+  | severity-weighted recall | 1.000 | 1.000 | > 0.95 ✓ |
+  | HIGH recall | 1.000 | 1.000 | 100% ✓ |
+  | parse rate | 1.000 | 1.000 | 100% ✓ |
+
+  Three of five targets met; precision misses by ~5x. Evidence:
+  `adapters/eval-artifacts/extract50-OFFICIAL-scan.jsonl`.
+- Mechanism: ~15% of fields are mis-transcribed, and each one *creates* a
+  discrepancy when the oracle recomputes, so misreads only ever add
+  exceptions. Recall is therefore saturated at 1.000 by construction and
+  carries no information here — precision is the only metric with signal.
+  Round 2's headline 1.000 was a property of the clean render, not of the
+  model: the view is white-background, fixed-column, noise-free, 20px type,
+  and the adapter saw 3,881 examples of that exact layout.
+- **Hypothesis tested and rejected: the scan augmentation is not the cause.**
+  Field accuracy vs `difficulty` (which drives rotation, blur, speckle and
+  hand-stamps) is **r = -0.053** over 50 tasks — flat across bands: 0.859
+  (<0.30, clean) / 0.862 (0.30-0.55) / 0.854 (0.55-0.80) / 0.834 (0.80+).
+  The worst task in the set (0.150 accuracy, 17 FP) has difficulty **0.24**,
+  i.e. almost no augmentation. FP/task does rise with difficulty (3.85 ->
+  6.38), but accuracy does not. SOV line count does not explain it either
+  (r = +0.218, weakly *positive*; the worst task has 6 lines).
+- Distribution: min 0.150, p25 0.875, median 0.923, p75 0.975, max 1.000;
+  7/50 tasks at 1.000, 20/50 below 0.90; 257 FP total, max 20 on one task.
+  The mean is dragged by a tail of whole-block misreads, not by uniform
+  degradation — median 0.923 is the more representative figure.
+- Remaining candidate cause (untested): type size after downscale. The
+  official scan is 760x900 at 14px; `IMAGE_MAX_SIDE=768` scales the long
+  edge by 768/900 = 0.853, so the glyphs reach the model at ~12px, against
+  ~20px on the view. That is a resolution/---layout mismatch, not noise.
+- Known gap this exposed: `field_accuracy` records only a hit rate, not
+  *which* fields missed, so the whole-block failures cannot be diagnosed
+  from the stored rows. Storing per-field misses is the cheapest next
+  instrument.
+- Enabling changes (the harness could not express this experiment):
+  `--render {view,official}` added to `benchmark_eval` **and** to
+  `dataset_builder`/`train` — both hardcoded the view whenever the target
+  was extract, so neither evaluating nor training on the scan was possible.
+  Verified end-to-end: `render=view` -> 768x768, `render=official` ->
+  760x900, and the running job's cmdline carries `--render official`.
+- Also fixed while running frontier probes:
+  (a) `_default_post` sent no `User-Agent`; Cloudflare-fronted gateways
+  (opencode.ai/zen) reject that with `403 "error code: 1010"` before the
+  request reaches the provider, which reads as an auth failure and is not.
+  (b) HTTP timeout is now `PLUMB_HTTP_TIMEOUT` (default 120s); reasoning
+  frontier models exceed 120s on a full G702/G703 image.
+  (c) **Normalization bridge widened.** `qwen3.8-max` scored a fake 0.000
+  recall because every exception it emitted was dropped pre-scoring: `_norm`
+  did not fold `_`/`-` to spaces, and `_SEVERITY_ALIASES` had no
+  `major`/`minor`, so a correctly-typed `arithmetic` exception was discarded
+  on its *severity*. Added those plus `tie_out`, `waivers`,
+  `duplicate_line_item`, `line-item arithmetic`. Unknown types still fail
+  closed (`alteration` -> None) rather than guessing. Without this, a
+  frontier row would measure the bridge, not the model.
+- 80 model tests green.
+- Next: retrain on the official scan (`--render official`, 3881 x 1ep) is
+  running; re-eval will say whether the gap is a training-distribution
+  artifact or a real capacity limit. If precision stays near 0.17 after
+  training on the right images, that is the more interesting finding.

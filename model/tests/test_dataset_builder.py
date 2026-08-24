@@ -178,3 +178,23 @@ def test_rendered_bytes_sha_matches_loaded_task(tmp_path: Path):
     loaded = Task.model_validate_json(tasks_file.read_text().splitlines()[0])
     img = render_app(loaded.payapp, loaded.context)
     assert hashlib.sha256(_raw_pixels(img)).hexdigest() == loaded.image_payapp_sha256
+
+
+def test_build_record_render_official_trains_on_the_locked_scan():
+    """Default trains on the large-type view; --render official trains on the
+    scan deployment actually sees. The view-trained adapter reads the scan at
+    0.852 field accuracy (Round 3), so the two are not interchangeable."""
+    import base64, hashlib
+    from plumb_model.dataset_builder import build_record
+    from plumb_forge.generate import render_app, _raw_pixels
+
+    t = task(random.Random(23), seed=23, n_exceptions=1)
+    view = build_record(t, target="extract")
+    official = build_record(t, target="extract", render="official")
+    assert view is not None and official is not None
+    assert view["image_b64"] != official["image_b64"]
+    got = hashlib.sha256(
+        _raw_pixels(base64.b64decode(official["image_b64"]))).hexdigest()
+    assert got == t.image_payapp_sha256
+    # the target JSON is identical either way -- only the image changes
+    assert view["assistant_json"] == official["assistant_json"]

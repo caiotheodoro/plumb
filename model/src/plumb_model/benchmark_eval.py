@@ -57,37 +57,48 @@ def _no_grad():
 
 _TYPE_ALIASES: dict[str, set[str]] = {
     "MATH_ERROR": {"MATH ERROR", "MATH", "ARITHMETIC", "ARITHMETIC ERROR",
-                   "MATHEMATICAL ERROR", "LINE ARITHMETIC", "MATH ERR"},
+                   "MATHEMATICAL ERROR", "LINE ARITHMETIC", "MATH ERR",
+                   "LINE ITEM ARITHMETIC", "LINE ITEM ARITHMETIC ERROR"},
     "OVERPAYMENT": {"OVER PAYMENT", "OVERPAID", "OVER-CERTIFIED",
                     "OVERCERTIFIED", "OVER CERTIFIED", "OVER-PAYMENT"},
     "CO_EXCEEDED": {"CHANGE ORDER EXCEEDED", "CO EXCEEDED",
                     "CHANGE ORDER EXCEED", "CO EXCEED", "CHANGE ORDER",
                     "CHANGE_ORDER", "CO", "CHANGE ORDER AMOUNT"},
     "TOTAL_MISMATCH": {"TOTAL MISMATCH", "SUMMARY MISMATCH", "G702 MISMATCH",
-                       "TOTALS MISMATCH", "TOTAL DOES NOT TIE", "TOTAL"},
+                       "TOTALS MISMATCH", "TOTAL DOES NOT TIE", "TOTAL",
+                       "TIE OUT", "TIEOUT", "DOES NOT TIE"},
     "RETAINAGE_ERROR": {"RETAINAGE ERROR", "RETENTION ERROR", "RETAINAGE",
                         "RETENTION", "RETAINAGE IS INCORRECT"},
     "PRIOR_PAYMENT_ERROR": {"PRIOR PAYMENT ERROR", "PRIOR PAYMENTS ERROR",
                             "CURRENT DUE ERROR", "PAYMENT DUE ERROR",
                             "PRIOR PAYMENT", "CURRENT DUE"},
     "WAIVER_MISSING": {"WAIVER MISSING", "MISSING WAIVER",
-                       "LIEN WAIVER MISSING", "WAIVER", "WAIVER NOT PROVIDED"},
+                       "LIEN WAIVER MISSING", "WAIVER", "WAIVER NOT PROVIDED",
+                       "WAIVERS", "LIEN WAIVERS", "MISSING LIEN WAIVER"},
     "DOUBLE_COUNT": {"DOUBLE COUNT", "DOUBLE-COUNTED", "DOUBLE COUNTED",
                      "DUPLICATE LINE", "DUPLICATED LINE", "DUPLICATE",
-                     "DOUBLE COUNTED LINE"},
+                     "DOUBLE COUNTED LINE", "DUPLICATE LINE ITEM",
+                     "DUPLICATE LINE ITEMS"},
     "PERCENT_OVERSTATED": {"PERCENT OVERSTATED", "% COMPLETE OVERSTATED",
                            "PERCENT COMPLETE OVERSTATED", "PCT OVERSTATED"},
 }
 
 _SEVERITY_ALIASES: dict[str, set[str]] = {
-    "HIGH": {"HIGH", "CRITICAL"},
+    "HIGH": {"HIGH", "CRITICAL", "MAJOR", "SEVERE"},
     "MEDIUM": {"MEDIUM", "MED", "MODERATE"},
-    "LOW": {"LOW"},
+    "LOW": {"LOW", "MINOR", "TRIVIAL"},
 }
 
 
 def _norm(s: str) -> str:
-    return " ".join(s.upper().split())
+    """Uppercase, fold `_`/`-` to spaces, collapse whitespace.
+
+    Without the separator fold, `duplicate_line_item` and `line-item
+    arithmetic` miss aliases that differ only in punctuation, and the
+    exception is silently dropped before scoring -- which measures the
+    bridge, not the model.
+    """
+    return " ".join(s.upper().replace("_", " ").replace("-", " ").split())
 
 
 def normalize_type(raw: str) -> str | None:
@@ -132,15 +143,27 @@ def to_forge_verdict(out: VerdictOut | None):
 
 # --- provider adapters -------------------------------------------------------
 
-def _default_post(url: str, headers: dict, body: dict, timeout: int = 120,
+_USER_AGENT = "plumb-benchmark-eval/1.0"
+# Reasoning-heavy frontier models on a full G702/G703 image can exceed the
+# 120s default. Override with PLUMB_HTTP_TIMEOUT (seconds).
+_HTTP_TIMEOUT = int(os.environ.get("PLUMB_HTTP_TIMEOUT", "120"))
+
+
+def _default_post(url: str, headers: dict, body: dict, timeout: int = 0,
                   max_retries: int = 5) -> dict:
+    timeout = timeout or _HTTP_TIMEOUT
     import time
     last = None
     for attempt in range(max_retries + 1):
         req = urllib.request.Request(
             url,
             data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json", **headers},
+            # A User-Agent is required: Cloudflare-fronted gateways (e.g.
+            # opencode.ai/zen) reject urllib's default UA with 403 "error
+            # code: 1010" before the request ever reaches the provider,
+            # which reads as an auth failure but is not one.
+            headers={"Content-Type": "application/json",
+                     "User-Agent": _USER_AGENT, **headers},
             method="POST",
         )
         try:
@@ -447,6 +470,7 @@ def _load_done_ids(out: Path) -> set[str]:
 
 
 def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
+                  render: str = "",
                   adapter_path: str | None = None,
                   post=None, model_name: str | None = None,
                   provider: Provider | None = None,
@@ -481,8 +505,15 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
                 f.write(json.dumps(row) + "\n")
             scored += 1
 
+    # `render` decouples the image from the scoring mode. Default keeps the
+    # historical pairing (extract -> large-type view, verdict -> official
+    # scan); `--render official` runs extract-then-verify against the
+    # sha256-locked scan, which is what CONTRACTS.md §1 actually defines as
+    # the task input.
+    use_view = (render or ("view" if mode == "extract" else "official")) == "view"
+
     def score_one(t) -> None:
-        img = (extract_image_png(t.payapp, t.context) if mode == "extract"
+        img = (extract_image_png(t.payapp, t.context) if use_view
                else render_app(t.payapp, t.context))
         if provider is not None:
             raw = provider.predict(t, img)
@@ -567,6 +598,9 @@ def main() -> None:
                     help="explicit model id for --model model (router providers)")
     ap.add_argument("--mode", choices=["extract", "verdict"], default="extract",
                     help="extract: transcribe then oracle; verdict: score JSON")
+    ap.add_argument("--render", choices=["view", "official"], default=None,
+                    help="image to score against; default pairs extract->view, "
+                         "verdict->official. 'official' is the sha256-locked scan.")
     args = ap.parse_args()
     cfg = get_config()
     out = Path(args.out) if args.out else Path(cfg.eval_out_dir) / "results.jsonl"
@@ -577,6 +611,7 @@ def main() -> None:
             adapter_path=args.adapter_path, mode=args.mode)
         provider._load()
     run_benchmark(Path(args.tasks_file), args.model, args.concurrency, out,
+                  render=args.render or "",
                   adapter_path=args.adapter_path, model_name=args.model_name,
                   provider=provider, mode=args.mode)
 

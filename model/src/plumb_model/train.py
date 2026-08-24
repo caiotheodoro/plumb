@@ -29,7 +29,7 @@ _log = logging.getLogger(__name__)
 
 
 def records_from_tasks(tasks_file: Path, max_tasks: int | None = None,
-                       target: str = "extract") -> list[dict]:
+                       target: str = "extract", render: str = "") -> list[dict]:
     """Convert forge task JSONL into multimodal SFT records.
 
     Each record is {image_bytes, prompt, response} where image_bytes is the
@@ -45,7 +45,7 @@ def records_from_tasks(tasks_file: Path, max_tasks: int | None = None,
         if max_tasks is not None and len(records) >= max_tasks:
             break
         task = Task.model_validate_json(line)
-        rec = build_record(task, target=target)
+        rec = build_record(task, target=target, render=render)
         if rec is None:  # sha256 mismatch — skip, logged by builder
             continue
         records.append({
@@ -96,7 +96,7 @@ def make_dataset(records: list[dict], processor,
 def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.jsonl",
           out: str = "/checkpoints/sft", resume: str = "",
           max_tasks: int | None = None, target: str = "extract",
-          adapter: str = "") -> str:
+          adapter: str = "", render: str = "") -> str:
     """bf16 LoRA SFT on the forge dataset. Returns the adapter path.
 
     Default target is extract (printed PayApplication JSON). Train and eval
@@ -117,7 +117,7 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
     from .dataset_builder import build_record
 
     def row_from_task(task):
-        rec = build_record(task, target=target)
+        rec = build_record(task, target=target, render=render)
         if rec is None:
             return None
         image = resize_image(_pil_image(base64.b64decode(rec["image_b64"])),
@@ -226,11 +226,15 @@ def main() -> None:
     ap.add_argument("--max-tasks", type=int, default=None,
                     help="cap records for quick local runs")
     ap.add_argument("--target", choices=["extract", "verdict"], default="extract")
+    ap.add_argument("--render", choices=["view", "official"], default="view",
+                    help="image to train on for --target extract; 'official' "
+                         "is the sha256-locked scan deployment actually sees")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     result = train(smoke=args.smoke, epochs=args.epochs, data=args.data,
                    out=args.out, resume=args.resume, max_tasks=args.max_tasks,
-                   target=args.target, adapter=args.adapter)
+                   target=args.target, adapter=args.adapter,
+                   render=args.render)
     print(result)
 
 

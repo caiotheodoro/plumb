@@ -1,0 +1,80 @@
+{
+  "study": "Round 3b: view-trained adapter vs the corrected official scan",
+  "adapter": "/home/ubuntu/sft-extract-view-fixed/final (trained on render_extract_view)",
+  "date": "2026-08-23",
+  "eval_render": "render_app -- the sha256-locked official scan defined by CONTRACTS.md \u00a71",
+  "n_eval": 50,
+  "benchmark": "forge/data/benchmark.jsonl seed 777, first 50",
+  "official_scan": {
+    "field_accuracy": 0.8521821286956716,
+    "parse_rate": 1.0,
+    "severity_weighted_recall": 1.0,
+    "high_recall": 1.0,
+    "precision": 0.17363344051446947,
+    "corrected_figure_exact_match": 0.8866855524079321,
+    "false_positives_per_task": 5.14,
+    "n_exception_tasks": 38,
+    "context_side_caught": 12
+  },
+  "view_reference_round2g": {
+    "n_eval": 300,
+    "field_accuracy": 1.0,
+    "precision": 1.0,
+    "corrected_figure_exact_match": 1.0,
+    "false_positives_per_task": 0.0
+  },
+  "field_accuracy_distribution": {
+    "min": 0.15,
+    "p25": 0.875,
+    "median": 0.9230769230769231,
+    "p75": 0.975,
+    "max": 1.0,
+    "tasks_at_1_000": 7,
+    "tasks_below_0_90": 20
+  },
+  "by_difficulty_band": {
+    "0.30-0.55": {
+      "n": 14,
+      "mean_field_accuracy": 0.861714113623768,
+      "mean_fp_per_task": 4.571428571428571
+    },
+    "0.55-0.80": {
+      "n": 10,
+      "mean_field_accuracy": 0.8535976221448099,
+      "mean_fp_per_task": 6
+    },
+    "0.80+": {
+      "n": 13,
+      "mean_field_accuracy": 0.8337387367054377,
+      "mean_fp_per_task": 6.384615384615385
+    },
+    "<0.30": {
+      "n": 13,
+      "mean_field_accuracy": 0.8592714650332335,
+      "mean_fp_per_task": 3.8461538461538463
+    }
+  },
+  "correlations": {
+    "pearson_r_difficulty_vs_field_accuracy": -0.053,
+    "pearson_r_sov_lines_vs_field_accuracy": 0.218,
+    "note": "Augmentation (rotation/blur/speckle/hand-stamp) does NOT explain the gap. Worst task (0.150 acc, 17 FP) has difficulty 0.24."
+  },
+  "readme_targets": {
+    "arithmetic_error_recall": "MET (1.000)",
+    "severity_weighted_recall": "MET (1.000)",
+    "precision": "MISSED (0.174 vs >0.95)",
+    "corrected_figure_exact_match": "MISSED (0.887 vs >0.95)",
+    "parse_rate": "MET (1.000)"
+  },
+  "caveats": [
+    "Recall is saturated by construction: a misread only ever ADDS an exception when the oracle recomputes, so severity-weighted and HIGH recall carry no information at this error rate. Precision is the only metric with signal.",
+    "n=50, no bootstrap CIs.",
+    "12 of the catches are context-side (CO_EXCEEDED / WAIVER_MISSING), which fire from ground-truth ContractContext regardless of extraction quality.",
+    "Untested candidate cause: the scan is 14px type on 760x900; IMAGE_MAX_SIDE=768 scales the long edge by 0.853, so glyphs arrive at ~12px vs ~20px on the view.",
+    "field_accuracy stores only a hit rate, not which fields missed, so the whole-block failures cannot be diagnosed from the stored rows."
+  ],
+  "artifacts": {
+    "eval_jsonl": "adapters/eval-artifacts/extract50-OFFICIAL-scan.jsonl (gitignored; local copy off the A10G)",
+    "round2g_jsonl": "adapters/eval-artifacts/extract300-view-fixed.jsonl"
+  }
+}

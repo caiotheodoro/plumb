@@ -68,7 +68,8 @@ def _assistant_json(task, target: str) -> str:
     return json.dumps(convert_verdict(task.expected), separators=(",", ":"))
 
 
-def build_record(task, target: str = "extract") -> dict | None:
+def build_record(task, target: str = "extract",
+                 render: str = "") -> dict | None:
     """Render the pay app image, verify the sha256, return an SFT record.
 
     `target` is "extract" (printed PayApplication JSON) or "verdict"
@@ -85,9 +86,12 @@ def build_record(task, target: str = "extract") -> dict | None:
         _log.warning("sha256 mismatch for %s: got %s want %s",
                      task.task_id, sha, task.image_payapp_sha256)
         return None
-    # Official scan stays the identity check. The extractor trains on a
-    # large-type view — 14px + blur on 760x900 is why 768px SFT stalled.
-    if target == "extract":
+    # Official scan stays the identity check. By default the extractor
+    # trains on a large-type view — 14px + blur on 760x900 is why 768px SFT
+    # stalled. `render="official"` trains on the scan itself, which is what
+    # deployment actually sees; the view-trained adapter drops to 0.852 field
+    # accuracy there (Round 3).
+    if target == "extract" and (render or "view") == "view":
         img = extract_image_png(task.payapp, task.context)
     user_text = EXTRACT_PROMPT if target == "extract" else USER_PROMPT
     return {
@@ -102,7 +106,7 @@ def build_record(task, target: str = "extract") -> dict | None:
 def build(tasks_jsonl: Path, out_dir: Path, split: str = "train",
           val_fraction: float = 0.1, max_tasks: int | None = None,
           smoke: bool = False, seed: int | None = None,
-          target: str = "extract") -> dict:
+          target: str = "extract", render: str = "") -> dict:
     """Convert forge task JSONL into sharded jsonl with a train/val split.
 
     Returns stats: {"wrote", "shards", "sha_checked", "sha_mismatch"}.
@@ -140,7 +144,7 @@ def build(tasks_jsonl: Path, out_dir: Path, split: str = "train",
     shard_i = 0
     for line in selected:
         task = Task.model_validate_json(line)
-        rec = build_record(task, target=target)
+        rec = build_record(task, target=target, render=render)
         stats["sha_checked"] += 1
         if rec is None:
             stats["sha_mismatch"] += 1
@@ -184,12 +188,15 @@ def main() -> None:
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--target", choices=["extract", "verdict"], default="extract")
+    ap.add_argument("--render", choices=["view", "official"], default="view",
+                    help="image to train on for --target extract")
     args = ap.parse_args()
     tasks_file = Path(args.tasks_file)
     out_dir = Path(args.out_dir)
     stats = smoke(tasks_file, out_dir) if args.smoke else build(
         tasks_file, out_dir, split=args.split, val_fraction=args.val_fraction,
-        max_tasks=args.max_tasks, seed=args.seed, target=args.target)
+        max_tasks=args.max_tasks, seed=args.seed, target=args.target,
+        render=args.render)
     print(json.dumps(stats, indent=2))
 
 

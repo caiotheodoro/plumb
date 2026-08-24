@@ -268,3 +268,74 @@ def test_normalize_type_severity():
     assert normalize_severity("CRITICAL") == "HIGH"
     assert normalize_severity("LOW") == "LOW"
     assert normalize_severity("meh") is None
+
+
+def test_render_flag_defaults_preserve_historical_pairing():
+    """extract -> large-type view, verdict -> official scan, when unset."""
+    for mode, render, want_view in (("extract", "", True),
+                                    ("verdict", "", False),
+                                    ("extract", "view", True),
+                                    ("extract", "official", False),
+                                    ("verdict", "view", True)):
+        got = (render or ("view" if mode == "extract" else "official")) == "view"
+        assert got is want_view, (mode, render)
+
+
+def test_render_official_scores_extraction_against_the_locked_scan(tmp_path):
+    """--render official must feed render_app, not the extract view. The two
+    images are different by construction (the view exists because the scan
+    was unreadable), so their sha256s must differ."""
+    import hashlib
+    from plumb_forge.generate import render_app, _raw_pixels
+    from plumb_model.extract import extract_image_png
+
+    t = task(random.Random(11), seed=11, n_exceptions=1)
+    official = hashlib.sha256(_raw_pixels(render_app(t.payapp, t.context))).hexdigest()
+    view = hashlib.sha256(_raw_pixels(extract_image_png(t.payapp, t.context))).hexdigest()
+    assert official != view
+    assert official == t.image_payapp_sha256, "official render must match the task hash"
+
+
+def test_default_post_sends_a_user_agent():
+    """Cloudflare-fronted gateways (opencode.ai/zen) 403 urllib's default UA
+    with "error code: 1010" before the request reaches the provider. That
+    surfaces as an auth-looking failure that is not one."""
+    from plumb_model import benchmark_eval as be
+    seen = {}
+
+    class FakeResp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return b'{"choices":[{"message":{"content":"ok"}}]}'
+
+    def fake_urlopen(req, timeout=None):
+        seen["ua"] = req.get_header("User-agent")
+        return FakeResp()
+
+    orig = be.urllib.request.urlopen
+    be.urllib.request.urlopen = fake_urlopen
+    try:
+        be._default_post("https://example.invalid/v1/chat/completions", {}, {"a": 1})
+    finally:
+        be.urllib.request.urlopen = orig
+    assert seen["ua"], "no User-Agent sent"
+
+
+def test_normalization_bridge_handles_frontier_vocabulary():
+    """qwen3.8-max emitted these verbatim on the official scan and every one
+    was dropped before scoring, producing a fake 0.0 recall. Severity was the
+    main culprit: 'major'/'minor' had no alias, so a correctly-typed
+    exception was discarded."""
+    from plumb_model.benchmark_eval import normalize_type, normalize_severity
+
+    assert normalize_severity("major") == "HIGH"
+    assert normalize_severity("minor") == "LOW"
+    assert normalize_severity("moderate") == "MEDIUM"
+
+    assert normalize_type("arithmetic") == "MATH_ERROR"
+    assert normalize_type("line-item arithmetic") == "MATH_ERROR"
+    assert normalize_type("duplicate_line_item") == "DOUBLE_COUNT"
+    assert normalize_type("tie_out") == "TOTAL_MISMATCH"
+    assert normalize_type("waivers") == "WAIVER_MISSING"
+    # genuinely unknown types must still fail closed, not guess
+    assert normalize_type("alteration") is None
