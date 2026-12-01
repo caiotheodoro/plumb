@@ -80,3 +80,91 @@ def test_v01_evidence_is_the_same_benchmark():
         for k, v in m.items():
             if k != "corrected_figure_exact_match":
                 assert v == v01["floors"][name][k], (name, k)
+
+
+# --- prose outside the README block: blog and model cards (R7) -------------
+
+DOCS = ROOT / "docs"
+CARDS = {a: (DOCS / f"MODEL_CARD_{a}.md").read_text()
+         for a in ("handseeded", "ornith", "blended")}
+BLOG = (DOCS / "blog-ornith-curriculum.md").read_text()
+
+
+def _d(x):
+    return f"{x['diff']:+.3f} [{x['ci95'][0]:.3f}, {x['ci95'][1]:.3f}]"
+
+
+def _path_a_figures():
+    pa = _json("PATH_A_PAIRED.json")
+    arms = ("handseeded", "ornith", "blended")
+    d = pa["paired"]["blended_minus_handseeded"]
+    return pa, [
+        " / ".join(f"{pa['arms'][a]['point']['verdict_accuracy']:.3f}" for a in arms),
+        f"{pa['always_flag_floor']['verdict_accuracy']:.3f} for answering FLAG on every task",
+        _d(d["severity_weighted_recall"]) + " on severity-weighted recall",
+        _d(d["precision"]) + " on precision",
+        _d(d["verdict_accuracy"]),
+    ]
+
+
+def test_prose_does_not_carry_withdrawn_claims():
+    texts = {"blog": BLOG, "methodology": (DOCS / "methodology.md").read_text(),
+             "README": README,
+             "curriculum/README": (ROOT / "curriculum" / "README.md").read_text(),
+             **{f"card:{a}": t for a, t in CARDS.items()}}
+    for name, text in texts.items():
+        for phrase in status.BANNED_PROSE:
+            assert phrase not in text.lower(), (name, phrase)
+    assert set(status.BANNED) <= set(status.BANNED_PROSE)
+
+
+def test_banned_prose_gate_can_fail():
+    """Negative control: the sentence the blog used to carry is caught."""
+    old = ("The blend, the distribution-matched base plus the Ornith frontier "
+           "tasks as a supplement, beats both parents on every row")
+    assert any(p in old.lower() for p in status.BANNED_PROSE)
+
+
+def test_blog_and_model_cards_quote_the_paired_file():
+    pa, figures = _path_a_figures()
+    assert pa["paired"]["blended_minus_handseeded"]["verdict_accuracy"]["ci95"][1] < 0
+    lo, hi = pa["paired"]["blended_minus_handseeded"]["severity_weighted_recall"]["ci95"]
+    assert lo < 0 < hi  # "not separated" is what the file says
+    for name, text in {"blog": BLOG, **CARDS}.items():
+        for want in figures:
+            assert want in text, (name, want)
+
+
+def test_model_card_tables_carry_verdict_accuracy_and_label_exact_as_v01():
+    pa = _json("PATH_A_PAIRED.json")
+    g = _json("artifacts/FLOORS.v0.1.json")["gold_figure_audit"]
+    old = f"{g['rejecting_true_value']} of {g['monetary_gold_figures']}"
+    for name, text in CARDS.items():
+        assert "| verdict acc | exact (v0.1 gold) |" in text, name
+        assert old in text and "benchmark v0.1 gold" in text, name
+        for arm in ("handseeded", "ornith", "blended"):
+            p = pa["arms"][arm]["point"]
+            cells = (f"{p['precision']:.3f} [", f"| {p['verdict_accuracy']:.3f} |",
+                     f"{p['corrected_figure_exact_match']:.3f}")
+            assert any(all(c in line for c in cells)
+                       for line in text.splitlines()), (name, arm)
+    assert old in BLOG and "benchmark v0.1 gold" in BLOG
+
+
+def test_blog_task_counts_come_from_the_committed_rows():
+    counts = {}
+    for arm in ("handseeded", "blended"):
+        rows = _json(f"artifacts/path_a/eval-{arm}.rows.json")["rows"]
+        flagged = [bool(r["parsed"] and r["emitted"] > 0) for r in rows]
+        n_pass = sum(r["total"] == 0 for r in rows)
+        counts[arm] = (
+            n_pass, len(rows) - n_pass,
+            sum(f for f, r in zip(flagged, rows) if r["total"] == 0),
+            sum(not f for f, r in zip(flagged, rows) if r["total"] > 0))
+    (n_pass, n_flag, hs_ff, hs_miss), (_, _, bl_ff, bl_miss) = \
+        counts["handseeded"], counts["blended"]
+    want = (f"fewer of the {n_pass} PASS tasks than hand-seeded "
+            f"({bl_ff} against {hs_ff}) but emits nothing on more of the "
+            f"{n_flag} tasks that carry an exception ({bl_miss} against {hs_miss})")
+    assert want in BLOG
+    assert bl_miss - hs_miss > hs_ff - bl_ff  # "the second effect is larger"

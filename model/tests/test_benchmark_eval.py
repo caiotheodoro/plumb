@@ -4,7 +4,11 @@ import json
 import random
 from pathlib import Path
 
+import pytest
+
+from plumb_forge import BENCHMARK_VERSION
 from plumb_forge.generate import task
+from plumb_forge.version import BenchmarkVersionError
 from plumb_model.benchmark_eval import (
     APIProvider,
     _load_done_ids,
@@ -108,8 +112,11 @@ def test_resume_appends_only_missing(tmp_path: Path):
     tasks_file = tmp_path / "tasks.jsonl"
     _write_tasks(tasks_file, t1, t2)
     out = tmp_path / "results.jsonl"
+    # A checkpoint row is resumable only if it carries the current benchmark
+    # version (see test_resume_refuses_* below).
     out.write_text(json.dumps({"task_id": t1.task_id, "model": "mock",
-                               "predicted": None, "raw": "", "score": {}}) + "\n")
+                               "predicted": None, "raw": "", "score": {},
+                               "benchmark_version": BENCHMARK_VERSION}) + "\n")
 
     res = run_benchmark(tasks_file, "mock", 1, out)
 
@@ -339,3 +346,55 @@ def test_normalization_bridge_handles_frontier_vocabulary():
     assert normalize_type("waivers") == "WAIVER_MISSING"
     # genuinely unknown types must still fail closed, not guess
     assert normalize_type("alteration") is None
+
+
+
+# --- benchmark version stamp on scored rows (verification problem 2) -------
+
+@pytest.mark.parametrize("mode", ["verdict", "extract"])
+def test_every_scored_row_carries_the_benchmark_version(tmp_path: Path, mode):
+    tasks = [task(random.Random(7), seed=7 + i, n_exceptions=1) for i in range(3)]
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, *tasks)
+    out = tmp_path / "results.jsonl"
+    kw = {"provider": _GoldExtractProvider()} if mode == "extract" else {}
+    res = run_benchmark(tasks_file, "mock", 1, out, mode=mode, **kw)
+    rows = [json.loads(ln) for ln in out.read_text().splitlines() if ln.strip()]
+    assert len(rows) == 3
+    assert all(r["benchmark_version"] == BENCHMARK_VERSION == "0.2" for r in rows)
+    assert res["benchmark_version"] == BENCHMARK_VERSION
+
+
+def test_parse_miss_row_carries_the_benchmark_version(tmp_path: Path):
+    class _Bad:
+        def predict(self, task, img_bytes):
+            return "not json"
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "results.jsonl"
+    run_benchmark(tasks_file, "mock", 1, out, mode="extract", provider=_Bad())
+    row = json.loads(out.read_text().splitlines()[0])
+    assert row["extracted"] is None
+    assert row["benchmark_version"] == BENCHMARK_VERSION
+
+
+@pytest.mark.parametrize("stale", [
+    {},                               # written before the stamp existed
+    {"benchmark_version": "0.1"},     # scored against v0.1 gold
+])
+def test_resume_refuses_rows_of_another_benchmark_version(tmp_path: Path, stale):
+    """A results file started under v0.1 gold must not be resumed under
+    v0.2: the summary would mix two golds with no marker."""
+    rng = random.Random(7)
+    t1 = task(rng, seed=7, n_exceptions=1)
+    t2 = task(rng, seed=8, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t1, t2)
+    out = tmp_path / "results.jsonl"
+    before = json.dumps({"task_id": t1.task_id, "model": "mock",
+                         "predicted": None, "raw": "", "score": {}, **stale}) + "\n"
+    out.write_text(before)
+    with pytest.raises(BenchmarkVersionError):
+        run_benchmark(tasks_file, "mock", 1, out)
+    assert out.read_text() == before  # nothing appended, nothing rewritten

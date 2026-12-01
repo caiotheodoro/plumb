@@ -1,8 +1,9 @@
 # Plumb — Methodology (shared across the four forge repos)
 
-This is the recipe that already beat a frontier model with a 1.7B LoRA
-(ReconForge, `~/Documents/personal/reconforge`) — now scaled to a 28B
-multimodal Qwen on cloud free credits.
+This is the recipe of ReconForge (a separate repository, 1.7B LoRA; its
+results are not reproduced or checked in this repository), planned at 28B
+multimodal Qwen scale. No Plumb model has been compared with a frontier
+model on the full benchmark; see the README status block.
 
 ## 1. Seeded synthetic data + verifier-as-oracle
 

@@ -33,6 +33,7 @@ from plumb_forge.schema import (  # noqa: E402
 )
 from plumb_forge.score import class_recall, score_predictions, summarize  # noqa: E402
 from plumb_forge.verify import regold  # noqa: E402
+from plumb_forge.version import BENCHMARK_VERSION  # noqa: E402
 
 Predictor = Callable[[Task], Verdict | dict | str | None]
 
@@ -204,5 +205,7 @@ def render_table(m: dict[str, float], model: str = "model",
         ("False positives / task", f"{m['false_positives_per_task']:.4f}"),
         ("n tasks (exception-bearing)",
          f"{int(m['n_tasks'])} ({int(m['n_exception_tasks'])})"),
+        # Scored against gold recomputed by `load_tasks` (regold).
+        ("Benchmark version (gold)", BENCHMARK_VERSION),
     ]
     return "\n".join(f"| {a} | {b} |" for a, b in rows)

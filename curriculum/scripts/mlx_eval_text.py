@@ -8,6 +8,13 @@ to_forge_verdict -> plumb_forge.score.score_predictions). Outputs a summary
 (severity-weighted recall, precision, parse rate, high-severity recall) and a
 per-prediction artifact.
 
+Gold version: the eval records must be built by
+`plumb_curriculum.textdata.build_eval_records`, which recomputes
+`expected_forge` from the oracle and stamps `benchmark_version`. Records
+without the current stamp are refused, every scored row and the artifact
+carry the stamp, and `--resume` refuses an artifact scored under another
+version (`plumb_curriculum.evalrun`).
+
   uv run --python .venv/bin/python python scripts/mlx_eval_text.py \
       --adapter adapters/text-ornith --run ornith --limit 1000
 """
@@ -17,7 +24,6 @@ from __future__ import annotations
 import argparse
 import json
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -41,17 +47,21 @@ def main() -> int:
     from plumb_model.benchmark_eval import to_forge_verdict
     from plumb_model.schema import parse as parse_verdict
     from plumb_forge.schema import Verdict
-    from plumb_forge.score import score_predictions, summarize
+    from plumb_forge.score import score_predictions
+    from plumb_curriculum.evalrun import (
+        build_artifact, load_eval_records, load_resume, prediction_row,
+        scored_row)
     from plumb_curriculum.textdata import SYSTEM_PROMPT_TEXT
 
-    recs = [json.loads(l) for l in open(opts.eval_file) if l.strip()]
-    if opts.limit:
-        recs = recs[:opts.limit]
+    # Raises if the records are not stamped with the current benchmark
+    # version (their expected_forge would be stale gold).
+    recs = load_eval_records(opts.eval_file, opts.limit)
 
     done_ids = set()
     artifact_path = Path(opts.out_dir) / f"eval-{opts.run}.json"
-    if opts.resume and artifact_path.exists():
-        old = json.loads(artifact_path.read_text())
+    # Raises if the artifact was scored under another benchmark version.
+    old = load_resume(artifact_path) if opts.resume else None
+    if old is not None:
         done_ids = {o["task_id"] for o in old.get("per_prediction", [])}
         print(f"[resume] skipping {len(done_ids)} already-scored tasks")
     recs = [r for r in recs if r["task_id"] not in done_ids]
@@ -78,35 +88,24 @@ def main() -> int:
         expected = Verdict.model_validate(rec["expected_forge"])
         pred_forge = to_forge_verdict(parse_verdict(text))
         score = score_predictions(expected, pred_forge)
-        results.append(score)
-        outputs.append({
-            "task_id": rec["task_id"], "difficulty": rec["difficulty"],
-            "parsed": score["parsed"] == 1.0,
-            "n_pred": len(pred_forge.exceptions) if pred_forge else 0,
-            "n_exp": len(expected.exceptions),
-        })
+        results.append(scored_row(score))
+        outputs.append(prediction_row(
+            rec, score,
+            n_pred=len(pred_forge.exceptions) if pred_forge else 0,
+            n_exp=len(expected.exceptions)))
         if (i + 1) % 50 == 0:
             print(f"[eval] {i+1}/{len(recs)} ({time.perf_counter()-t0:.0f}s)", flush=True)
 
-    if opts.resume and artifact_path.exists():
-        old = json.loads(artifact_path.read_text())
-        all_results = old.get("results_accum", []) + results
-        all_outputs = old.get("per_prediction", []) + outputs
-    else:
-        all_results, all_outputs = results, outputs
-    summary = summarize(all_results)
-    artifact = {
-        "run": opts.run, "base_model": opts.base_model, "adapter": opts.adapter,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "n": len(all_outputs), "metrics": summary,
-        "per_prediction": all_outputs, "results_accum": all_results,
-    }
+    artifact = build_artifact(opts.run, opts.base_model, opts.adapter,
+                              results, outputs, old)
+    summary = artifact["metrics"]
     out_dir = Path(opts.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     artifact_path.write_text(json.dumps(artifact, indent=2) + "\n")
 
     print("=" * 60)
-    print(f"run={opts.run} n={len(recs)} adapter={opts.adapter}")
+    print(f"run={opts.run} n={len(recs)} adapter={opts.adapter} "
+          f"benchmark_version={artifact['benchmark_version']}")
     for k, v in summary.items():
         print(f"  {k:28s} {v:.4f}" if isinstance(v, float) else f"  {k:28s} {v}")
     print(f"artifact -> {artifact_path}")

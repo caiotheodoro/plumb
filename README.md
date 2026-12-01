@@ -22,8 +22,9 @@ operable in parallel.
 ## Why this niche
 
 - **Pure document-to-structured-data + deterministic reconciliation** — the
-  exact recipe that beat a frontier model at 1.7B in ReconForge, now 16×
-  bigger. Extraction is the only uncertainty and a verifier catches it.
+  recipe of ReconForge (a separate repository; its results are not
+  reproduced or checked here), at a larger model size. Extraction is the
+  only uncertainty and a verifier catches it.
 - **Dollar-denominated, recurring work.** Pay applications are reviewed per
   project, monthly, at every tier. (Earlier revisions quoted rejection and
   on-time-payment rates and a competitive-gap statement here without a

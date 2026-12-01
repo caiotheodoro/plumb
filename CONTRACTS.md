@@ -98,6 +98,14 @@ Same system prompt for every model; non-thinking verdict output; frontier
 scored with identical inputs + scoring code; unparseable = miss; concurrent
 eval with JSONL checkpointing.
 
+Gold version. Every scoring path scores against gold recomputed by the
+oracle (`plumb_forge.verify.regold`), never a stored `expected` copied
+through: `plumb_eval.harness.load_tasks`, `plumb_model.benchmark_eval` and
+`plumb_curriculum.textdata.build_eval_records`. Every eval record, scored
+row and eval artifact carries `benchmark_version`
+(`plumb_forge.version`). Resuming a results file or artifact whose rows
+carry another version, or none, is an error.
+
 ## 7. Judge calibration (residual prose only)
 
 Pairwise, position-swapped, temp 0, majority ≥3, bootstrap CIs, kappa ≥ 0.85

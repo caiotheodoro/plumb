@@ -1109,3 +1109,78 @@ only with measured evidence.
   … beats the uniform baseline" (n=10 and n=8 proposals against n=60 mock).
 - Note: entries above cite commits `4955014` and `b853788`; neither is an
   object in the published history. They are left as written.
+
+## 2026-12-01 — Refinement R7 — third scoring path re-golded; `benchmark_version` on every scored row; blog and model cards corrected
+- Amends R3. R3 said a v0.1 file "is scored against v0.2 gold" and listed
+  `curriculum/.../textdata.py` only as a training-data builder. That was
+  incomplete: `textdata.build_eval_records` is a scoring path. It copied
+  the stored `expected` into `expected_forge`, and
+  `curriculum/scripts/mlx_eval_text.py` scores against that field. The
+  verifier measured 707 of 1,000 records built from the Hub benchmark still
+  carrying v0.1 gold (campaign report `verification-plumb.md`, problem 1).
+  R3's text is left as written.
+- Evidence, re-measured in this pass on the Hub `data/benchmark.jsonl`
+  (sha256 `8467f983…3046`, n=1000; not a committed artifact - the command
+  is in the campaign's `corrective-plumb.md`): `build_eval_records` at
+  `0b06164` wrote 707 of 1,000 records whose `expected_forge` differs from
+  a fresh oracle run, and a predictor emitting the oracle's own cent-exact
+  verdict scored corrected-figure exact match 0.2893 against them. After
+  this change: 0 of 1,000 differ, 707 reported as re-golded, the same
+  predictor scores 1.0, and all 1,000 records carry
+  `benchmark_version: "0.2"`.
+- Decision 1: `build_eval_records` calls `verify.regold` before writing, so
+  `expected_forge` is the oracle's verdict. Stored gold whose exception
+  types differ from the oracle's raises and no file is written (same rule
+  as `plumb_model.benchmark_eval`). The three scoring paths are now
+  `harness.load_tasks`, `benchmark_eval.run_benchmark` and
+  `build_eval_records`; CONTRACTS §6 names them.
+- Decision 2: `plumb_forge.version` holds `BENCHMARK_VERSION`, `stamp` and
+  `require_current`. Stamped: every eval record from `build_eval_records`;
+  every row appended by `benchmark_eval.run_benchmark` (verdict, extract
+  and parse-miss rows) and its returned summary; every `per_prediction` and
+  `results_accum` row and the top level of the `mlx_eval_text.py` artifact
+  (`plumb_curriculum.evalrun`); the `plumb_eval score` table.
+  Refused with `BenchmarkVersionError`: eval records without the current
+  stamp; resuming a `benchmark_eval` results file or an `mlx_eval_text`
+  artifact with rows of another version or unstamped rows.
+- Behaviour change: results files and eval-record files written before
+  this entry are unstamped and can no longer be resumed or scored; rebuild
+  the records and start a new output file. The existing test
+  `test_resume_appends_only_missing` hand-wrote an unstamped checkpoint row
+  and expected a resume; it now writes a stamped row, and the refusal of
+  the unstamped and the v0.1 row is pinned in
+  `test_resume_refuses_rows_of_another_benchmark_version`.
+- Not stamped, on purpose: prediction files written by
+  `plumb_eval.harness.run_predictor` hold predictions, not scores, and are
+  scored on load against re-golded tasks. The committed Path A rows
+  (`docs/artifacts/path_a/`) are verbatim copies of v0.1-era Hub artifacts
+  with hashes in `MANIFEST.json`; they stay byte-identical and unstamped,
+  and their caveat (v0.1 exact match) stays where R3/R4 put it.
+- Decision 3, prose: `docs/blog-ornith-curriculum.md` carried the reading
+  R4 withdrew (the blend ahead of both other arms on every metric). It now
+  has a dated correction at the top and the affected sentences are
+  rewritten around `docs/PATH_A_PAIRED.json`, including verdict accuracy
+  0.771 / 0.768 / 0.720 against always-FLAG 0.770 and the task counts
+  behind it (blend: 180 of 230 PASS tasks flagged, 100 of 770
+  exception-bearing tasks with nothing emitted; hand-seeded: 213 and 16;
+  from the committed rows). The three model cards gain a verdict-accuracy
+  column, the paired differences and a v0.1 label on `exact`; the blended
+  card no longer recommends itself. `README.md` and `docs/methodology.md`
+  no longer assert an unsourced ReconForge result against a frontier
+  model; `methodology.md` also loses a local filesystem path.
+  `docs/PATH_A_RESULTS.json` is not edited (its `addendum_2026_12_01`
+  already carries the caveat).
+- Gate: `eval/tests/test_claims.py` rebuilds every figure quoted in the
+  corrected blog passages and model cards from `PATH_A_PAIRED.json`,
+  `FLOORS.v0.1.json` and the committed rows, and bans the withdrawn phrases
+  (`status.BANNED_PROSE`) in the blog, the model cards, `methodology.md`
+  and both READMEs.
+- Controls: reverting the `regold` call makes
+  `test_build_eval_records_regolds_a_v01_file` fail; removing `stamp` from
+  `run_benchmark.emit` makes the row-version tests fail (both run in this
+  pass, recorded in the campaign's `corrective-plumb.md`).
+- Still open: no model was run in this pass; no frontier-model result
+  exists for the full benchmark; training-data builders still read stored
+  `expected` (R3, unchanged); the Hub `benchmark` config, Hub model cards
+  and the published blog are not updated by this commit - the files here
+  are the sources, and pushing them is an operator action.

@@ -105,6 +105,8 @@ def test_score_tiny_table(tmp_path):
     assert m["arithmetic_error_recall"] == 1.0
     assert abs(m["false_positives_per_task"] - 0.25) < 1e-9
     assert "Severity-weighted recall" in render_table(m)
+    from plumb_forge import BENCHMARK_VERSION
+    assert f"| Benchmark version (gold) | {BENCHMARK_VERSION} |" in render_table(m)
     assert "| model | 0.385 | 0.500 | 0.500 | 0.750 |" in render_table(
         m, as_row=True)
 

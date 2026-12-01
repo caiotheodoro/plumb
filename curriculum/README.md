@@ -115,7 +115,11 @@ productization / real-scans follow-up.
 
 - `textdata.py` — `render_text` (pay app -> structured text), `assistant_json`
   (camelCase verdict contract), `build_dataset` (mlx-lm `messages` format),
-  `build_eval_records`.
+  `build_eval_records` (re-golds from the oracle and stamps
+  `benchmark_version`; never copies stored `expected`).
+- `evalrun.py` — model-free I/O for `scripts/mlx_eval_text.py`: refuses
+  eval records or a resume artifact that are not the current benchmark
+  version; stamps every scored row and the artifact.
 - `scripts/mlx_train_text.py` — MLX-LoRA SFT (Qwen3-1.7B-4bit base; batch 1 +
   grad-checkpoint fit 16GB, peak ~3.3GB). 8 epochs each.
 - `scripts/mlx_eval_text.py` — greedy generation on the benchmark, parsed via

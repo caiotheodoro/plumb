@@ -16,6 +16,12 @@ END = "<!-- status:end -->"
 
 BANNED = ("beats frontier", "wins every metric", "research-verified")
 
+# Phrases banned in the prose outside the README block as well (blog, model
+# cards, methodology): each stated a result no file in docs/ supports.
+BANNED_PROSE = BANNED + (
+    "beat a frontier model", "beats both parents", "wins every point estimate",
+    "wins every row", "the mix i would train")
+
 _FLOOR_ROWS = [
     ("always_pass", "always PASS"),
     ("flag_all", "flag every type"),
