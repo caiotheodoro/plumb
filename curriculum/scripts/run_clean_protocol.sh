@@ -2,12 +2,12 @@
 # Clean equal-N protocol: grow (train prior, mix constraint, novelty floor),
 # assemble, train, eval, bootstrap CIs. Waits until final_run releases Metal.
 set -euo pipefail
-cd /Users/caiotheodoro/Documents/personal/plumb/curriculum
+cd "$(dirname "$0")/.."
 export PYTHONPATH=src:../forge/src:../model/src
 export PYTHONUNBUFFERED=1
 PY="uv run --python .venv/bin/python"
 LOG="${TMPDIR:-/tmp}/plumb-clean-protocol.log"
-FINAL_LOG="/var/folders/w3/f33vv59j1clcqpb54d17c4b40000gn/T/opencode/final_run.log"
+FINAL_LOG="${PLUMB_FINAL_LOG:-${TMPDIR:-/tmp}/opencode/final_run.log}"
 
 echo "===== WAIT FOR GPU $(date) ====="
 idle=0
@@ -19,7 +19,7 @@ while true; do
   # if the log has not been written in 8 minutes, assume the job died
   if [[ -f "$FINAL_LOG" ]]; then
     now=$(date +%s)
-    mod=$(stat -f %m "$FINAL_LOG")
+    mod=$(stat -c %Y "$FINAL_LOG" 2>/dev/null || stat -f %m "$FINAL_LOG")
     age=$((now - mod))
     echo "final_run log age ${age}s"
     if [[ $age -gt 480 ]]; then

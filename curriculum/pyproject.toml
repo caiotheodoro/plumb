@@ -7,6 +7,10 @@ dependencies = [
     "pydantic>=2.7",
     "click>=8.1",
     "plumb-forge",
+    # textdata.assistant_json imports plumb_model.schema (the model-output
+    # contract). It was undeclared, so a fresh `uv sync` failed two tests.
+    # plumb-model's base deps are light; the ML stack is its `ml` extra.
+    "plumb-model",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +29,7 @@ package = true
 
 [tool.uv.sources]
 plumb-forge = { path = "../forge" }
+plumb-model = { path = "../model" }
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

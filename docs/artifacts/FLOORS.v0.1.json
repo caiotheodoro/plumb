@@ -1,0 +1,303 @@
+{
+  "what": "FROZEN. Floors and gold-figure audit at commit 66cffa6 (benchmark v0.1, gold money printed with `:g`), produced by eval/scripts/floors.py before verify.py was changed. Evidence for the benchmark v0.2 entry in docs/DECISIONS.md. Not regenerated; compare with docs/FLOORS.json.",
+  "benchmark": {
+    "seed": 777,
+    "n": 1000,
+    "n_flag": 770,
+    "signature_digest_sha256": "c14a92a86b6b70de5a841ae3a25b17b4e8beef732bed3f5e122945eba1e65daa",
+    "image_digest_sha256": "2f9d4c4aa624c29919ac750726b75609223e404acb976b7117a6970a950472ae"
+  },
+  "random_one_seed": 0,
+  "verdict_accuracy_definition": "predicted FLAG iff >=1 exception emitted; unparseable = wrong",
+  "floors": {
+    "always_pass": {
+      "severity_weighted_recall": 0.0,
+      "high_recall": 0.0,
+      "precision": 1.0,
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 0.0,
+      "verdict_accuracy": 0.23,
+      "flag_rate": 0.0,
+      "parse_rate": 1.0,
+      "n_emitted": 0.0
+    },
+    "flag_all": {
+      "severity_weighted_recall": 1.0,
+      "high_recall": 1.0,
+      "precision": 0.112222,
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 7.99,
+      "verdict_accuracy": 0.77,
+      "flag_rate": 1.0,
+      "parse_rate": 1.0,
+      "n_emitted": 9000.0
+    },
+    "flag_high": {
+      "severity_weighted_recall": 0.594033,
+      "high_recall": 1.0,
+      "precision": 0.1115,
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 3.554,
+      "verdict_accuracy": 0.77,
+      "flag_rate": 1.0,
+      "parse_rate": 1.0,
+      "n_emitted": 4000.0
+    },
+    "random_one": {
+      "severity_weighted_recall": 0.124933,
+      "high_recall": 0.132287,
+      "precision": 0.122,
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 0.878,
+      "verdict_accuracy": 0.77,
+      "flag_rate": 1.0,
+      "parse_rate": 1.0,
+      "n_emitted": 1000.0
+    },
+    "context_only": {
+      "severity_weighted_recall": 0.225892,
+      "high_recall": 0.224215,
+      "precision": 1.0,
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 0.0,
+      "verdict_accuracy": 0.44,
+      "flag_rate": 0.21,
+      "parse_rate": 1.0,
+      "n_emitted": 216.0
+    },
+    "oracle": {
+      "severity_weighted_recall": 1.0,
+      "high_recall": 1.0,
+      "precision": 1.0,
+      "corrected_figure_exact_match": 1.0,
+      "false_positives_per_task": 0.0,
+      "verdict_accuracy": 1.0,
+      "flag_rate": 0.77,
+      "parse_rate": 1.0,
+      "n_emitted": 1010.0
+    },
+    "cent_exact": {
+      "severity_weighted_recall": 1.0,
+      "high_recall": 1.0,
+      "precision": 1.0,
+      "corrected_figure_exact_match": 0.289291,
+      "false_positives_per_task": 0.0,
+      "verdict_accuracy": 1.0,
+      "flag_rate": 0.77,
+      "parse_rate": 1.0,
+      "n_emitted": 1010.0
+    },
+    "oracle_rounded": {
+      "severity_weighted_recall": 0.954981,
+      "high_recall": 0.975336,
+      "precision": 0.220517,
+      "corrected_figure_exact_match": 0.475226,
+      "false_positives_per_task": 4.825,
+      "verdict_accuracy": 0.771,
+      "flag_rate": 0.999,
+      "parse_rate": 1.0,
+      "n_emitted": 6190.0
+    },
+    "oracle_first_last": {
+      "severity_weighted_recall": 0.992009,
+      "high_recall": 0.986547,
+      "precision": 1.0,
+      "corrected_figure_exact_match": 0.992009,
+      "false_positives_per_task": 0.0,
+      "verdict_accuracy": 1.0,
+      "flag_rate": 0.77,
+      "parse_rate": 1.0,
+      "n_emitted": 1004.0
+    }
+  },
+  "gold_figure_audit": {
+    "monetary_gold_figures": 780,
+    "rejecting_true_value": 650,
+    "by_type_rejected_of_total": {
+      "CO_EXCEEDED": [
+        74,
+        100
+      ],
+      "MATH_ERROR": [
+        60,
+        118
+      ],
+      "OVERPAYMENT": [
+        114,
+        116
+      ],
+      "PRIOR_PAYMENT_ERROR": [
+        106,
+        114
+      ],
+      "RETAINAGE_ERROR": [
+        74,
+        104
+      ],
+      "TOTAL_MISMATCH": [
+        111,
+        112
+      ],
+      "WAIVER_MISSING": [
+        111,
+        116
+      ]
+    }
+  },
+  "injection_position_audit": {
+    "MATH_ERROR": {
+      "first": 118,
+      "last": 0,
+      "other": 0
+    },
+    "OVERPAYMENT": {
+      "first": 0,
+      "last": 110,
+      "other": 6
+    },
+    "PERCENT_OVERSTATED": {
+      "first": 112,
+      "last": 0,
+      "other": 0
+    }
+  },
+  "prefix": {
+    "n": 200,
+    "signature_digest_sha256": "ee76ce3478757db2f9332c49ebebff4658cb1803e972ccc27862071e31f151c5",
+    "floors": {
+      "always_pass": {
+        "severity_weighted_recall": 0.0,
+        "high_recall": 0.0,
+        "precision": 1.0,
+        "corrected_figure_exact_match": 0.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.23,
+        "flag_rate": 0.0,
+        "parse_rate": 1.0,
+        "n_emitted": 0.0
+      },
+      "flag_all": {
+        "severity_weighted_recall": 1.0,
+        "high_recall": 1.0,
+        "precision": 0.113333,
+        "corrected_figure_exact_match": 0.0,
+        "false_positives_per_task": 7.98,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0,
+        "parse_rate": 1.0,
+        "n_emitted": 1800.0
+      },
+      "flag_high": {
+        "severity_weighted_recall": 0.647392,
+        "high_recall": 1.0,
+        "precision": 0.12875,
+        "corrected_figure_exact_match": 0.0,
+        "false_positives_per_task": 3.485,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0,
+        "parse_rate": 1.0,
+        "n_emitted": 800.0
+      },
+      "random_one": {
+        "severity_weighted_recall": 0.087995,
+        "high_recall": 0.106796,
+        "precision": 0.085,
+        "corrected_figure_exact_match": 0.0,
+        "false_positives_per_task": 0.915,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0,
+        "parse_rate": 1.0,
+        "n_emitted": 200.0
+      },
+      "context_only": {
+        "severity_weighted_recall": 0.247643,
+        "high_recall": 0.242718,
+        "precision": 1.0,
+        "corrected_figure_exact_match": 0.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.47,
+        "flag_rate": 0.24,
+        "parse_rate": 1.0,
+        "n_emitted": 49.0
+      },
+      "oracle": {
+        "severity_weighted_recall": 1.0,
+        "high_recall": 1.0,
+        "precision": 1.0,
+        "corrected_figure_exact_match": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 1.0,
+        "flag_rate": 0.77,
+        "parse_rate": 1.0,
+        "n_emitted": 204.0
+      },
+      "cent_exact": {
+        "severity_weighted_recall": 1.0,
+        "high_recall": 1.0,
+        "precision": 1.0,
+        "corrected_figure_exact_match": 0.259585,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 1.0,
+        "flag_rate": 0.77,
+        "parse_rate": 1.0,
+        "n_emitted": 204.0
+      },
+      "oracle_rounded": {
+        "severity_weighted_recall": 0.963545,
+        "high_recall": 0.990291,
+        "precision": 0.222843,
+        "corrected_figure_exact_match": 0.453174,
+        "false_positives_per_task": 4.865,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0,
+        "parse_rate": 1.0,
+        "n_emitted": 1252.0
+      },
+      "oracle_first_last": {
+        "severity_weighted_recall": 0.987429,
+        "high_recall": 0.980583,
+        "precision": 1.0,
+        "corrected_figure_exact_match": 0.987429,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 1.0,
+        "flag_rate": 0.77,
+        "parse_rate": 1.0,
+        "n_emitted": 202.0
+      }
+    },
+    "gold_figure_audit": {
+      "monetary_gold_figures": 164,
+      "rejecting_true_value": 139,
+      "by_type_rejected_of_total": {
+        "CO_EXCEEDED": [
+          19,
+          25
+        ],
+        "MATH_ERROR": [
+          13,
+          24
+        ],
+        "OVERPAYMENT": [
+          29,
+          29
+        ],
+        "PRIOR_PAYMENT_ERROR": [
+          21,
+          22
+        ],
+        "RETAINAGE_ERROR": [
+          10,
+          15
+        ],
+        "TOTAL_MISMATCH": [
+          25,
+          25
+        ],
+        "WAIVER_MISSING": [
+          22,
+          24
+        ]
+      }
+    }
+  }
+}

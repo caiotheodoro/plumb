@@ -479,5 +479,16 @@
     "no super win: error below blend 0.055 [0.040, 0.071].",
     "mix buffer: 16/22 accepts were controller deficit-fill; 9B proposer mode-collapsed to singles.",
     "N=18 does not touch full-size bars (handseeded 0.318, blend 0.334)."
-  ]
+  ],
+  "addendum_2026_12_01": {
+    "note": "Added keys only; no stored number above was changed.",
+    "per_task_rows": "docs/artifacts/path_a/ (score rows for the three full-size evals, with source hashes in MANIFEST.json)",
+    "regenerate": "make path-a  ->  docs/PATH_A_PAIRED.json (point estimates, the intervals above, paired differences, verdict accuracy vs the always-FLAG floor)",
+    "caveats": [
+      "The intervals above are per-arm and unpaired. Arm differences must be read from the paired analysis in docs/PATH_A_PAIRED.json: blend minus hand-seeded separates on precision and exact match, not on severity-weighted or HIGH recall.",
+      "No arm separates above always-FLAG (0.770) on PASS/FLAG verdict accuracy; the blend is below it.",
+      "corrected_figure_exact_match was scored against benchmark v0.1 gold strings, which printed money with `:g` and rejected the true cent-exact value for 650 of 780 monetary gold figures. Stored predictions carry no text, so it cannot be re-scored; treat that column as a v0.1 quantity.",
+      "One training seed per arm; the blend has 58 more training tasks than hand-seeded."
+    ]
+  }
 }

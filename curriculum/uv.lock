@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.12'",
@@ -616,6 +616,7 @@ source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "plumb-forge" },
+    { name = "plumb-model" },
     { name = "pydantic" },
 ]
 
@@ -632,6 +633,7 @@ requires-dist = [
     { name = "click", specifier = ">=8.1" },
     { name = "mlx-lm", marker = "extra == 'mlx'", specifier = ">=0.20" },
     { name = "plumb-forge", directory = "../forge" },
+    { name = "plumb-model", directory = "../model" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
 ]
@@ -658,6 +660,38 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
 ]
 provides-extras = ["dev"]
+
+[[package]]
+name = "plumb-model"
+version = "0.1.0"
+source = { directory = "../model" }
+dependencies = [
+    { name = "click" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pillow" },
+    { name = "plumb-forge" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "accelerate", marker = "extra == 'ml'", specifier = ">=1.0" },
+    { name = "bitsandbytes", marker = "extra == 'ml'" },
+    { name = "click", specifier = ">=8.1" },
+    { name = "datasets", marker = "extra == 'ml'", specifier = ">=3.0" },
+    { name = "huggingface-hub", marker = "extra == 'ml'", specifier = ">=0.26" },
+    { name = "numpy", specifier = ">=1.26" },
+    { name = "peft", marker = "extra == 'ml'", specifier = ">=0.13" },
+    { name = "pillow", specifier = ">=11.0" },
+    { name = "plumb-forge", directory = "../forge" },
+    { name = "pydantic", specifier = ">=2.7" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
+    { name = "torch", marker = "extra == 'ml'", specifier = ">=2.3" },
+    { name = "transformers", marker = "extra == 'ml'", specifier = ">=4.55" },
+    { name = "trl", marker = "extra == 'ml'", specifier = ">=0.16" },
+]
+provides-extras = ["ml", "dev"]
 
 [[package]]
 name = "protobuf"

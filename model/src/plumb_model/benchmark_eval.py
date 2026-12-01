@@ -492,6 +492,13 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
 
     tasks = [Task.model_validate_json(ln) for ln in
              tasks_jsonl.read_text().splitlines() if ln.strip()]
+    # Benchmark v0.2: score against gold recomputed from the stored fields,
+    # so a v0.1 task file (lossy `:g` gold figures) is not scored as-is.
+    from plumb_forge.verify import regold
+    n_stale = regold(tasks)
+    if n_stale:
+        print(f"[regold] {n_stale}/{len(tasks)} stored gold verdicts were "
+              "stale (pre-v0.2); scoring against recomputed gold", flush=True)
     remaining = [t for t in tasks if t.task_id not in _load_done_ids(out)]
     out.parent.mkdir(parents=True, exist_ok=True)
 

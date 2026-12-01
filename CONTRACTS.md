@@ -79,6 +79,19 @@ Task signature = SHA-256 over sorted (field, value) pairs of both the pay-app
 and the contract-context ground truth. Leak probe fires 1.0 on leaked sets,
 0.0 on clean.
 
+Revised 2026-12-01 (DECISIONS.md, "contamination monitor that can fail"):
+signatures are **recomputed** from task content on both sides, never read
+from the stored field. A **near-duplicate** is an eval task that shares a
+structural key with a train task (exception types, state, line count, line
+descriptions, difficulty decile) or has the same shape (line and
+change-order counts) with every money field within $100. `benchmark`
+refuses to write when the train file is absent (unless
+`--allow-missing-train`, which prints `UNCHECKED`) or when exact overlap or
+near-duplicates are non-zero. `leakprobe` must read 0 / 0 on the clean pair
+and catch every planted one-cent copy and a stale-signature verbatim copy.
+Template overlap (types, state, line count) is reported, not gated: the
+split is signature-disjoint, not template-disjoint.
+
 ## 6. Benchmark rules
 
 Same system prompt for every model; non-thinking verdict output; frontier

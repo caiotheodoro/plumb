@@ -128,8 +128,13 @@ def test_benchmark_partition_and_overlap(tmp_path):
     runner = CliRunner()
     out = str(tmp_path / "bench.jsonl")
     res = runner.invoke(cli, ["benchmark", "--seed", "777", "--n", "40",
-                              "--out", out, "--train", "/nonexistent/train.jsonl"])
+                              "--out", out, "--train", "/nonexistent/train.jsonl",
+                              "--allow-missing-train"])
+    # A missing train file used to be reported as overlap 0. It is now an
+    # explicit opt-in that is labelled UNCHECKED; the refusal without the
+    # flag is pinned in test_contamination.py.
     assert res.exit_code == 0, res.output
+    assert "UNCHECKED" in res.output
     tasks = cli_mod._load(out)
     assert len(tasks) == 40
     assert all(t.partition == "benchmark" for t in tasks)

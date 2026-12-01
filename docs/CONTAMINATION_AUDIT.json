@@ -1,0 +1,101 @@
+{
+  "what": "False alarms and planted-leak detection for plumb_forge.contamination. Regenerate with forge/scripts/contamination_audit.py.",
+  "benchmark": {
+    "seed": 777,
+    "n": 1000
+  },
+  "tol_dollars": 100.0,
+  "clean": {
+    "fresh_seed7_n2000": {
+      "n_train": 2000,
+      "sha256": null,
+      "exact_overlap": 0,
+      "near_duplicates": 0,
+      "template_overlap": 0.847
+    },
+    "handseeded": {
+      "n_train": 223,
+      "sha256": "1d7e9e1c73fe2a5db379b9590337bc999ccdc1aa258aeb09daa55b09edae3486",
+      "exact_overlap": 0,
+      "near_duplicates": 0,
+      "template_overlap": 0.427
+    },
+    "ornith": {
+      "n_train": 58,
+      "sha256": "c1ca0f239790e79b46766f7a995e94abcbd6ec939d814deb22b268c8da695c0c",
+      "exact_overlap": 0,
+      "near_duplicates": 0,
+      "template_overlap": 0.048
+    },
+    "blended": {
+      "n_train": 281,
+      "sha256": "4225bbf9d2d8940c89cab14090d5fdcdd2e5640b6c0a7a427c9f06b636f6322b",
+      "exact_overlap": 0,
+      "near_duplicates": 0,
+      "template_overlap": 0.457
+    }
+  },
+  "planted": {
+    "one_field@0.01": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "one_field@1": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "one_field@50": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "all_fields_jitter@0.01": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "all_fields_jitter@1": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "all_fields_jitter@50": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "renamed_restated_one_field@0.01": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "renamed_restated_one_field@1": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "renamed_restated_one_field@50": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "verbatim_stale_signature": {
+      "n": 50,
+      "caught_by_stored_field_lookup_old": 0,
+      "exact_overlap_caught": 50
+    }
+  },
+  "rejected_rounded_bucket_key": {
+    "one_field@0.01": 50,
+    "one_field@1": 50,
+    "one_field@50": 22,
+    "all_fields_jitter@0.01": 50,
+    "all_fields_jitter@1": 45,
+    "all_fields_jitter@50": 0,
+    "renamed_restated_one_field@0.01": 50,
+    "renamed_restated_one_field@1": 50,
+    "renamed_restated_one_field@50": 22
+  }
+}

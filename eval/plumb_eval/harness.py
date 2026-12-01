@@ -32,6 +32,7 @@ from plumb_forge.schema import (  # noqa: E402
     Verdict,
 )
 from plumb_forge.score import class_recall, score_predictions, summarize  # noqa: E402
+from plumb_forge.verify import regold  # noqa: E402
 
 Predictor = Callable[[Task], Verdict | dict | str | None]
 
@@ -48,13 +49,32 @@ _SEV_BY_TYPE = {
 }
 
 
-def load_tasks(path: str | Path) -> list[Task]:
+def load_tasks(path: str | Path, regold_stale: bool = True) -> list[Task]:
+    """Load tasks. By default the stored gold is refreshed from the oracle
+    (`plumb_forge.verify.regold`), so a benchmark v0.1 file - whose `:g`
+    gold figures reject the true value - is scored against v0.2 gold. One
+    warning reports how many stored verdicts were stale."""
     out = []
     with open(path) as f:
         for line in f:
             line = line.strip()
             if line:
                 out.append(Task.model_validate_json(line))
+    if regold_stale:
+        mismatched: list[str] = []
+        stale = regold(out, mismatched)
+        if stale:
+            warnings.warn(
+                f"{path}: {stale}/{len(out)} stored gold verdicts were stale "
+                "(pre-v0.2 `:g` figures); scoring against recomputed gold",
+                stacklevel=2)
+        if mismatched:
+            # Hand-written gold (unit fixtures, external task files): the
+            # oracle does not own these labels, so they are scored as stored.
+            warnings.warn(
+                f"{path}: {len(mismatched)}/{len(out)} tasks carry gold whose "
+                "exception types differ from the oracle's; kept as stored",
+                stacklevel=2)
     return out
 
 

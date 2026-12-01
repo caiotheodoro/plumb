@@ -76,5 +76,12 @@
   "artifacts": {
     "eval_jsonl": "adapters/eval-artifacts/extract50-OFFICIAL-scan.jsonl (gitignored; local copy off the A10G)",
     "round2g_jsonl": "adapters/eval-artifacts/extract300-view-fixed.jsonl"
+  },
+  "addendum_2026_12_01": {
+    "note": "Added keys only; no stored number above was changed.",
+    "caveats": [
+      "corrected_figure_exact_match (0.887) was scored against benchmark v0.1 gold strings (`:g`); see docs/DECISIONS.md, benchmark v0.2.",
+      "Model-free reference from docs/FLOORS.json (full benchmark, not the same 50 tasks): flagging every type scores severity-weighted recall 1.000 at precision 0.112 and 7.99 FP/task."
+    ]
   }
 }

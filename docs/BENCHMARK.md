@@ -5,6 +5,22 @@ evidence-backed live frontier rows are 100-task samples. Plumb's trained-model
 row is still empty — the 7B extract-then-verify adapter has not been scored on
 the official `render_app` scan (see the note below the table)._
 
+> **Read with the floors (2026-12-01).** `docs/FLOORS.json` (`make floors`)
+> scores model-free predictors on all 1,000 tasks. Flagging every type gets
+> severity-weighted recall 1.000, HIGH recall 1.000, precision 0.112,
+> 7.99 FP/task and verdict accuracy 0.770. The DeepSeek row below (0.520 /
+> 0.500 / 0.136, 12.1 FP/task on 100 tasks) has lower recall than that floor
+> at about the same precision and more false positives, so it is not
+> evidence of review skill either way. The generated table is in the root
+> `README.md` Status block.
+>
+> **Corrected-figure exact match is a v0.1 quantity everywhere it was stored.**
+> Until benchmark v0.2 the gold corrected strings were printed with `:g`
+> and rejected the true cent-exact value for 650 of 780 monetary figures; a
+> predictor emitting the exact recomputed figure scored 0.289. It scores
+> 1.000 now. Tasks, signatures and images are unchanged
+> (`docs/DECISIONS.md`, benchmark v0.2).
+
 | Model | Severity-w. recall | HIGH recall | Precision | Parse | N |
 |---|---|---|---|---|---|
 | **Oracle ceiling (harness self-check)** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | 1000 |
@@ -45,8 +61,8 @@ Plumb targets. Source: `docs/DECISIONS.md` 2026-08-18 P6 frontier gate entry._
 > a DECISIONS entry.
 
 _Oracle ceiling = ground-truth predictions; validates the harness + scorer on
-the 1000-task benchmark before any model runs (103 tests green: 75 model /
-21 forge / 7 eval). Precision, HIGH recall, and corrected-figure exact match
+the 1000-task benchmark before any model runs (test counts are whatever
+`make validate` prints; earlier revisions quoted counts here that went stale). Precision, HIGH recall, and corrected-figure exact match
 come from `plumb_forge.score.summarize` (see `docs/DECISIONS.md` 2026-08-18
 P1 entries)._
 
@@ -57,8 +73,13 @@ P1 entries)._
    ```
    make bench-gen
    ```
-   Contamination: train/benchmark overlap = 0 (signature-disjoint); the leak
-   probe ROC check runs under `make validate`.
+   `make bench-gen` now needs `forge/data/train.jsonl` (run the `split`
+   command first): the contamination check runs before anything is written,
+   and a missing train file is an error rather than "overlap 0". Pass
+   `--allow-missing-train` to `plumb_forge.cli benchmark` to write a file
+   labelled `UNCHECKED`. Exact overlap or near-duplicates refuse the write.
+   Measured false alarms and planted-leak detection:
+   `docs/CONTAMINATION_AUDIT.json`.
 
 2. **Smoke the harness** with a mock oracle predictor (no model needed):
    ```

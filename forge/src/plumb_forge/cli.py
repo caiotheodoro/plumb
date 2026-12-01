@@ -53,23 +53,41 @@ def pilot(seed: int, n: int, out: str, max_difficulty: float) -> None:
 @click.option("--n", default=1000)
 @click.option("--out", default="data/benchmark.jsonl")
 @click.option("--train", default="data/train.jsonl")
-def benchmark(seed: int, n: int, out: str, train: str) -> None:
-    """Generate the held-out golden benchmark (seed 777), signature-disjoint
-    from train. Refuses on any overlap (CONTRACTS.md §4)."""
+@click.option("--allow-missing-train", is_flag=True,
+              help="write the benchmark even though no train file was "
+                   "checked; contamination is then reported as UNCHECKED")
+def benchmark(seed: int, n: int, out: str, train: str,
+              allow_missing_train: bool) -> None:
+    """Generate the held-out golden benchmark (seed 777), disjoint from
+    train. The check runs BEFORE anything is written and refuses on any exact
+    or near-duplicate overlap (CONTRACTS.md §4-§5). A missing train file is
+    an error, not a silent pass."""
+    from . import BENCHMARK_VERSION
+    have_train = os.path.exists(train)
+    if not have_train and not allow_missing_train:
+        raise SystemExit(
+            f"train file {train!r} not found: the contamination check cannot "
+            "run. Pass --train, or --allow-missing-train to write an "
+            "UNCHECKED benchmark. Nothing was written.")
     rng = random.Random(seed)
     tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
                   difficulty=round(rng.random(), 2)) for _ in range(n)]
     for t in tasks:
         t.partition = "benchmark"
-    _dump(tasks, out)
     n_flag = sum(1 for t in tasks if t.expected.verdict == "FLAG")
-    overlap = 0
-    if os.path.exists(train):
-        overlap = contamination.split_overlap(_load(train), tasks)
-    click.echo(f"wrote {n} benchmark tasks to {out} ({n_flag} FLAG) "
-               f"train_overlap={overlap}")
-    if overlap > 0:
-        raise SystemExit("benchmark overlaps train > 0")
+    if have_train:
+        rep = contamination.report(_load(train), tasks)
+        status = (f"train_overlap={rep['exact_overlap']} "
+                  f"near_duplicates={rep['near_duplicates']} "
+                  f"template_overlap={rep['template_overlap']:.3f}")
+        if rep["exact_overlap"] > 0 or rep["near_duplicates"] > 0:
+            raise SystemExit(f"benchmark overlaps train ({status}); "
+                             "nothing was written")
+    else:
+        status = "train_overlap=UNCHECKED (no train file)"
+    _dump(tasks, out)
+    click.echo(f"wrote {n} benchmark tasks (v{BENCHMARK_VERSION}) to {out} "
+               f"({n_flag} FLAG) {status}")
 
 
 @cli.command()
@@ -108,17 +126,28 @@ def split(pilot: str, out_train: str, out_val: str) -> None:
 @click.option("--train", default="data/train.jsonl")
 @click.option("--eval-file", default="data/val.jsonl")
 def leakprobe(train: str, eval_file: str) -> None:
+    """Monitor self-test: clean must read 0, and two PLANTED leaks must be
+    caught - one-cent near-copies of eval tasks, and a verbatim eval task
+    carrying a wrong stored signature. (The old check inserted hashes into
+    the index and confirmed a dict lookup finds them; it could not fail.)"""
     train_tasks = _load(train)
     eval_tasks = _load(eval_file)
-    index = contamination.build_train_index(train_tasks)
-    clean = contamination.probe(index, eval_tasks)
-    leaked_index = dict(index)
-    for i in range(min(10, len(eval_tasks))):
-        leaked_index[eval_tasks[i].signature] = "LEAK"
-    leaked = contamination.probe(leaked_index, eval_tasks)
-    click.echo(f"clean: {clean['n_leaked']}/{clean['n_eval']}  leaked: {leaked['n_leaked']}/{leaked['n_eval']}")
-    if clean["n_leaked"] != 0 or leaked["n_leaked"] < 10:
-        raise SystemExit("contamination monitor failed the ROC check")
+    clean = contamination.report(train_tasks, eval_tasks)
+    k = min(10, len(eval_tasks))
+    near = contamination.report(
+        train_tasks + [contamination.plant_one_cent_copy(t)
+                       for t in eval_tasks[:k]], eval_tasks)
+    stale = contamination.report(
+        train_tasks + [contamination.plant_stale_signature_copy(eval_tasks[0])],
+        eval_tasks) if eval_tasks else {"exact_overlap": 0}
+    click.echo(f"clean: exact={clean['exact_overlap']} "
+               f"near={clean['near_duplicates']} / {clean['n_eval']}  "
+               f"template_overlap={clean['template_overlap']:.3f}  "
+               f"planted one-cent: near={near['near_duplicates']}/{k}  "
+               f"planted stale-signature: exact={stale['exact_overlap']}/1")
+    if (clean["exact_overlap"] != 0 or clean["near_duplicates"] != 0
+            or near["near_duplicates"] < k or stale["exact_overlap"] < 1):
+        raise SystemExit("contamination monitor failed its planted-leak check")
 
 
 if __name__ == "__main__":
