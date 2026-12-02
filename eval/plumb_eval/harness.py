@@ -32,6 +32,8 @@ from plumb_forge.schema import (  # noqa: E402
     Verdict,
 )
 from plumb_forge.score import class_recall, score_predictions, summarize  # noqa: E402
+from plumb_forge.verify import regold  # noqa: E402
+from plumb_forge.version import BENCHMARK_VERSION, tasks_version  # noqa: E402,F401
 
 Predictor = Callable[[Task], Verdict | dict | str | None]
 
@@ -48,13 +50,32 @@ _SEV_BY_TYPE = {
 }
 
 
-def load_tasks(path: str | Path) -> list[Task]:
+def load_tasks(path: str | Path, regold_stale: bool = True) -> list[Task]:
+    """Load tasks. By default the stored gold is refreshed from the oracle
+    (`plumb_forge.verify.regold`), so a benchmark v0.1 file - whose `:g`
+    gold figures reject the true value - is scored against v0.2 gold. One
+    warning reports how many stored verdicts were stale."""
     out = []
     with open(path) as f:
         for line in f:
             line = line.strip()
             if line:
                 out.append(Task.model_validate_json(line))
+    if regold_stale:
+        mismatched: list[str] = []
+        stale = regold(out, mismatched)
+        if stale:
+            warnings.warn(
+                f"{path}: {stale}/{len(out)} stored gold verdicts were stale "
+                "(pre-v0.2 `:g` figures); scoring against recomputed gold",
+                stacklevel=2)
+        if mismatched:
+            # Hand-written gold (unit fixtures, external task files): the
+            # oracle does not own these labels, so they are scored as stored.
+            warnings.warn(
+                f"{path}: {len(mismatched)}/{len(out)} tasks carry gold whose "
+                "exception types differ from the oracle's; kept as stored",
+                stacklevel=2)
     return out
 
 
@@ -167,7 +188,11 @@ def mock_predictor(mode: str = "oracle", seed: int = 0, drop_rate: float = 0.0,
 
 
 def render_table(m: dict[str, float], model: str = "model",
-                 as_row: bool = False) -> str:
+                 as_row: bool = False,
+                 version: str = BENCHMARK_VERSION) -> str:
+    """`version` is the benchmark version of the scored tasks
+    (`tasks_version(tasks)`); v0.2 and the position twin v0.3 are different
+    benchmarks and their rows must not share a table unlabelled."""
     if as_row:
         return (f"| {model} | {m['severity_weighted_recall']:.3f} "
                 f"| {m['high_recall']:.3f} | {m['precision']:.3f} "
@@ -184,5 +209,7 @@ def render_table(m: dict[str, float], model: str = "model",
         ("False positives / task", f"{m['false_positives_per_task']:.4f}"),
         ("n tasks (exception-bearing)",
          f"{int(m['n_tasks'])} ({int(m['n_exception_tasks'])})"),
+        # Scored against gold recomputed by `load_tasks` (regold).
+        ("Benchmark version (gold)", version),
     ]
     return "\n".join(f"| {a} | {b} |" for a, b in rows)

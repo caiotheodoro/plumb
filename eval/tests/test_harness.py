@@ -105,6 +105,8 @@ def test_score_tiny_table(tmp_path):
     assert m["arithmetic_error_recall"] == 1.0
     assert abs(m["false_positives_per_task"] - 0.25) < 1e-9
     assert "Severity-weighted recall" in render_table(m)
+    from plumb_forge import BENCHMARK_VERSION
+    assert f"| Benchmark version (gold) | {BENCHMARK_VERSION} |" in render_table(m)
     assert "| model | 0.385 | 0.500 | 0.500 | 0.750 |" in render_table(
         m, as_row=True)
 
@@ -199,3 +201,20 @@ def test_parse_verdict_string():
     assert len(v.exceptions) == 1
     assert parse_verdict("{not json") is None
     assert parse_verdict(None) is None
+
+
+def test_score_table_names_the_version_of_the_task_file(tmp_path):
+    """A position-twin (v0.3) file is never reported under the v0.2 label."""
+    from plumb_eval.cli import _score
+    from plumb_forge.generate import benchmark_tasks
+    for pos, v in ((None, "0.2"), (303, "0.3")):
+        tasks = benchmark_tasks(777, 3, pos)
+        tf = tmp_path / f"t{v}.jsonl"
+        tf.write_text("".join(t.model_dump_json() + "\n" for t in tasks))
+        pf = tmp_path / f"p{v}.jsonl"
+        pf.write_text("".join(json.dumps(
+            {"task_id": t.task_id, "verdict": t.expected.model_dump(mode="json")})
+            + "\n" for t in tasks))
+        assert f"| Benchmark version (gold) | {v} |" in _score(str(tf), str(pf))
+        row = _score(str(tf), str(pf), model="m", as_row=True)
+        assert ("[benchmark v0.3]" in row) == (v == "0.3")

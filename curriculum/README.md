@@ -88,8 +88,10 @@ Findings:
   cost** (valid 1.0, slightly below bf16 on the frontier metric). The bf16
   MLX variant (~18GB) does not fit 16GB; the GGUF does.
 
-**GO**: the V·D·N reward is discriminative and the real Ornith-1.5-9B proposer
-beats the uniform baseline on curriculum quality.
+**Pilot only.** The V·D·N reward separates the mock from the model proposers
+on these samples, but this is n=10 and n=8 proposals against n=60 mock, scored
+with a placeholder difficulty policy. It was enough to proceed to Path A; it
+is not a tested comparison against the uniform baseline.
 
 ## Running the real Ornith-1.5-9B
 
@@ -113,7 +115,11 @@ productization / real-scans follow-up.
 
 - `textdata.py` — `render_text` (pay app -> structured text), `assistant_json`
   (camelCase verdict contract), `build_dataset` (mlx-lm `messages` format),
-  `build_eval_records`.
+  `build_eval_records` (re-golds from the oracle and stamps
+  `benchmark_version`; never copies stored `expected`).
+- `evalrun.py` — model-free I/O for `scripts/mlx_eval_text.py`: refuses
+  eval records or a resume artifact that are not the current benchmark
+  version; stamps every scored row and the artifact.
 - `scripts/mlx_train_text.py` — MLX-LoRA SFT (Qwen3-1.7B-4bit base; batch 1 +
   grad-checkpoint fit 16GB, peak ~3.3GB). 8 epochs each.
 - `scripts/mlx_eval_text.py` — greedy generation on the benchmark, parsed via
@@ -140,9 +146,15 @@ trainings run in the background.
   Ornith curriculum is distribution-shifted vs the benchmark (difficulty 0.66
   vs 0.49, 0% easy, 60% two-injection, CA/TX-heavy, PASS-free), and the
   distribution-matched set generalizes better.
-- **Blended wins every metric** — the Ornith self-generated frontier tasks add
-  real value as a *supplement* to the distribution-matched base, lifting
-  precision (0.31→0.37) and HIGH-recall (0.34→0.37).
+- **The blend has the highest point estimate on recall, precision and exact
+  match; only precision and exact match separate from hand-seeded.** Paired
+  over the same 1,000 tasks (`docs/PATH_A_PAIRED.json`, `make path-a`):
+  precision and corrected-figure exact match rise with intervals excluding
+  zero, severity-weighted recall and HIGH recall do not separate, and the
+  blend's PASS/FLAG verdict accuracy is *lower* than hand-seeded's and lower
+  than always answering FLAG. One training seed per arm, and the blend also
+  has 58 more training tasks, so source and size are confounded. The numbers
+  are in the generated Status block of the root `README.md`.
 - **Implication for Ornith-style self-improvement:** the curriculum D term
   should target the deployment distribution (or blend), not an abstract
   "harder frontier" — a concrete, study-worthy finding.

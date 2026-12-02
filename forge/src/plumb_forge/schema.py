@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 
 
 class Severity(str, Enum):
@@ -109,3 +109,17 @@ class Task(BaseModel):
     signature: str
     difficulty: float = 0.5
     partition: str = "pilot"  # "train" | "val" | "benchmark" | "pilot"
+    # Provenance of the position mode (docs/DECISIONS.md, benchmark v0.3).
+    # Both are None on a fixed-position (v0.2) task and are then left out of
+    # the serialized form, so a v0.2 task file is byte-identical to the one
+    # written before these fields existed.
+    benchmark_version: str | None = None
+    position_seed: int | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_provenance(self, handler):
+        d = handler(self)
+        for k in ("benchmark_version", "position_seed"):
+            if d.get(k) is None:
+                d.pop(k, None)
+        return d

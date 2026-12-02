@@ -1,0 +1,327 @@
+{
+  "what": "Path A full-size arms recomputed from committed per-task rows. Regenerate with `make path-a`.",
+  "source": "docs/artifacts/path_a/MANIFEST.json",
+  "n": 1000,
+  "resamples": 10000,
+  "seed": 11,
+  "caveats": [
+    "One training run per arm (seed 7). Intervals cover benchmark-task sampling only, not training-seed variance.",
+    "Arms differ in training-set size (223 / 58 / 281) and PASS fraction; differences are not attributable to curriculum alone.",
+    "corrected_figure_exact_match here is scored against benchmark v0.1 gold strings (`:g`); the predictions' text was not kept, so it cannot be re-scored under v0.2 and is not comparable with it.",
+    "verdict_accuracy: predicted FLAG iff >=1 exception emitted; unparseable = wrong."
+  ],
+  "always_flag_floor": {
+    "verdict_accuracy": 0.77
+  },
+  "train_tasks": {
+    "handseeded": 223,
+    "ornith": 58,
+    "blended": 281
+  },
+  "arms": {
+    "handseeded": {
+      "n": 1000,
+      "point": {
+        "parse_rate": 1.0,
+        "severity_weighted_recall": 0.31846030900372935,
+        "high_recall": 0.336322869955157,
+        "precision": 0.30784708249496984,
+        "corrected_figure_exact_match": 0.17754395311667556,
+        "false_positives_per_task": 0.688,
+        "verdict_accuracy": 0.771,
+        "flag_rate": 0.967
+      },
+      "false_flag_rate_on_pass_tasks": 0.9260869565217391,
+      "ci95_unpaired": {
+        "severity_weighted_recall": [
+          0.2902325581395349,
+          0.34747081712062255
+        ],
+        "high_recall": [
+          0.29411764705882354,
+          0.37962962962962965
+        ],
+        "precision": [
+          0.2791164658634538,
+          0.3370110330992979
+        ],
+        "corrected_figure_exact_match": [
+          0.15394806571277161,
+          0.20253164556962025
+        ]
+      }
+    },
+    "ornith": {
+      "n": 1000,
+      "point": {
+        "parse_rate": 0.997,
+        "severity_weighted_recall": 0.24120937666489078,
+        "high_recall": 0.28699551569506726,
+        "precision": 0.11094069529652352,
+        "corrected_figure_exact_match": 0.08417687799680341,
+        "false_positives_per_task": 1.739,
+        "verdict_accuracy": 0.768,
+        "flag_rate": 0.997
+      },
+      "false_flag_rate_on_pass_tasks": 0.9956521739130435,
+      "ci95_unpaired": {
+        "severity_weighted_recall": [
+          0.21396034297963556,
+          0.26831867839062085
+        ],
+        "high_recall": [
+          0.2471395881006865,
+          0.3273942093541203
+        ],
+        "precision": [
+          0.09785932721712538,
+          0.12422680412371134
+        ],
+        "corrected_figure_exact_match": [
+          0.06574621959237344,
+          0.10332980972515857
+        ]
+      }
+    },
+    "blended": {
+      "n": 1000,
+      "point": {
+        "parse_rate": 1.0,
+        "severity_weighted_recall": 0.33417687799680346,
+        "high_recall": 0.3654708520179372,
+        "precision": 0.37397420867526376,
+        "corrected_figure_exact_match": 0.22775705913692063,
+        "false_positives_per_task": 0.534,
+        "verdict_accuracy": 0.72,
+        "flag_rate": 0.85
+      },
+      "false_flag_rate_on_pass_tasks": 0.782608695652174,
+      "ci95_unpaired": {
+        "severity_weighted_recall": [
+          0.30604185862840594,
+          0.3625476320087098
+        ],
+        "high_recall": [
+          0.32075471698113206,
+          0.40919037199124725
+        ],
+        "precision": [
+          0.34152046783625734,
+          0.4063926940639269
+        ],
+        "corrected_figure_exact_match": [
+          0.20120830049908064,
+          0.25399484536082473
+        ]
+      }
+    }
+  },
+  "paired": {
+    "blended_minus_handseeded": {
+      "n": 1000,
+      "resamples": 10000,
+      "seed": 11,
+      "unit": "benchmark task (paired); one training run per arm",
+      "severity_weighted_recall": {
+        "diff": 0.01571656899307411,
+        "ci95": [
+          -0.014873254009311943,
+          0.046996699669967
+        ],
+        "share_le_zero": 0.1612,
+        "p_two_sided": 0.3224
+      },
+      "high_recall": {
+        "diff": 0.029147982062780242,
+        "ci95": [
+          -0.0177383592017738,
+          0.07637231503579955
+        ],
+        "share_le_zero": 0.1217,
+        "p_two_sided": 0.2434
+      },
+      "precision": {
+        "diff": 0.06612712618029393,
+        "ci95": [
+          0.03533266733266732,
+          0.09701880496991866
+        ],
+        "share_le_zero": 0.0,
+        "p_two_sided": 0.0001
+      },
+      "corrected_figure_exact_match": {
+        "diff": 0.05021310602024506,
+        "ci95": [
+          0.027535258562793846,
+          0.07287870900572618
+        ],
+        "share_le_zero": 0.0,
+        "p_two_sided": 0.0001
+      },
+      "verdict_accuracy": {
+        "diff": -0.051000000000000045,
+        "ci95": [
+          -0.07200000000000006,
+          -0.029000000000000026
+        ],
+        "share_le_zero": 1.0,
+        "p_two_sided": 0.0001
+      }
+    },
+    "handseeded_minus_ornith": {
+      "n": 1000,
+      "resamples": 10000,
+      "seed": 11,
+      "unit": "benchmark task (paired); one training run per arm",
+      "severity_weighted_recall": {
+        "diff": 0.07725093233883856,
+        "ci95": [
+          0.032362916902204664,
+          0.12200406228842248
+        ],
+        "share_le_zero": 0.0002,
+        "p_two_sided": 0.0004
+      },
+      "high_recall": {
+        "diff": 0.04932735426008972,
+        "ci95": [
+          -0.018018018018018,
+          0.11853448275862072
+        ],
+        "share_le_zero": 0.0831,
+        "p_two_sided": 0.1662
+      },
+      "precision": {
+        "diff": 0.19690638719844633,
+        "ci95": [
+          0.1652119958634954,
+          0.22945133248416072
+        ],
+        "share_le_zero": 0.0,
+        "p_two_sided": 0.0001
+      },
+      "corrected_figure_exact_match": {
+        "diff": 0.09336707511987215,
+        "ci95": [
+          0.06180811808118081,
+          0.1252364225884896
+        ],
+        "share_le_zero": 0.0,
+        "p_two_sided": 0.0001
+      },
+      "verdict_accuracy": {
+        "diff": 0.0030000000000000027,
+        "ci95": [
+          -0.009000000000000008,
+          0.015000000000000013
+        ],
+        "share_le_zero": 0.3266,
+        "p_two_sided": 0.6532
+      }
+    },
+    "blended_minus_ornith": {
+      "n": 1000,
+      "resamples": 10000,
+      "seed": 11,
+      "unit": "benchmark task (paired); one training run per arm",
+      "severity_weighted_recall": {
+        "diff": 0.09296750133191267,
+        "ci95": [
+          0.05108317732013912,
+          0.1359095688748686
+        ],
+        "share_le_zero": 0.0,
+        "p_two_sided": 0.0001
+      },
+      "high_recall": {
+        "diff": 0.07847533632286996,
+        "ci95": [
+          0.014184397163120588,
+          0.14251781472684083
+        ],
+        "share_le_zero": 0.0091,
+        "p_two_sided": 0.0182
+      },
+      "precision": {
+        "diff": 0.26303351337874026,
+        "ci95": [
+          0.22816037584676505,
+          0.298080476434135
+        ],
+        "share_le_zero": 0.0,
+        "p_two_sided": 0.0001
+      },
+      "corrected_figure_exact_match": {
+        "diff": 0.14358018114011722,
+        "ci95": [
+          0.11128691983122362,
+          0.17593092282784673
+        ],
+        "share_le_zero": 0.0,
+        "p_two_sided": 0.0001
+      },
+      "verdict_accuracy": {
+        "diff": -0.04800000000000004,
+        "ci95": [
+          -0.07200000000000006,
+          -0.02400000000000002
+        ],
+        "share_le_zero": 1.0,
+        "p_two_sided": 0.0002
+      }
+    }
+  },
+  "vs_always_flag_verdict_accuracy": {
+    "handseeded": {
+      "diff": 0.0010000000000000009,
+      "ci95": [
+        -0.010000000000000009,
+        0.01200000000000001
+      ],
+      "share_le_zero": 0.4542,
+      "p_two_sided": 0.9084
+    },
+    "ornith": {
+      "diff": -0.0020000000000000018,
+      "ci95": [
+        -0.0050000000000000044,
+        0.0
+      ],
+      "share_le_zero": 1.0,
+      "p_two_sided": 0.2688
+    },
+    "blended": {
+      "diff": -0.050000000000000044,
+      "ci95": [
+        -0.07400000000000007,
+        -0.026000000000000023
+      ],
+      "share_le_zero": 1.0,
+      "p_two_sided": 0.0001
+    }
+  },
+  "holm": {
+    "family_size": 18,
+    "note": "Holm-adjusted two-sided bootstrap p over every comparison in this file. p is floored at 1/resamples, so the smallest adjusted value is family_size/resamples.",
+    "adjusted_p": {
+      "blended_minus_always_flag:verdict_accuracy": 0.0018000000000000002,
+      "blended_minus_handseeded:corrected_figure_exact_match": 0.0018000000000000002,
+      "blended_minus_handseeded:high_recall": 1.0,
+      "blended_minus_handseeded:precision": 0.0018000000000000002,
+      "blended_minus_handseeded:severity_weighted_recall": 1.0,
+      "blended_minus_handseeded:verdict_accuracy": 0.0018000000000000002,
+      "blended_minus_ornith:corrected_figure_exact_match": 0.0018000000000000002,
+      "blended_minus_ornith:high_recall": 0.1274,
+      "blended_minus_ornith:precision": 0.0018000000000000002,
+      "blended_minus_ornith:severity_weighted_recall": 0.0018000000000000002,
+      "blended_minus_ornith:verdict_accuracy": 0.0018000000000000002,
+      "handseeded_minus_always_flag:verdict_accuracy": 1.0,
+      "handseeded_minus_ornith:corrected_figure_exact_match": 0.0018000000000000002,
+      "handseeded_minus_ornith:high_recall": 0.9971999999999999,
+      "handseeded_minus_ornith:precision": 0.0018000000000000002,
+      "handseeded_minus_ornith:severity_weighted_recall": 0.0032,
+      "handseeded_minus_ornith:verdict_accuracy": 1.0,
+      "ornith_minus_always_flag:verdict_accuracy": 1.0
+    }
+  }
+}

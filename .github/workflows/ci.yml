@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  UV_NO_EDITABLE: "1"
+  UV_PYTHON: "3.12"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [forge, model, eval, curriculum]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: sync
+        working-directory: ${{ matrix.package }}
+        run: uv sync --no-editable --extra dev
+      - name: pytest
+        working-directory: ${{ matrix.package }}
+        run: uv run python -m pytest -q
+
+  artifacts-are-fresh:
+    # Committed result files must equal a fresh run. No model, no network
+    # beyond package install.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: make sync
+      - run: make floors-check
+      - run: make path-a-check
+      - run: make gap-check
+      - run: make trained-baseline-check

@@ -1,0 +1,23 @@
+{
+  "source_dataset": "https://huggingface.co/datasets/caiotheodoro/plumb",
+  "license": "Apache-2.0",
+  "source_path_template": "data/evals/eval-{run}.json",
+  "note": "Per-task score rows (results_accum) and task_id order copied verbatim from the Hub eval artifacts; nothing recomputed. Prediction text was never stored upstream, so these rows cannot be re-scored under benchmark v0.2 gold strings.",
+  "files": {
+    "eval-handseeded.rows.json": {
+      "source_sha256": "59846a1806601fc1378627a4c27d9dd4182c67fdfeae9391f8c66eb50818515a",
+      "rows_sha256": "b676903cf1314d389c73fd4e5d1b7ea73303870ec3b3718467db0708c98f94e3",
+      "n": 1000
+    },
+    "eval-ornith.rows.json": {
+      "source_sha256": "d682ed3a799090d2dc69c6f8c6f97a1dd7c481e4815ea258a59496e12a4bc9d4",
+      "rows_sha256": "819f5879ab77c8e261c8e3e7de1315e01233977f7b4bc433462768521dedb292",
+      "n": 1000
+    },
+    "eval-blended.rows.json": {
+      "source_sha256": "10d8ecd17d46a3f85810b0d1d30a9a037283efcd9fe56d997306c2edd19e661f",
+      "rows_sha256": "c2ce0a10635e17429c7595c80f3c41533a4d8d39a1161e5d87e737b993db30f6",
+      "n": 1000
+    }
+  }
+}

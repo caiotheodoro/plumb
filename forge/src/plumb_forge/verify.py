@@ -30,6 +30,21 @@ _SEV = {
 }
 
 
+def _money(v: float) -> str:
+    """Gold money figure at full cent precision. Never `:g`.
+
+    `:g` keeps six significant digits, so every figure of $10,000 or more
+    lost its cents ("71094.29" -> "71094.3") and figures over ~$1M went to
+    scientific notation. The scorer compares corrected figures at a 0.005
+    tolerance, so 650 of the 780 monetary gold figures on the seed-777
+    benchmark rejected the true value (docs/DECISIONS.md, benchmark v0.2).
+    Same defect, same fix, as `generate._money` for the rendered scan; no
+    thousands separator here because the scorer strips commas anyway and the
+    gold strings are training targets.
+    """
+    return f"{v:.2f}"
+
+
 def _exc(t: ExceptionType, line: str, observed: str, corrected: str,
          citation: str, correction: str) -> Exception_:
     return Exception_(type=t, severity=_SEV[t], line=line, observed=observed,
@@ -48,21 +63,21 @@ def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
         exp_this = round(line.cumulative - prior, 2)
         if abs(line.this_period - exp_this) > 0.005:
             out.append(_exc(ExceptionType.MATH_ERROR, line.description,
-                            f"this-period {line.this_period:g}, cumulative {line.cumulative:g}, prior {prior:g}",
-                            f"this-period {exp_this:g}",
+                            f"this-period {_money(line.this_period)}, cumulative {_money(line.cumulative)}, prior {_money(prior)}",
+                            f"this-period {_money(exp_this)}",
                             f"G703 line {i+1}",
-                            f"restate this-period as {exp_this:g}"))
+                            f"restate this-period as {_money(exp_this)}"))
         exp_bal = round(line.contract_amount - line.cumulative, 2)
         if abs(line.balance - exp_bal) > 0.005:
             out.append(_exc(ExceptionType.MATH_ERROR, line.description,
-                            f"balance {line.balance:g}",
-                            f"balance {exp_bal:g}",
+                            f"balance {_money(line.balance)}",
+                            f"balance {_money(exp_bal)}",
                             f"G703 line {i+1}",
-                            f"restate balance as {exp_bal:g}"))
+                            f"restate balance as {_money(exp_bal)}"))
         if line.cumulative > line.contract_amount + 0.005:
             out.append(_exc(ExceptionType.OVERPAYMENT, line.description,
-                            f"cumulative {line.cumulative:g} > contract {line.contract_amount:g}",
-                            f"cumulative <= {line.contract_amount:g}",
+                            f"cumulative {_money(line.cumulative)} > contract {_money(line.contract_amount)}",
+                            f"cumulative <= {_money(line.contract_amount)}",
                             f"G703 line {i+1}",
                             "reduce cumulative to the contract amount"))
         if line.percent_complete > 1.0 + 1e-9:
@@ -73,36 +88,36 @@ def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
 
     if abs(sums["contract"] - ctx.contract_sum) > 0.005:
         out.append(_exc(ExceptionType.TOTAL_MISMATCH, "G702 (1)",
-                        f"sum of SOV {sums['contract']:g} vs contract {ctx.contract_sum:g}",
-                        f"sum = {ctx.contract_sum:g}", "G702 / G703",
+                        f"sum of SOV {_money(sums['contract'])} vs contract {_money(ctx.contract_sum)}",
+                        f"sum = {_money(ctx.contract_sum)}", "G702 / G703",
                         "tie the contract sum to the schedule of values"))
     if abs(sums["cumulative"] - payapp.completed_stored) > 0.005:
         out.append(_exc(ExceptionType.TOTAL_MISMATCH, "G702 (2)",
-                        f"sum of cumulative {sums['cumulative']:g} vs completed+stored {payapp.completed_stored:g}",
-                        f"completed+stored = {sums['cumulative']:g}", "G702 / G703",
+                        f"sum of cumulative {_money(sums['cumulative'])} vs completed+stored {_money(payapp.completed_stored)}",
+                        f"completed+stored = {_money(sums['cumulative'])}", "G702 / G703",
                         "tie completed+stored to the SOV cumulative"))
 
     exp_ret = round(payapp.completed_stored * ctx.retainage_pct, 2)
     if abs(payapp.less_retainage - exp_ret) > 0.005:
         out.append(_exc(ExceptionType.RETAINAGE_ERROR, "G702 (4)",
-                        f"less retainage {payapp.less_retainage:g}",
-                        f"less retainage {exp_ret:g}",
+                        f"less retainage {_money(payapp.less_retainage)}",
+                        f"less retainage {_money(exp_ret)}",
                         f"G702 / {ctx.retainage_pct:.0%} retainage",
-                        f"restate retainage as {exp_ret:g}"))
+                        f"restate retainage as {_money(exp_ret)}"))
 
     exp_due = round(payapp.completed_stored - payapp.less_retainage -
                     payapp.prior_payments, 2)
     if abs(payapp.current_due - exp_due) > 0.005:
         out.append(_exc(ExceptionType.PRIOR_PAYMENT_ERROR, "G702 (8)",
-                        f"current due {payapp.current_due:g}",
-                        f"current due {exp_due:g}", "G702 (8)",
-                        f"restate current due as {exp_due:g}"))
+                        f"current due {_money(payapp.current_due)}",
+                        f"current due {_money(exp_due)}", "G702 (8)",
+                        f"restate current due as {_money(exp_due)}"))
 
     for co in ctx.change_orders:
         if co.applied_amount > co.approved_amount + 0.005:
             out.append(_exc(ExceptionType.CO_EXCEEDED, f"CO {co.number}",
-                            f"applied {co.applied_amount:g} > approved {co.approved_amount:g}",
-                            f"applied <= {co.approved_amount:g}",
+                            f"applied {_money(co.applied_amount)} > approved {_money(co.approved_amount)}",
+                            f"applied <= {_money(co.approved_amount)}",
                             f"CO {co.number}", "cap applied to the approved entitlement"))
 
     seen_desc: dict[str, list[SOVLine]] = {}
@@ -111,7 +126,7 @@ def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
     for desc, dupes in seen_desc.items():
         if len(dupes) > 1:
             amts = {round(l.contract_amount, 2) for l in dupes}
-            amounts = " ".join(f"{a:g}" for a in sorted(amts))
+            amounts = " ".join(f"{_money(a)}" for a in sorted(amts))
             out.append(_exc(ExceptionType.DOUBLE_COUNT, desc,
                             f"listed {len(dupes)}x at {amounts}",
                             "listed once", "G703",
@@ -119,11 +134,41 @@ def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
 
     if payapp.current_due > ctx.waiver_amount + 0.005:
         out.append(_exc(ExceptionType.WAIVER_MISSING, "waivers",
-                        f"requested {payapp.current_due:g} > waiver coverage {ctx.waiver_amount:g}",
-                        f"waiver coverage >= {payapp.current_due:g}",
+                        f"requested {_money(payapp.current_due)} > waiver coverage {_money(ctx.waiver_amount)}",
+                        f"waiver coverage >= {_money(payapp.current_due)}",
                         "waiver packet", "obtain waiver covering the requested amount"))
 
     return Verdict(verdict="PASS" if not out else "FLAG", exceptions=out)
+
+
+def regold(tasks: list, mismatched: list | None = None) -> int:
+    """Replace each task's stored `expected` with a fresh `verify()` verdict
+    and return how many stored verdicts were stale.
+
+    Benchmark v0.1 stored gold money with `:g` (six significant digits), so
+    most stored corrected figures rejected the true cent-exact value. Scoring
+    paths call this so a v0.1 file is scored against v0.2 gold.
+
+    Only the free-text figures may change. If the oracle disagrees with the
+    stored gold on the exception *types* the task is not re-labelled: that is
+    raised, or - when a `mismatched` list is passed - the task keeps its
+    stored gold and its id is appended to the list for the caller to report.
+    """
+    stale = 0
+    for t in tasks:
+        fresh = verify(t.payapp, t.context)
+        if fresh != t.expected:
+            if sorted(e.type.value for e in fresh.exceptions) != \
+                    sorted(e.type.value for e in t.expected.exceptions):
+                if mismatched is None:
+                    raise ValueError(
+                        f"{t.task_id}: stored exception types disagree with "
+                        "the oracle; refusing to re-label")
+                mismatched.append(t.task_id)
+                continue
+            t.expected = fresh
+            stale += 1
+    return stale
 
 
 def types_of(verdict: Verdict) -> set[ExceptionType]:

@@ -9,7 +9,9 @@ from .harness import (
     load_predictions,
     load_tasks,
     mock_predictor,
+    BENCHMARK_VERSION,
     render_table,
+    tasks_version,
     run_predictor,
     score_task,
 )
@@ -22,7 +24,10 @@ def _score(tasks_path: str, preds_path: str, model: str = "model",
     scores = [score_task(t, preds.get(t.task_id)) for t in tasks]
     m = aggregate(scores, [t.expected for t in tasks],
                   [preds.get(t.task_id) for t in tasks])
-    return render_table(m, model=model, as_row=as_row)
+    v = tasks_version(tasks, tasks_path)
+    if as_row and v != BENCHMARK_VERSION:
+        model = f"{model} [benchmark v{v}]"
+    return render_table(m, model=model, as_row=as_row, version=v)
 
 
 @click.group()

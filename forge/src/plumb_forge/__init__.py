@@ -10,5 +10,8 @@ from .schema import (  # noqa: F401
     Verdict,
 )
 
-__all__ = ["ChangeOrder", "ContractContext", "ExceptionType", "Exception_",
+# Benchmark version and the scored-row stamp live in `version.py`.
+from .version import BENCHMARK_VERSION, POSITION_TWIN_VERSION  # noqa: E402,F401
+
+__all__ = ["BENCHMARK_VERSION", "POSITION_TWIN_VERSION", "ChangeOrder", "ContractContext", "ExceptionType", "Exception_",
            "PayApplication", "Severity", "SOVLine", "Task", "Verdict"]

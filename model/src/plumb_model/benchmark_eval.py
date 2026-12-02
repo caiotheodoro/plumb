@@ -469,6 +469,18 @@ def _load_done_ids(out: Path) -> set[str]:
     return done
 
 
+def _require_current_version(out: Path, version: str | None = None) -> None:
+    """Refuse to resume or summarize a results file whose rows were scored
+    under another benchmark version, or carry no version stamp. Without this
+    a file started under v0.1 gold and resumed under v0.2 mixes the two in
+    one summary with no marker."""
+    from plumb_forge.version import BENCHMARK_VERSION, require_current
+    if not out.exists():
+        return
+    require_current((json.loads(ln) for ln in out.read_text().splitlines()
+                     if ln.strip()), str(out), version or BENCHMARK_VERSION)
+
+
 def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
                   render: str = "",
                   adapter_path: str | None = None,
@@ -482,7 +494,9 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
     field_accuracy (the model metric) and context-side exception labels.
 
     CONTRACTS §6: rows are keyed by task_id and written incrementally, so an
-    interrupted run resumes cleanly. `provider` is reused across tasks.
+    interrupted run resumes cleanly. Every row carries `benchmark_version`;
+    a results file with rows of another version (or unstamped rows) is
+    refused. `provider` is reused across tasks.
     Returns summary/scored_now.
     """
     from plumb_forge.generate import render_app
@@ -492,6 +506,18 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
 
     tasks = [Task.model_validate_json(ln) for ln in
              tasks_jsonl.read_text().splitlines() if ln.strip()]
+    # Benchmark v0.2: score against gold recomputed from the stored fields,
+    # so a v0.1 task file (lossy `:g` gold figures) is not scored as-is.
+    from plumb_forge.verify import regold
+    n_stale = regold(tasks)
+    if n_stale:
+        print(f"[regold] {n_stale}/{len(tasks)} stored gold verdicts were "
+              "stale (pre-v0.2); scoring against recomputed gold", flush=True)
+    # The version of the task file, not a constant: a position-twin (v0.3)
+    # file is stamped 0.3 and cannot be resumed into a v0.2 results file.
+    from plumb_forge.version import stamp, tasks_version
+    BENCHMARK_VERSION = tasks_version(tasks, str(tasks_jsonl))
+    _require_current_version(out, BENCHMARK_VERSION)
     remaining = [t for t in tasks if t.task_id not in _load_done_ids(out)]
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -502,7 +528,7 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
         nonlocal scored
         with lock:
             with open(out, "a") as f:
-                f.write(json.dumps(row) + "\n")
+                f.write(json.dumps(stamp(row, BENCHMARK_VERSION)) + "\n")
             scored += 1
 
     # `render` decouples the image from the scoring mode. Default keeps the
@@ -580,9 +606,11 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
             "not from extraction quality")
     else:
         summary = summarize(all_scores)
-    print(json.dumps({"model": model, "mode": mode, "scored_now": scored,
-                      "summary": summary}, indent=2))
-    return {"summary": summary, "scored_now": scored}
+    print(json.dumps({"model": model, "mode": mode,
+                      "benchmark_version": BENCHMARK_VERSION,
+                      "scored_now": scored, "summary": summary}, indent=2))
+    return {"summary": summary, "scored_now": scored,
+            "benchmark_version": BENCHMARK_VERSION}
 
 
 def main() -> None:

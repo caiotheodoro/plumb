@@ -111,7 +111,27 @@ def summarize(results: list[dict[str, float]]) -> dict[str, float]:
         if exact_w else 1.0,
         "n_exception_tasks": float(sum(1 for r in results if r["total"] > 0)),
         "false_positives_per_task": fp / n,
+        # Additions (2026 refinement pass; see docs/DECISIONS.md). `precision`
+        # above is 1.0 when nothing is emitted, so an always-PASS predictor
+        # "meets" a precision target; `n_emitted` makes that case visible.
+        "n_emitted": float(emitted),
+        "verdict_accuracy": sum(verdict_correct(r) for r in results) / n,
+        "flag_rate": sum(1 for r in results
+                         if r["parsed"] and r["emitted"] > 0) / n,
     }
+
+
+def verdict_correct(row: dict[str, float]) -> float:
+    """Task-level PASS/FLAG correctness, derived from a score row.
+
+    Predicted FLAG iff the parsed prediction emits at least one exception;
+    expected FLAG iff the task carries one (`total > 0`). An unparseable
+    prediction is wrong. Derived from the row (not the free-text `verdict`
+    field) so it can be computed for every stored `results_accum` row.
+    """
+    if not row["parsed"]:
+        return 0.0
+    return 1.0 if (row["emitted"] > 0) == (row["total"] > 0) else 0.0
 
 
 def class_recall(expected: list[Verdict], predicted: list[Verdict | None],

@@ -34,7 +34,10 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
 ## Status (2026-08-23)
 
 - **P0–P1 scaffold**: complete. Oracle ceiling 1.0000. 21 forge + 7 eval tests.
-- **Path A curriculum** (1.7B text): done. Blended wins; Ornith-only loses.
+- **Path A curriculum** (1.7B text): done. Blend has the best point
+  estimates; paired, only precision and exact match separate from
+  hand-seeded, and no arm separates above always-FLAG on verdict accuracy
+  (`docs/PATH_A_PAIRED.json`). Ornith-only loses.
   Locked in `docs/PATH_A_RESULTS.json`. Hub:
   [dataset](https://huggingface.co/datasets/caiotheodoro/plumb) ·
   [handseeded](https://huggingface.co/caiotheodoro/plumb-handseeded) ·
@@ -55,7 +58,8 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
   - Default `BASE_MODEL=Qwen/Qwen2.5-VL-7B-Instruct`. Train
     `--target extract` (default), `AutoModelForImageTextToText`, bf16 LoRA
     (no bitsandbytes), `max_length` 2048.
-  - 103 tests green: 75 model / 21 forge / 7 eval.
+  - 103 tests green: 75 model / 21 forge / 7 eval (as of that date; the
+    current count is whatever `make validate` prints).
   - A10G (`<instance-id>`, g5.xlarge): smoke OK (16 tasks, 4 steps,
     11.7s). 1-epoch SFT on `forge/data/train.jsonl` (223 tasks, 56 steps,
     378.8s, loss 0.3695). Adapter: `/home/ubuntu/sft-extract/final`.

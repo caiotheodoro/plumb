@@ -30,6 +30,7 @@ from .schema import (
     Task,
 )
 from .verify import oracle_gate, verify
+from .version import POSITION_TWIN_VERSION
 
 WORK = ["Concrete - Foundation", "Structural Steel", "Masonry", "Roofing",
         "Electrical", "Speculaing", "HVAC", "Drywall", "Paint", "Landscaping",
@@ -95,30 +96,50 @@ def _valid_app(rng: random.Random, difficulty: float, n_lines: int | None = None
     return payapp, ctx
 
 
+def _positions(position_rng: random.Random | None, n: int) -> tuple[int, int, int, int, int]:
+    """(math, overpayment, percent, dup source, dup insertion) line indices.
+
+    Fixed mode (`position_rng is None`, benchmark v0.2): first, last, first,
+    first, append. Random mode (v0.3): five draws from `position_rng`, always
+    all five whatever is injected, so the position stream does not depend on
+    the injection set. MATH_ERROR and OVERPAYMENT land on different lines
+    because the overpayment injection rewrites `this_period`.
+    """
+    if position_rng is None:
+        return 0, n - 1, 0, 0, n
+    i_math, i_over = position_rng.sample(range(n), 2)
+    return (i_math, i_over, position_rng.randrange(n),
+            position_rng.randrange(n), position_rng.randrange(n + 1))
+
+
 def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = None,
                   difficulty: float = 0.5, n_lines: int | None = None,
-                  n_decoy: int | None = None, state: str | None = None):
+                  n_decoy: int | None = None, state: str | None = None,
+                  position_rng: random.Random | None = None):
+    """`position_rng` selects the position mode; it never touches `rng`, so
+    the main draw sequence is the same in both modes."""
     if injections is None:
         injections = []
     payapp, ctx = _valid_app(rng, difficulty, n_lines=n_lines, n_decoy=n_decoy,
                              state=state)
     inj = set(injections)
     pristine = [l.model_copy() for l in payapp.lines]
+    i_math, i_over, i_pct, i_dup, at_dup = _positions(position_rng, len(payapp.lines))
 
     if ExceptionType.MATH_ERROR in inj and payapp.lines:
-        line = payapp.lines[0]
+        line = payapp.lines[i_math]
         delta = CENT if difficulty >= 0.6 else BIG_DELTA[ExceptionType.MATH_ERROR]
         line.this_period = round(line.this_period + delta, 2)
     if ExceptionType.OVERPAYMENT in inj and payapp.lines:
-        line = payapp.lines[-1]
+        line = payapp.lines[i_over]
         line.cumulative = round(line.contract_amount * 1.1, 2)
         line.this_period = round(line.cumulative - ctx.prior_cumulative[line.description], 2)
         line.balance = round(line.contract_amount - line.cumulative, 2)
     if ExceptionType.PERCENT_OVERSTATED in inj and payapp.lines:
-        payapp.lines[0].percent_complete = 1.001 if difficulty >= 0.6 else 1.05
+        payapp.lines[i_pct].percent_complete = 1.001 if difficulty >= 0.6 else 1.05
     if ExceptionType.DOUBLE_COUNT in inj and payapp.lines:
-        dup = pristine[0].model_copy()  # pristine: no injected error leaked into the dup
-        payapp.lines.append(dup)
+        dup = pristine[i_dup].model_copy()  # pristine: no injected error leaked into the dup
+        payapp.lines.insert(at_dup, dup)
         ctx.contract_sum = round(ctx.contract_sum + dup.contract_amount, 2)
     if ExceptionType.CO_EXCEEDED in inj:
         ctx.change_orders[0].applied_amount = round(ctx.change_orders[0].approved_amount * 1.2, 2)
@@ -149,7 +170,13 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
          difficulty: float = 0.5, max_tries: int = 12,
          injections: list[ExceptionType] | None = None,
          n_lines: int | None = None, n_decoy: int | None = None,
-         state: str | None = None) -> Task:
+         state: str | None = None,
+         position_rng: random.Random | None = None,
+         position_seed: int | None = None) -> Task:
+    """`position_rng` (with the `position_seed` it was built from) switches to
+    random injection positions and stamps the task benchmark v0.3."""
+    if (position_rng is None) != (position_seed is None):
+        raise ValueError("pass position_rng and position_seed together")
     for _ in range(max_tries):
         if injections is None:
             inj = [ExceptionType(rng.choice(ALL)) for _ in range(n_exceptions)]
@@ -157,7 +184,8 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
             inj = list(injections)
         payapp, ctx, injected = generate_pair(rng, inj, difficulty,
                                               n_lines=n_lines, n_decoy=n_decoy,
-                                              state=state)
+                                              state=state,
+                                              position_rng=position_rng)
         if oracle_gate(payapp, ctx, injected):
             img = render_app(payapp, ctx)
             return Task(
@@ -168,8 +196,32 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
                 expected=verify(payapp, ctx),
                 signature=signature(payapp, ctx),
                 difficulty=difficulty,
+                benchmark_version=(None if position_rng is None
+                                   else POSITION_TWIN_VERSION),
+                position_seed=position_seed,
             )
     raise RuntimeError(f"oracle gate failed n_exceptions={n_exceptions}")
+
+
+def benchmark_tasks(seed: int = 777, n: int = 1000,
+                    position_seed: int | None = None,
+                    partition: str = "benchmark") -> list[Task]:
+    """The benchmark draw sequence (`plumb_forge.cli benchmark`).
+
+    `position_seed=None` is benchmark v0.2 (fixed injection positions).
+    An integer is its position twin, v0.3: one `random.Random(position_seed)`
+    shared by the whole file supplies the positions and the main stream
+    `random.Random(seed)` is consumed exactly as in v0.2.
+    """
+    rng = random.Random(seed)
+    prng = None if position_seed is None else random.Random(position_seed)
+    tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
+                  difficulty=round(rng.random(), 2),
+                  position_rng=prng, position_seed=position_seed)
+             for _ in range(n)]
+    for t in tasks:
+        t.partition = partition
+    return tasks
 
 
 def signature(payapp: PayApplication, ctx: ContractContext) -> str:

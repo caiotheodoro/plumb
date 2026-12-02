@@ -941,3 +941,408 @@ only with measured evidence.
   running; re-eval will say whether the gap is a training-distribution
   artifact or a real capacity limit. If precision stays near 0.17 after
   training on the right images, that is the more interesting finding.
+
+## 2026-12-01 — Refinement R1 — `make validate` could not fail, and did not run on Linux
+- Decision: `make sync` guards `chflags` behind `uname = Darwin`; `make
+  validate` drops the leading `-` on the model, eval and curriculum lines;
+  `curriculum` declares `plumb-model` (path source), which
+  `plumb_curriculum/textdata.py` imports; `.python-version` pins 3.12;
+  `.github/workflows/ci.yml` runs the four suites and the artifact freshness
+  checks on Ubuntu.
+- Evidence (before, commit 66cffa6, Ubuntu): `make sync` exits on its first
+  line (`chflags: command not found`). With that guarded and the `-` removed,
+  `make validate` exits 2: forge 25 passed, model 80, eval 7, curriculum
+  2 failed / 69 passed / 1 skipped (`ModuleNotFoundError: No module named
+  'plumb_model'`, `textdata.py:83`). The two failures had been hidden by the
+  ignored exit status.
+- Evidence (after, with the tests added in R2–R6): `make sync && make
+  validate` exits 0 — forge 41 passed, model 80, eval 18, curriculum 80
+  passed / 1 skipped / 0 failed. Negative control: a failing assertion added to
+  `eval/tests/test_harness.py` makes `make validate` exit non-zero.
+
+## 2026-12-01 — Refinement R2 — floors and verdict accuracy (`docs/FLOORS.json`)
+- Decision: `plumb_forge.score.summarize` also returns `verdict_accuracy`
+  (predicted FLAG iff parsed and at least one exception emitted; unparseable
+  is wrong), `flag_rate` and `n_emitted`. `eval/plumb_eval/floors.py` scores
+  nine model-free predictors on the seed-777 benchmark; `make floors` writes
+  `docs/FLOORS.json`, `make floors-check` fails if it is stale, and
+  `eval/tests/test_floors.py` regenerates the first 200 tasks and requires
+  equality.
+- Rationale: severity-weighted recall, the headline metric, is maximised by
+  emitting every type. No table in the repo carried that row, so no model
+  number could be read against it.
+- Evidence (n=1000, 770 FLAG): flag every type — sw-recall 1.000, HIGH 1.000,
+  precision 0.112, 7.99 FP/task, verdict accuracy 0.770. Flag every HIGH
+  type — 0.594 / 1.000 / 0.112. One random type — 0.125 / 0.132 / 0.122.
+  Always PASS — 0 emitted, verdict accuracy 0.230. A rule that reads only
+  the contract context and never the form — sw-recall 0.226 at precision
+  1.000. An oracle that reads only the first and last schedule line keeps
+  0.992 of the severity weight: MATH_ERROR is injected on line 1 in 118 of
+  118 tasks, PERCENT_OVERSTATED on line 1 in 112 of 112, OVERPAYMENT on the
+  last line in 110 of 116.
+- Kept as is: precision is still 1.0 when nothing is emitted (CONTRACTS §4
+  wording unchanged); `n_emitted` is what exposes that case, and the README
+  prints "n/a (0 emitted)". Changing the value to null is an operator
+  decision because stored result files carry the 1.0.
+- Not done: position randomisation of injections. It changes task content
+  and therefore seed-777 signatures; the audit and the first/last-line
+  oracle are recorded as the standing measurement of the shortcut.
+
+## 2026-12-01 — Refinement R3 — benchmark v0.2: gold corrected figures at cent precision
+- Decision: `verify.py` prints every gold money figure with `.2f`
+  (`_money`), never `:g`. `BENCHMARK_VERSION = "0.2"`. `verify.regold`
+  refreshes stored gold from the oracle; `plumb_eval.harness.load_tasks` and
+  `plumb_model.benchmark_eval` call it, so a v0.1 file is scored against
+  v0.2 gold. `regold` changes free text only: it raises (or, for the generic
+  harness, leaves the task untouched and warns) when stored exception types
+  differ from the oracle's.
+- Rationale: the Round 3 entry fixed `:g` in `render_app` and regenerated
+  images; the same defect was still in the gold strings. `:g` keeps six
+  significant digits, so a gold "corrected" of 71094.29 was stored as
+  "71094.3", and `_corrected_match` (tolerance 0.005) then rejects the true
+  value.
+- Evidence (frozen in `docs/artifacts/FLOORS.v0.1.json`, commit 66cffa6):
+  650 of 780 monetary gold figures rejected the independently recomputed
+  true value (CO_EXCEEDED 74/100, MATH_ERROR 60/118, OVERPAYMENT 114/116,
+  PRIOR_PAYMENT_ERROR 106/114, RETAINAGE_ERROR 74/104, TOTAL_MISMATCH
+  111/112, WAIVER_MISSING 111/116). A predictor emitting the right types
+  with cent-exact recomputed figures scored corrected-figure exact match
+  0.289. After (`docs/FLOORS.json`): 0 of 780 rejected; the same predictor
+  scores 1.000. A predictor that rounds money to whole dollars scored 0.475
+  under v0.1 gold and scores 0.165 now — the old gold was rewarding
+  rounding.
+- Unchanged, verified: the SHA-256 over all 1,000 task signatures
+  (`c14a92a8…65daa`) and over all image hashes (`2f9d4c4a…472ae`) is
+  identical before and after; every other floor metric is identical. Task
+  content, exception types, severities and images did not move.
+- Affected stored numbers (not edited; caveat keys added): every
+  `corrected_figure_exact_match` in `PATH_A_RESULTS.json`,
+  `ROUND2_RESULTS.json`, `ROUND3_RESULTS.json`, the dataset card `exact`
+  column and the blog. They were scored against v0.1 strings. Path A rows
+  store no prediction text, so they cannot be re-scored. The Hub `benchmark`
+  config is still v0.1; re-uploading is an operator action.
+- Known remaining exposure: training-data builders
+  (`model/.../dataset_builder.py`, `train.py`, `curriculum/.../textdata.py`)
+  read stored `expected` and do not regold. Train files generated before
+  this change teach `:g` figures; regenerate them before the next SFT run.
+
+## 2026-12-01 — Refinement R4 — Path A: committed rows, paired differences
+- Decision: the per-task score rows of the three full-size Path A evals are
+  committed under `docs/artifacts/path_a/` (prediction-free; source SHA-256
+  in `MANIFEST.json`). `curriculum/scripts/reproduce_path_a.py` (`make
+  path-a`) rebuilds the point estimates and the published intervals from
+  them and adds a paired bootstrap over tasks, Holm adjustment over the 18
+  comparisons, and verdict accuracy against always-FLAG. Output:
+  `docs/PATH_A_PAIRED.json`.
+- Evidence, reproduction: point estimates equal `PATH_A_RESULTS.json`
+  `rows_full_size` to three decimals; per-arm intervals equal
+  `cis_95_bootstrap_10k_seed11` to three decimals.
+- Evidence, paired (10,000 resamples, seed 11, n=1000):
+  blend − hand-seeded: sw-recall +0.016 [−0.015, 0.047], p 0.32; HIGH
+  recall +0.029 [−0.018, 0.076], p 0.24; precision +0.066 [0.035, 0.097];
+  exact match +0.050 [0.028, 0.073]; verdict accuracy −0.051 [−0.072,
+  −0.029].
+  hand-seeded − Ornith: sw-recall +0.077 [0.032, 0.122]; HIGH recall +0.049
+  [−0.018, 0.119], p 0.17; precision +0.197 [0.165, 0.229].
+  Verdict accuracy minus always-FLAG (0.770): hand-seeded +0.001 [−0.010,
+  0.012]; Ornith −0.002 [−0.005, 0.000]; blend −0.050 [−0.074, −0.026].
+  The arms flag 0.926 / 0.996 / 0.783 of PASS tasks.
+- Reading: "Blended wins every metric" (the 2026-08-21 Path A entry above,
+  left as written, and `curriculum/README.md`, corrected) is not supported.
+  The blend's gain over hand-seeded is in precision and exact match; recall
+  does not separate; on the PASS/FLAG decision no arm separates above
+  answering FLAG every time and the blend is below it. One training seed
+  per arm and 58 more training tasks in the blend remain uncontrolled, so
+  even the precision gain is one draw of a size-confounded comparison.
+- Controls (`curriculum/tests/test_reproduce_path_a.py`): identical arms
+  give difference 0 and interval [0, 0]; raising one task's recall gives a
+  positive difference with lower bound ≥ 0; misaligned rows raise.
+
+## 2026-12-01 — Refinement R5 — contamination monitor that can fail
+- Decision: `plumb_forge.contamination` recomputes signatures from content
+  (the stored `signature` field is never trusted) and adds a near-duplicate
+  rule: same structural key (exception types, state, line count, line
+  descriptions, difficulty decile) **or** same shape with every money field
+  within $100. `benchmark` checks before writing and refuses on a missing
+  train file, on exact overlap, or on a near-duplicate. `leakprobe` plants
+  one-cent copies and a stale-signature verbatim copy and must catch them.
+  CONTRACTS §5 revised accordingly.
+- Why the old monitor could not fail: (1) `benchmark` wrote the file and
+  then reported `train_overlap=0` when the train file did not exist;
+  (2) exact SHA-256 misses a one-cent change by construction; (3) lookup
+  used the stored field, so a verbatim copy with a stale signature passed.
+- Evidence (`docs/CONTAMINATION_AUDIT.json`, `forge/scripts/
+  contamination_audit.py`), candidate keys compared before choosing:
+  - template key (types, state, line count): flags 427 / 48 / 457 of 1,000
+    benchmark tasks against the clean hand-seeded / Ornith / blended train
+    sets. Useless as a gate; kept as a reported rate.
+  - money rounded to $100 buckets: 0 false alarms, but catches 22 of 50
+    one-field +$50 copies and 0 of 50 all-field ±$50 copies (bucket
+    edges). Rejected.
+  - adopted rule: 0 exact and 0 near-duplicates on all three published
+    train sets and on 2,000 fresh seed-7 tasks; 450 of 450 planted
+    near-copies caught across one-field, all-field-jitter and
+    renamed/restated modes at $0.01, $1 and $50; 50 of 50 stale-signature
+    verbatim copies caught, against 0 of 50 for the stored-field lookup.
+- Limits: a copy perturbed by more than $100 on some field *and* renamed
+  is not caught. The `split` command still gates on exact overlap only.
+  Template overlap of 43–46% for the larger train sets means the benchmark
+  measures generalisation across amounts within seen templates, not across
+  templates; the dataset card now says so.
+- Behaviour change: `make bench-gen` fails without `forge/data/train.jsonl`.
+  The existing test `test_benchmark_partition_and_overlap` asserted exit 0
+  with a nonexistent train path; it now passes `--allow-missing-train` and
+  asserts the `UNCHECKED` label, and the refusal is pinned in
+  `forge/tests/test_contamination.py`.
+
+## 2026-12-01 — Refinement R6 — README status is generated; unsupported claims removed
+- Decision: the README Status block is rendered from `docs/FLOORS.json`,
+  `docs/PATH_A_PAIRED.json`, `docs/ROUND3_RESULTS.json` and
+  `docs/CONTAMINATION_AUDIT.json` by `eval/scripts/render_status.py` (`make
+  status`); `eval/tests/test_claims.py` requires the block to equal a fresh
+  render and bans "beats frontier", "wins every metric" and
+  "research-verified".
+- Removed or rewritten: the headline (the 27B model is untrained and no
+  frontier model has been scored on the full benchmark); "P0 scaffold
+  (current)"; "50-state" (the registry has four entries); the uncited
+  rejection-rate and competitive-gap sentences; `curriculum/README.md` "GO
+  … beats the uniform baseline" (n=10 and n=8 proposals against n=60 mock).
+- Note: entries above cite commits `4955014` and `b853788`; neither is an
+  object in the published history. They are left as written.
+
+## 2026-12-01 — Refinement R7 — third scoring path re-golded; `benchmark_version` on every scored row; blog and model cards corrected
+- Amends R3. R3 said a v0.1 file "is scored against v0.2 gold" and listed
+  `curriculum/.../textdata.py` only as a training-data builder. That was
+  incomplete: `textdata.build_eval_records` is a scoring path. It copied
+  the stored `expected` into `expected_forge`, and
+  `curriculum/scripts/mlx_eval_text.py` scores against that field. The
+  verifier measured 707 of 1,000 records built from the Hub benchmark still
+  carrying v0.1 gold (campaign report `verification-plumb.md`, problem 1).
+  R3's text is left as written.
+- Evidence, re-measured in this pass on the Hub `data/benchmark.jsonl`
+  (sha256 `8467f983…3046`, n=1000; not a committed artifact - the command
+  is in the campaign's `corrective-plumb.md`): `build_eval_records` at
+  `0b06164` wrote 707 of 1,000 records whose `expected_forge` differs from
+  a fresh oracle run, and a predictor emitting the oracle's own cent-exact
+  verdict scored corrected-figure exact match 0.2893 against them. After
+  this change: 0 of 1,000 differ, 707 reported as re-golded, the same
+  predictor scores 1.0, and all 1,000 records carry
+  `benchmark_version: "0.2"`.
+- Decision 1: `build_eval_records` calls `verify.regold` before writing, so
+  `expected_forge` is the oracle's verdict. Stored gold whose exception
+  types differ from the oracle's raises and no file is written (same rule
+  as `plumb_model.benchmark_eval`). The three scoring paths are now
+  `harness.load_tasks`, `benchmark_eval.run_benchmark` and
+  `build_eval_records`; CONTRACTS §6 names them.
+- Decision 2: `plumb_forge.version` holds `BENCHMARK_VERSION`, `stamp` and
+  `require_current`. Stamped: every eval record from `build_eval_records`;
+  every row appended by `benchmark_eval.run_benchmark` (verdict, extract
+  and parse-miss rows) and its returned summary; every `per_prediction` and
+  `results_accum` row and the top level of the `mlx_eval_text.py` artifact
+  (`plumb_curriculum.evalrun`); the `plumb_eval score` table.
+  Refused with `BenchmarkVersionError`: eval records without the current
+  stamp; resuming a `benchmark_eval` results file or an `mlx_eval_text`
+  artifact with rows of another version or unstamped rows.
+- Behaviour change: results files and eval-record files written before
+  this entry are unstamped and can no longer be resumed or scored; rebuild
+  the records and start a new output file. The existing test
+  `test_resume_appends_only_missing` hand-wrote an unstamped checkpoint row
+  and expected a resume; it now writes a stamped row, and the refusal of
+  the unstamped and the v0.1 row is pinned in
+  `test_resume_refuses_rows_of_another_benchmark_version`.
+- Not stamped, on purpose: prediction files written by
+  `plumb_eval.harness.run_predictor` hold predictions, not scores, and are
+  scored on load against re-golded tasks. The committed Path A rows
+  (`docs/artifacts/path_a/`) are verbatim copies of v0.1-era Hub artifacts
+  with hashes in `MANIFEST.json`; they stay byte-identical and unstamped,
+  and their caveat (v0.1 exact match) stays where R3/R4 put it.
+- Decision 3, prose: `docs/blog-ornith-curriculum.md` carried the reading
+  R4 withdrew (the blend ahead of both other arms on every metric). It now
+  has a dated correction at the top and the affected sentences are
+  rewritten around `docs/PATH_A_PAIRED.json`, including verdict accuracy
+  0.771 / 0.768 / 0.720 against always-FLAG 0.770 and the task counts
+  behind it (blend: 180 of 230 PASS tasks flagged, 100 of 770
+  exception-bearing tasks with nothing emitted; hand-seeded: 213 and 16;
+  from the committed rows). The three model cards gain a verdict-accuracy
+  column, the paired differences and a v0.1 label on `exact`; the blended
+  card no longer recommends itself. `README.md` and `docs/methodology.md`
+  no longer assert an unsourced ReconForge result against a frontier
+  model; `methodology.md` also loses a local filesystem path.
+  `docs/PATH_A_RESULTS.json` is not edited (its `addendum_2026_12_01`
+  already carries the caveat).
+- Gate: `eval/tests/test_claims.py` rebuilds every figure quoted in the
+  corrected blog passages and model cards from `PATH_A_PAIRED.json`,
+  `FLOORS.v0.1.json` and the committed rows, and bans the withdrawn phrases
+  (`status.BANNED_PROSE`) in the blog, the model cards, `methodology.md`
+  and both READMEs.
+- Controls: reverting the `regold` call makes
+  `test_build_eval_records_regolds_a_v01_file` fail; removing `stamp` from
+  `run_benchmark.emit` makes the row-version tests fail (both run in this
+  pass, recorded in the campaign's `corrective-plumb.md`).
+- Still open: no model was run in this pass; no frontier-model result
+  exists for the full benchmark; training-data builders still read stored
+  `expected` (R3, unchanged); the Hub `benchmark` config, Hub model cards
+  and the published blog are not updated by this commit - the files here
+  are the sources, and pushing them is an operator action.
+
+## 2026-12-02 — Refinement R8 — protocol freeze: position twin (benchmark v0.3), cue floors, shortcut gap, ten-seed trained baseline
+- Status: **protocol, written before any score on v0.3 exists.** This entry
+  is committed before the floors, the gap or any training run is computed
+  on the v0.3 file. Results go in a later entry (R9). A change to anything
+  below after this commit is a deviation and is recorded as one in R9.
+- Not a blind pre-registration: the design comes from probes that earlier
+  review teams ran in `/tmp` on two other position seeds, and their numbers
+  were read before this entry was written. This is an in-repo replication on
+  a new position seed with the reading fixed in advance. The forecasts from
+  those probes are stated below so the result can be compared with them.
+- Question: does benchmark v0.2 distinguish a checker from a position
+  reader, and can the repo measure the difference with a locally trained
+  baseline and a full effort record?
+- Decision 1, twin: `plumb_forge.generate` gains a position mode. Fixed
+  mode (default) is v0.2, unchanged. Random mode draws the line of a
+  MATH_ERROR, OVERPAYMENT and PERCENT_OVERSTATED injection and the source
+  and insertion index of a DOUBLE_COUNT line from a separate
+  `random.Random(position_seed)`; MATH_ERROR and OVERPAYMENT never share a
+  line; the main stream is untouched. Random-mode tasks carry
+  `benchmark_version: "0.3"` and `position_seed`. Benchmark seed 777,
+  n=1000, position seed **303**.
+- Decision 2, identity gates (checked before this commit, no score
+  involved): the v0.2 task file is byte-identical to the pre-change file
+  (sha256 `dd118700497aa1096c2216a5392b3ee0ce6b31289f32b5e88dcfce78bfaa1cbe`,
+  2,002,838 bytes); v0.3 has the same 1000 task ids in the same order and
+  the same gold type multiset on 1000 of 1000 tasks; 367 of 1000 tasks
+  differ in content. Signature and image digests of v0.2 must equal the
+  committed `docs/FLOORS.json` values; a test pins this.
+- Decision 3, floors on both files: the existing rows plus three cue rule
+  sets — five position-tied cues with no arithmetic; the same plus one
+  line-1 subtraction (labelled as arithmetic); five position-blind cues.
+  The comparator for a model row is the best model-free row on the same
+  file, not always-FLAG.
+- Decision 4, shortcut gap: metric on v0.2 minus metric on v0.3 for the
+  same predictor, paired by task id, percentile bootstrap over tasks,
+  10,000 resamples, numpy seed 11, for severity-weighted recall and verdict
+  accuracy. Positive controls: `oracle_first_last`, `cues_position_fixed`.
+  Negative controls: `oracle`, `flag_all`, `context_only`,
+  `cues_position_blind`.
+- Decision 5, trained baseline: a 2-layer transformer encoder over
+  per-line feature slots (d=64, 4 heads, feed-forward 128, no dropout; 8
+  features per line, 11 summary features; 9 sigmoid outputs, threshold 0.5),
+  60 epochs, batch 50, 1,200 steps, AdamW (weight decay 0.01), OneCycleLR
+  max 2e-3, one thread. Two arms: `pos` (learned front and back position
+  embeddings) and `nopos` (none; permutation-invariant control). Two
+  training files: seed 4242, n=1000, fixed positions, and the same with
+  position seed 304. Model seeds 0–9. 40 runs. No hyperparameter search,
+  no early stopping, no model selection; seed 777 is never used for
+  training or for any choice. Scored with `score_predictions` and
+  `summarize` on v0.2 and v0.3. Interval: two-level percentile bootstrap
+  over seeds and tasks, 10,000 resamples, numpy seed 11.
+- Decision 6, contamination: `plumb_forge.contamination.report` for both
+  training files against both benchmark files must read 0 exact and 0
+  near-duplicate, or no trained row is reported.
+- Reading, fixed now:
+  - Every negative-control gap is exactly 0 and both positive-control
+    intervals exclude 0 → the instrument is valid; continue.
+  - Any negative-control gap is not 0 → the twin is not a pure position
+    change; v0.3 is not shipped and nothing below is reported as a result.
+  - `pos` trained on fixed positions has a gap interval excluding 0 and
+    `pos` trained on random positions has one including 0 → the probe
+    result replicates on a versioned file; the gap is the result.
+  - `pos`/fixed gap interval includes 0 → it does not replicate. The null
+    is published. No further seeds, no other architecture.
+  - v0.2 and v0.3 order the two `pos` arms oppositely with both
+    contrast intervals excluding 0 → v0.2 alone mis-ranks; stated in the
+    README status block.
+- Forecasts from the probes (other position seeds; not results):
+  first/last share of line-level gold about 0.29 to 0.35 on v0.3 (0.983 on
+  v0.2); `oracle_first_last` severity-weighted recall about 0.74 to 0.77
+  (0.992 on v0.2); `pos`/fixed gap about 0.10.
+- Scope limits, stated before the result: the trained baseline reads
+  hand-built numeric slots, including the residual of each line's
+  this-period check; it is not a language model and says nothing about
+  what one would do. v0.3 removes the position shortcut only: the
+  position-blind cues are untouched and are handled by comparator, not by
+  generator. Gold is still `verify()` output on synthetic forms. No model
+  API is called and no frontier-model result is produced.
+
+## 2026-12-02 — Refinement R9 — results of the R8 protocol: the position shortcut is measurable, and v0.2 alone mis-ranks
+- Status: **result.** Protocol frozen in R8 (commit `1171031`) before any
+  score on v0.3 existed. Files: `docs/FLOORS.json` (v0.3 block),
+  `docs/SHORTCUT_GAP.json`, `docs/TRAINED_BASELINE.json`,
+  `docs/artifacts/trained_baseline/` (stored predictions, data record,
+  effort per run). Regenerate: `make floors`, `make gap`,
+  `make trained-baseline`. CI checks all three against a fresh run.
+- Twin: line-level gold on the first or last line is 340 of 346 on v0.2
+  and 124 of 346 on v0.3 (0.983 and 0.358; forecast 0.29 to 0.35, so the
+  observed share is just above the forecast range and under the 0.45 gate).
+  Stored gold equals a fresh oracle verdict on 1000 of 1000 v0.3 tasks.
+- Instrument: valid by the R8 rule. All four negative controls (`oracle`,
+  `flag_all`, `context_only`, `cues_position_blind`) score identically on
+  every task of both files. Both positive controls have intervals excluding
+  0: `oracle_first_last` severity-weighted recall 0.992 → 0.770, gap +0.222
+  [0.194, 0.251] (forecast for the v0.3 value: 0.74 to 0.77);
+  `cues_position_fixed` 0.511 → 0.265, gap +0.247 [0.221, 0.274].
+- Cue floors on v0.2 equal the review probe's values (0.5115 / 0.722,
+  0.6686 / 0.812, 0.5194 / 0.722; precision 1.0 each). The best model-free
+  row by verdict accuracy is the cue set with one subtraction on v0.2
+  (0.812) and always-FLAG on v0.3 (0.770).
+- Trained baseline, 40 runs, mean over 10 seeds, severity-weighted recall
+  v0.2 → v0.3 and gap with the seed-and-task interval:
+  - `pos`, fixed-position training: 0.694 → 0.598, gap +0.096
+    [0.076, 0.119] (forecast about 0.10). Per-seed gaps 0.059 to 0.158, all
+    positive.
+  - `pos`, random-position training: 0.665 → 0.666, gap −0.001
+    [−0.010, 0.007].
+  - `nopos`, fixed: 0.699 → 0.695, +0.004 [−0.001, 0.009]. `nopos`,
+    random: 0.698 → 0.698, −0.001 [−0.005, 0.004].
+- Reading, by the R8 table: the probe result replicates on a versioned
+  file. Random-minus-fixed training for the `pos` arm is −0.029
+  [−0.042, −0.016] on v0.2 and +0.069 [0.046, 0.094] on v0.3: the two files
+  order the two models oppositely with both intervals excluding 0, so v0.2
+  alone mis-ranks them. Stated in the README status block.
+- Where the loss sits (descriptive; not in the R8 reading table): for
+  `pos`/fixed, mean recall by type v0.2 → v0.3 is MATH_ERROR 0.955 → 0.542,
+  PERCENT_OVERSTATED 0.930 → 0.318, OVERPAYMENT 0.992 → 0.952. The
+  aggregate gap understates the per-type loss because severity weights
+  dilute it.
+- Negative results, kept:
+  - On v0.2 no trained cell is above the best model-free row on verdict
+    accuracy (differences −0.018 to −0.005; the `pos`/random interval
+    [−0.036, −0.001] is below 0). A 78,857-parameter trained model does not
+    beat the six-rule cue set there.
+  - On v0.3 the two `nopos` cells are above always-FLAG on verdict accuracy
+    (+0.031 [0.001, 0.061] and +0.037 [0.008, 0.067]); both `pos` cells
+    have intervals including 0. The lower bounds are close to 0.
+  - Severity-weighted recall of every trained cell (0.60 to 0.70) is below
+    always-FLAG (1.0) by construction; precision is 0.75 to 0.81.
+- Effort, observed: 40 runs, 911 CPU-seconds for training plus inference
+  (15.0 to 32.4 s per run, one thread, four processes in parallel, longest
+  process 278 s wall), peak memory 453 MB, no GPU, no model API call,
+  external cost USD 0, zero human labels. Data: two training files of 1000
+  tasks each (seed 4242; never seed 777) and the two benchmark files; 0
+  exact and 0 near-duplicate overlaps in all four train/benchmark pairs;
+  template overlap 0.751. Per-run records are in the `runs-*.json` files.
+- Deviations from R8 and things R8 did not say:
+  - None in the recipe, seeds, position seeds, bootstrap or reading rules.
+  - `docs/TRAINED_BASELINE.json` is a re-score of stored predictions.
+    Retraining is not part of the check, and bit-identical retraining on
+    another machine or torch build is not claimed.
+  - `oracle_rounded` (not a named control) has a gap of −0.0008: it rounds
+    gold figures, and different lines carry different figures.
+  - The twin is not a minimal edit of a v0.2 task. Moving a duplicated or
+    overstated line changes the totals that derive from it, so contract
+    sums differ in some of the 367 changed tasks. The gold type multiset,
+    ids, difficulty, state and line count are equal on 1000 of 1000.
+  - The per-type recall table and the verdict-accuracy-minus-floor
+    intervals are descriptive additions; no reading rule depends on them.
+  - Scored-row versioning now follows the task file: `run_benchmark`,
+    `build_eval_records` and the eval table stamp the version of the tasks
+    they read; a file mixing versions is refused; `compare_curricula.py`
+    refuses artifacts of different versions. The Path A eval stays pinned
+    to v0.2 and refuses v0.3 records.
+- What this does not show: anything about a language model. The baseline
+  reads numeric slots that include each line's this-period residual. No
+  local or hosted language model has been scored on v0.3, and no
+  frontier-model result exists. The position-blind cues still reach
+  verdict accuracy 0.722 on v0.3; v0.3 removes one shortcut, not all.
+- Not done in this round: the provider run recorder (prompt hash, seed,
+  cost, raw output per call) and any real-model run.

@@ -1,0 +1,523 @@
+{
+  "what": "Shortcut gap: score on benchmark v0.2 minus score on its position twin v0.3, per model-free predictor, paired by task id. Regenerate with `make gap`. Protocol: docs/DECISIONS.md 2026-12-02 (R8).",
+  "benchmark_versions": [
+    "0.2",
+    "0.3"
+  ],
+  "n": 1000,
+  "signature_digest_sha256": {
+    "0.2": "c14a92a86b6b70de5a841ae3a25b17b4e8beef732bed3f5e122945eba1e65daa",
+    "0.3": "6b3c7d6ccb895f53ba6b623c1371d6ae79e338587427f0e4dd874b394a383c93"
+  },
+  "pairing": {
+    "n": 1000,
+    "same_task_ids_in_order": true,
+    "tasks_with_equal_gold_type_multiset": 1000,
+    "tasks_with_equal_difficulty_state_and_summary_shape": 1000,
+    "tasks_whose_content_signature_differs": 367,
+    "stored_gold_equals_fresh_oracle": 1000
+  },
+  "bootstrap": {
+    "unit": "task",
+    "resamples": 10000,
+    "seed": 11,
+    "interval": "percentile 95%"
+  },
+  "controls": {
+    "negative": [
+      "oracle",
+      "flag_all",
+      "context_only",
+      "cues_position_blind"
+    ],
+    "positive": [
+      "oracle_first_last",
+      "cues_position_fixed"
+    ],
+    "every_negative_control_gap_is_exactly_zero": true,
+    "every_positive_control_interval_excludes_zero": true,
+    "instrument_valid": true
+  },
+  "predictors": {
+    "always_pass": {
+      "severity_weighted_recall": {
+        "v0.2": 0.0,
+        "v0.3": 0.0,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.23,
+        "v0.3": 0.23,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "floor",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_OVERSTATED": 0.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_OVERSTATED": 0.0
+        }
+      }
+    },
+    "flag_all": {
+      "severity_weighted_recall": {
+        "v0.2": 1.0,
+        "v0.3": 1.0,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.77,
+        "v0.3": 0.77,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "negative_control",
+      "precision": {
+        "v0.2": 0.1122,
+        "v0.3": 0.1122
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        }
+      }
+    },
+    "flag_high": {
+      "severity_weighted_recall": {
+        "v0.2": 0.594,
+        "v0.3": 0.594,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.77,
+        "v0.3": 0.77,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "floor",
+      "precision": {
+        "v0.2": 0.1115,
+        "v0.3": 0.1115
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 0.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 0.0
+        }
+      }
+    },
+    "random_one": {
+      "severity_weighted_recall": {
+        "v0.2": 0.1249,
+        "v0.3": 0.1249,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.77,
+        "v0.3": 0.77,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "floor",
+      "precision": {
+        "v0.2": 0.122,
+        "v0.3": 0.122
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 0.1525,
+          "OVERPAYMENT": 0.1552,
+          "PERCENT_OVERSTATED": 0.0893
+        },
+        "v0.3": {
+          "MATH_ERROR": 0.1525,
+          "OVERPAYMENT": 0.1552,
+          "PERCENT_OVERSTATED": 0.0893
+        }
+      }
+    },
+    "context_only": {
+      "severity_weighted_recall": {
+        "v0.2": 0.2259,
+        "v0.3": 0.2259,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.44,
+        "v0.3": 0.44,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "negative_control",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_OVERSTATED": 0.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_OVERSTATED": 0.0
+        }
+      }
+    },
+    "cues_position_fixed": {
+      "severity_weighted_recall": {
+        "v0.2": 0.5115,
+        "v0.3": 0.2647,
+        "gap": 0.2468,
+        "ci95": [
+          0.2211,
+          0.2737
+        ],
+        "exactly_zero": false
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.722,
+        "v0.3": 0.482,
+        "gap": 0.24,
+        "ci95": [
+          0.214,
+          0.267
+        ],
+        "exactly_zero": false
+      },
+      "tasks_with_a_different_score_row": 279,
+      "role": "positive_control",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.9483,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.1552,
+          "PERCENT_OVERSTATED": 0.1875
+        }
+      }
+    },
+    "cues_position_fixed_plus_sub": {
+      "severity_weighted_recall": {
+        "v0.2": 0.6686,
+        "v0.3": 0.2979,
+        "gap": 0.3707,
+        "ci95": [
+          0.3405,
+          0.401
+        ],
+        "exactly_zero": false
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.812,
+        "v0.3": 0.504,
+        "gap": 0.308,
+        "ci95": [
+          0.28,
+          0.337
+        ],
+        "exactly_zero": false
+      },
+      "tasks_with_a_different_score_row": 363,
+      "role": "floor",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 0.9483,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 0.2119,
+          "OVERPAYMENT": 0.1552,
+          "PERCENT_OVERSTATED": 0.1875
+        }
+      }
+    },
+    "cues_position_blind": {
+      "severity_weighted_recall": {
+        "v0.2": 0.5194,
+        "v0.3": 0.5194,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.722,
+        "v0.3": 0.722,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "negative_control",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        }
+      }
+    },
+    "oracle": {
+      "severity_weighted_recall": {
+        "v0.2": 1.0,
+        "v0.3": 1.0,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 1.0,
+        "v0.3": 1.0,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "negative_control",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        }
+      }
+    },
+    "cent_exact": {
+      "severity_weighted_recall": {
+        "v0.2": 1.0,
+        "v0.3": 1.0,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "verdict_accuracy": {
+        "v0.2": 1.0,
+        "v0.3": 1.0,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 0,
+      "role": "floor",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        }
+      }
+    },
+    "oracle_rounded": {
+      "severity_weighted_recall": {
+        "v0.2": 0.955,
+        "v0.3": 0.9558,
+        "gap": -0.0008,
+        "ci95": [
+          -0.0025,
+          0.0
+        ],
+        "exactly_zero": false
+      },
+      "verdict_accuracy": {
+        "v0.2": 0.771,
+        "v0.3": 0.771,
+        "gap": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "exactly_zero": true
+      },
+      "tasks_with_a_different_score_row": 160,
+      "role": "floor",
+      "precision": {
+        "v0.2": 0.2205,
+        "v0.3": 0.2214
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_OVERSTATED": 1.0
+        }
+      }
+    },
+    "oracle_first_last": {
+      "severity_weighted_recall": {
+        "v0.2": 0.992,
+        "v0.3": 0.7696,
+        "gap": 0.2224,
+        "ci95": [
+          0.194,
+          0.2507
+        ],
+        "exactly_zero": false
+      },
+      "verdict_accuracy": {
+        "v0.2": 1.0,
+        "v0.3": 0.877,
+        "gap": 0.123,
+        "ci95": [
+          0.104,
+          0.143
+        ],
+        "exactly_zero": false
+      },
+      "tasks_with_a_different_score_row": 207,
+      "role": "positive_control",
+      "precision": {
+        "v0.2": 1.0,
+        "v0.3": 1.0
+      },
+      "line_type_recall": {
+        "v0.2": {
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 0.9483,
+          "PERCENT_OVERSTATED": 1.0
+        },
+        "v0.3": {
+          "MATH_ERROR": 0.339,
+          "OVERPAYMENT": 0.3621,
+          "PERCENT_OVERSTATED": 0.375
+        }
+      }
+    }
+  }
+}
