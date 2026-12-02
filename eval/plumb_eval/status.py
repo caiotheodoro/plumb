@@ -128,6 +128,7 @@ def render() -> str:
         + ". No arm separates above the floor on the PASS/FLAG decision.",
         "",
     ]
+    out += _twin_section(fl)
     o = r3["official_scan"]
     out += [
         f"7B extract-then-verify adapter on the official scan, first "
@@ -162,6 +163,128 @@ def render() -> str:
         END,
     ]
     return "\n".join(out)
+
+
+_TWIN_ROWS = [
+    ("oracle_first_last", "oracle that reads only the first and last line"),
+    ("cues_position_fixed", "five position-tied cues, no arithmetic"),
+    ("cues_position_fixed_plus_sub", "the same plus one line-1 subtraction"),
+    ("cues_position_blind", "five position-blind cues, no arithmetic"),
+    ("flag_all", "flag every type"),
+    ("oracle", "oracle (gold)"),
+]
+_CELLS = [("pos", "fixed", "position input, trained on fixed positions"),
+          ("pos", "random", "position input, trained on random positions"),
+          ("nopos", "fixed", "no position input, trained on fixed positions"),
+          ("nopos", "random", "no position input, trained on random positions")]
+
+
+def _twin_section(fl: dict) -> list[str]:
+    """Benchmark v0.3 (position twin), the shortcut gap and the locally
+    trained baseline. Every figure is read from a committed JSON file."""
+    gp, tb = _load("SHORTCUT_GAP.json"), _load("TRAINED_BASELINE.json")
+    t3 = fl["v0.3"]
+    b3, pr = t3["benchmark"], t3["pairing_with_v0.2"]
+    s2 = fl["line_level_gold_on_first_or_last_line"]
+    s3 = t3["line_level_gold_on_first_or_last_line"]
+    out = [
+        f"**Benchmark v{t3['benchmark_version']} (position twin)**, seed "
+        f"{b3['seed']}, position seed {b3['position_seed']}: the same "
+        f"{pr['n']} tasks with the same gold exception types on "
+        f"{pr['tasks_with_equal_gold_type_multiset']} of {pr['n']}, but "
+        "line-level injections sit on a random line "
+        f"({pr['tasks_whose_content_signature_differs']} tasks differ in "
+        "content). Line-level gold on the first or last line: "
+        f"{s2['first_or_last']} of {s2['line_level_gold']} on v0.2, "
+        f"{s3['first_or_last']} of {s3['line_level_gold']} on v0.3. v0.2 and "
+        "v0.3 are different benchmarks; a row names its version.",
+        "",
+        "Shortcut gap, v0.2 minus v0.3, same predictor, paired by task "
+        f"({gp['bootstrap']['resamples']} resamples; `make gap`, "
+        "`docs/SHORTCUT_GAP.json`):",
+        "",
+        "| Predictor | sw-recall v0.2 | sw-recall v0.3 | gap [95% CI] | verdict acc. v0.2 | v0.3 |",
+        "|---|---|---|---|---|---|",
+    ]
+    for key, label in _TWIN_ROWS:
+        p = gp["predictors"][key]
+        s, v = p["severity_weighted_recall"], p["verdict_accuracy"]
+        gap = ("0 (identical on every task)" if s["exactly_zero"]
+               else f"{_d(s['gap'])} {_ci(s['ci95'])}")
+        out.append(f"| {label} | {_f(s['v0.2'])} | {_f(s['v0.3'])} | {gap} | "
+                   f"{_f(v['v0.2'])} | {_f(v['v0.3'])} |")
+    c = gp["controls"]
+    best2, best3 = fl["best_cheap_floor"], t3["best_cheap_floor"]
+    out += [
+        "",
+        f"Controls: {len(c['negative'])} predictors that cannot read position "
+        "have a gap of exactly 0: "
+        f"{str(c['every_negative_control_gap_is_exactly_zero']).lower()}; "
+        f"{len(c['positive'])} that read only position have an interval "
+        "excluding 0: "
+        f"{str(c['every_positive_control_interval_excludes_zero']).lower()}. "
+        "Rules that never recompute a figure reach verdict accuracy "
+        f"{_f(fl['floors']['cues_position_blind']['verdict_accuracy'])} on "
+        "both files; the best model-free row by verdict accuracy is "
+        f"`{best2['predictor']}` ({_f(best2['verdict_accuracy'])}) on v0.2 and "
+        f"`{best3['predictor']}` ({_f(best3['verdict_accuracy'])}) on v0.3. "
+        "A model row is compared with that row, not only with always-FLAG.",
+        "",
+        "Locally trained baseline: a "
+        f"{tb['effort']['parameters_per_model'][0]:,}-parameter transformer "
+        "over hand-built numeric line features, not a language model. "
+        f"{tb['effort']['n_runs']} runs (2 arms x 2 training files x "
+        f"{tb['cells']['pos|fixed|v0.2']['n_seeds']} seeds), fixed recipe, no "
+        "search; intervals resample seeds and tasks (`make trained-baseline`, "
+        "`docs/TRAINED_BASELINE.json`):",
+        "",
+        "| Arm | sw-recall v0.2 | sw-recall v0.3 | gap [95% CI] | verdict acc. v0.2 | v0.3 | v0.3 minus best model-free row [95% CI] |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    g = tb["shortcut_gap_v0.2_minus_v0.3"]
+    for arch, tr, label in _CELLS:
+        c2, c3 = tb["cells"][f"{arch}|{tr}|v0.2"], tb["cells"][f"{arch}|{tr}|v0.3"]
+        gg = g[f"{arch}|{tr}"]["severity_weighted_recall"]
+        out.append(
+            f"| {label} | {_f(c2['severity_weighted_recall']['mean'])} | "
+            f"{_f(c3['severity_weighted_recall']['mean'])} | "
+            f"{_d(gg['mean'])} {_ci(gg['ci95_seed_and_task'])} | "
+            f"{_f(c2['verdict_accuracy']['mean'])} | "
+            f"{_f(c3['verdict_accuracy']['mean'])} | "
+            f"{_d(c3['verdict_accuracy_minus_best_cheap_floor'])} "
+            f"{_ci(c3['verdict_accuracy_minus_best_cheap_floor_ci95'])} |")
+    r, ct = tb["reading"], tb["contrasts"]
+    k2 = ct["pos|random-train minus fixed-train|v0.2"]["severity_weighted_recall"]
+    k3 = ct["pos|random-train minus fixed-train|v0.3"]["severity_weighted_recall"]
+    worst2 = min(tb["cells"][f"{a}|{t}|v0.2"]["verdict_accuracy_minus_best_cheap_floor"]
+                 for a, t, _ in _CELLS)
+    best2d = max(tb["cells"][f"{a}|{t}|v0.2"]["verdict_accuracy_minus_best_cheap_floor"]
+                 for a, t, _ in _CELLS)
+    e = tb["effort"]
+    out += [
+        "",
+        "The model with a position input, trained on fixed positions, loses "
+        "recall when the injection moves (interval excludes 0: "
+        f"{str(r['pos_fixed_gap_interval_excludes_zero']).lower()}); trained "
+        "on random positions it does not (interval includes 0: "
+        f"{str(r['pos_random_gap_interval_includes_zero']).lower()}). Random "
+        "minus fixed training for that arm is "
+        f"{_d(k2['diff'])} {_ci(k2['ci95_seed_and_task'])} on v0.2 and "
+        f"{_d(k3['diff'])} {_ci(k3['ci95_seed_and_task'])} on v0.3: the two "
+        "files rank the two models in opposite order (both intervals exclude "
+        "0: "
+        f"{str(r['v02_and_v03_order_the_two_pos_arms_oppositely_both_intervals_excluding_zero']).lower()}"
+        "), so a v0.2 score alone does not separate a checker from a "
+        f"position reader. On v0.2 the four trained cells sit {_d(worst2)} "
+        f"to {_d(best2d)} from the best model-free row on verdict accuracy. "
+        f"Observed effort for the {e['n_runs']} runs: "
+        f"{e['cpu_s_training_and_inference_sum']:.0f} CPU-seconds on one "
+        f"thread each, peak memory {e['max_rss_mb']} MB, no GPU, no model "
+        "API call, external cost USD 0. No language model, local or hosted, "
+        "has been scored on v0.3.",
+        "",
+    ]
+    return out
 
 
 def splice(readme: str, block: str) -> str:

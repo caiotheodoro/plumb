@@ -76,6 +76,32 @@ Trained 1.7B text adapters, Path A, n=1000, one training seed per arm, arms diff
 
 Paired differences, blend minus hand-seeded (same 1,000 tasks, 10000 resamples): severity-weighted recall +0.016 [-0.015, 0.047], HIGH recall +0.029 [-0.018, 0.076], precision +0.066 [0.035, 0.097], verdict accuracy -0.051 [-0.072, -0.029]. Against always-FLAG (0.770) on verdict accuracy: hand-seeded +0.001 [-0.010, 0.012], Ornith-only -0.002 [-0.005, 0.000], blend -0.050 [-0.074, -0.026]. No arm separates above the floor on the PASS/FLAG decision.
 
+**Benchmark v0.3 (position twin)**, seed 777, position seed 303: the same 1000 tasks with the same gold exception types on 1000 of 1000, but line-level injections sit on a random line (367 tasks differ in content). Line-level gold on the first or last line: 340 of 346 on v0.2, 124 of 346 on v0.3. v0.2 and v0.3 are different benchmarks; a row names its version.
+
+Shortcut gap, v0.2 minus v0.3, same predictor, paired by task (10000 resamples; `make gap`, `docs/SHORTCUT_GAP.json`):
+
+| Predictor | sw-recall v0.2 | sw-recall v0.3 | gap [95% CI] | verdict acc. v0.2 | v0.3 |
+|---|---|---|---|---|---|
+| oracle that reads only the first and last line | 0.992 | 0.770 | +0.222 [0.194, 0.251] | 1.000 | 0.877 |
+| five position-tied cues, no arithmetic | 0.511 | 0.265 | +0.247 [0.221, 0.274] | 0.722 | 0.482 |
+| the same plus one line-1 subtraction | 0.669 | 0.298 | +0.371 [0.341, 0.401] | 0.812 | 0.504 |
+| five position-blind cues, no arithmetic | 0.519 | 0.519 | 0 (identical on every task) | 0.722 | 0.722 |
+| flag every type | 1.000 | 1.000 | 0 (identical on every task) | 0.770 | 0.770 |
+| oracle (gold) | 1.000 | 1.000 | 0 (identical on every task) | 1.000 | 1.000 |
+
+Controls: 4 predictors that cannot read position have a gap of exactly 0: true; 2 that read only position have an interval excluding 0: true. Rules that never recompute a figure reach verdict accuracy 0.722 on both files; the best model-free row by verdict accuracy is `cues_position_fixed_plus_sub` (0.812) on v0.2 and `flag_all` (0.770) on v0.3. A model row is compared with that row, not only with always-FLAG.
+
+Locally trained baseline: a 78,857-parameter transformer over hand-built numeric line features, not a language model. 40 runs (2 arms x 2 training files x 10 seeds), fixed recipe, no search; intervals resample seeds and tasks (`make trained-baseline`, `docs/TRAINED_BASELINE.json`):
+
+| Arm | sw-recall v0.2 | sw-recall v0.3 | gap [95% CI] | verdict acc. v0.2 | v0.3 | v0.3 minus best model-free row [95% CI] |
+|---|---|---|---|---|---|---|
+| position input, trained on fixed positions | 0.694 | 0.598 | +0.096 [0.076, 0.119] | 0.804 | 0.745 | -0.025 [-0.059, 0.009] |
+| position input, trained on random positions | 0.665 | 0.666 | -0.001 [-0.010, 0.007] | 0.794 | 0.795 | +0.025 [-0.007, 0.056] |
+| no position input, trained on fixed positions | 0.699 | 0.695 | +0.004 [-0.001, 0.009] | 0.801 | 0.801 | +0.031 [0.001, 0.061] |
+| no position input, trained on random positions | 0.698 | 0.698 | -0.001 [-0.005, 0.004] | 0.807 | 0.807 | +0.037 [0.008, 0.067] |
+
+The model with a position input, trained on fixed positions, loses recall when the injection moves (interval excludes 0: true); trained on random positions it does not (interval includes 0: true). Random minus fixed training for that arm is -0.029 [-0.042, -0.016] on v0.2 and +0.069 [0.046, 0.094] on v0.3: the two files rank the two models in opposite order (both intervals exclude 0: true), so a v0.2 score alone does not separate a checker from a position reader. On v0.2 the four trained cells sit -0.018 to -0.005 from the best model-free row on verdict accuracy. Observed effort for the 40 runs: 911 CPU-seconds on one thread each, peak memory 453 MB, no GPU, no model API call, external cost USD 0. No language model, local or hosted, has been scored on v0.3.
+
 7B extract-then-verify adapter on the official scan, first 50 tasks (`docs/ROUND3_RESULTS.json`, not reproducible from this repo): field accuracy 0.852, severity-weighted recall 1.000, precision 0.174, FP/task 5.14, corrected-figure exact match 0.887 (scored against v0.1 gold strings). Precision and exact-match targets are missed. No frontier model has been scored on the full benchmark.
 
 Contamination monitor (`docs/CONTAMINATION_AUDIT.json`): published train sets vs benchmark, exact / near-duplicate — hand-seeded 0 / 0, Ornith-only 0 / 0, blend 0 / 0. Planted near-copies caught: 450 of 450; verbatim copies with a stale stored signature: 50 of 50 (the previous monitor: 0). Template overlap (same exception types, state and line count) with the benchmark is hand-seeded 0.427, Ornith-only 0.048, blend 0.457: the split is signature-disjoint, not template-disjoint.

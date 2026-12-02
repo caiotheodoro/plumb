@@ -1263,3 +1263,86 @@ only with measured evidence.
   position-blind cues are untouched and are handled by comparator, not by
   generator. Gold is still `verify()` output on synthetic forms. No model
   API is called and no frontier-model result is produced.
+
+## 2026-12-02 — Refinement R9 — results of the R8 protocol: the position shortcut is measurable, and v0.2 alone mis-ranks
+- Status: **result.** Protocol frozen in R8 (commit `1171031`) before any
+  score on v0.3 existed. Files: `docs/FLOORS.json` (v0.3 block),
+  `docs/SHORTCUT_GAP.json`, `docs/TRAINED_BASELINE.json`,
+  `docs/artifacts/trained_baseline/` (stored predictions, data record,
+  effort per run). Regenerate: `make floors`, `make gap`,
+  `make trained-baseline`. CI checks all three against a fresh run.
+- Twin: line-level gold on the first or last line is 340 of 346 on v0.2
+  and 124 of 346 on v0.3 (0.983 and 0.358; forecast 0.29 to 0.35, so the
+  observed share is just above the forecast range and under the 0.45 gate).
+  Stored gold equals a fresh oracle verdict on 1000 of 1000 v0.3 tasks.
+- Instrument: valid by the R8 rule. All four negative controls (`oracle`,
+  `flag_all`, `context_only`, `cues_position_blind`) score identically on
+  every task of both files. Both positive controls have intervals excluding
+  0: `oracle_first_last` severity-weighted recall 0.992 → 0.770, gap +0.222
+  [0.194, 0.251] (forecast for the v0.3 value: 0.74 to 0.77);
+  `cues_position_fixed` 0.511 → 0.265, gap +0.247 [0.221, 0.274].
+- Cue floors on v0.2 equal the review probe's values (0.5115 / 0.722,
+  0.6686 / 0.812, 0.5194 / 0.722; precision 1.0 each). The best model-free
+  row by verdict accuracy is the cue set with one subtraction on v0.2
+  (0.812) and always-FLAG on v0.3 (0.770).
+- Trained baseline, 40 runs, mean over 10 seeds, severity-weighted recall
+  v0.2 → v0.3 and gap with the seed-and-task interval:
+  - `pos`, fixed-position training: 0.694 → 0.598, gap +0.096
+    [0.076, 0.119] (forecast about 0.10). Per-seed gaps 0.059 to 0.158, all
+    positive.
+  - `pos`, random-position training: 0.665 → 0.666, gap −0.001
+    [−0.010, 0.007].
+  - `nopos`, fixed: 0.699 → 0.695, +0.004 [−0.001, 0.009]. `nopos`,
+    random: 0.698 → 0.698, −0.001 [−0.005, 0.004].
+- Reading, by the R8 table: the probe result replicates on a versioned
+  file. Random-minus-fixed training for the `pos` arm is −0.029
+  [−0.042, −0.016] on v0.2 and +0.069 [0.046, 0.094] on v0.3: the two files
+  order the two models oppositely with both intervals excluding 0, so v0.2
+  alone mis-ranks them. Stated in the README status block.
+- Where the loss sits (descriptive; not in the R8 reading table): for
+  `pos`/fixed, mean recall by type v0.2 → v0.3 is MATH_ERROR 0.955 → 0.542,
+  PERCENT_OVERSTATED 0.930 → 0.318, OVERPAYMENT 0.992 → 0.952. The
+  aggregate gap understates the per-type loss because severity weights
+  dilute it.
+- Negative results, kept:
+  - On v0.2 no trained cell is above the best model-free row on verdict
+    accuracy (differences −0.018 to −0.005; the `pos`/random interval
+    [−0.036, −0.001] is below 0). A 78,857-parameter trained model does not
+    beat the six-rule cue set there.
+  - On v0.3 the two `nopos` cells are above always-FLAG on verdict accuracy
+    (+0.031 [0.001, 0.061] and +0.037 [0.008, 0.067]); both `pos` cells
+    have intervals including 0. The lower bounds are close to 0.
+  - Severity-weighted recall of every trained cell (0.60 to 0.70) is below
+    always-FLAG (1.0) by construction; precision is 0.75 to 0.81.
+- Effort, observed: 40 runs, 911 CPU-seconds for training plus inference
+  (15.0 to 32.4 s per run, one thread, four processes in parallel, longest
+  process 278 s wall), peak memory 453 MB, no GPU, no model API call,
+  external cost USD 0, zero human labels. Data: two training files of 1000
+  tasks each (seed 4242; never seed 777) and the two benchmark files; 0
+  exact and 0 near-duplicate overlaps in all four train/benchmark pairs;
+  template overlap 0.751. Per-run records are in the `runs-*.json` files.
+- Deviations from R8 and things R8 did not say:
+  - None in the recipe, seeds, position seeds, bootstrap or reading rules.
+  - `docs/TRAINED_BASELINE.json` is a re-score of stored predictions.
+    Retraining is not part of the check, and bit-identical retraining on
+    another machine or torch build is not claimed.
+  - `oracle_rounded` (not a named control) has a gap of −0.0008: it rounds
+    gold figures, and different lines carry different figures.
+  - The twin is not a minimal edit of a v0.2 task. Moving a duplicated or
+    overstated line changes the totals that derive from it, so contract
+    sums differ in some of the 367 changed tasks. The gold type multiset,
+    ids, difficulty, state and line count are equal on 1000 of 1000.
+  - The per-type recall table and the verdict-accuracy-minus-floor
+    intervals are descriptive additions; no reading rule depends on them.
+  - Scored-row versioning now follows the task file: `run_benchmark`,
+    `build_eval_records` and the eval table stamp the version of the tasks
+    they read; a file mixing versions is refused; `compare_curricula.py`
+    refuses artifacts of different versions. The Path A eval stays pinned
+    to v0.2 and refuses v0.3 records.
+- What this does not show: anything about a language model. The baseline
+  reads numeric slots that include each line's this-period residual. No
+  local or hosted language model has been scored on v0.3, and no
+  frontier-model result exists. The position-blind cues still reach
+  verdict accuracy 0.722 on v0.3; v0.3 removes one shortcut, not all.
+- Not done in this round: the provider run recorder (prompt hash, seed,
+  cost, raw output per call) and any real-model run.
