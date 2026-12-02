@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -44,6 +44,11 @@ rebuild:
 bench-gen: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --out data/benchmark.jsonl
 
+# Position twin of the benchmark (v0.3): same seed, same tasks, same gold
+# types; injection lines drawn from a separate stream (position seed 303).
+bench-gen-v03: rebuild
+	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --position-seed 303 --out data/benchmark.v0.3.jsonl
+
 bench: bench-gen
 	cd model && $(PY) python -m plumb_model.benchmark_eval --tasks-file ../$(BENCH)
 
@@ -56,7 +61,8 @@ curriculum-live:
 curriculum-report:
 	cd curriculum && $(PY) python -m plumb_curriculum.cli report --in-file data/curriculum.jsonl
 
-# Model-free floors and instrument controls -> docs/FLOORS.json (~70 s).
+# Model-free floors and instrument controls on benchmark v0.2 and its position
+# twin v0.3 -> docs/FLOORS.json (~160 CPU-s: both files are rendered).
 floors:
 	cd eval && uv run python scripts/floors.py
 
@@ -70,6 +76,32 @@ path-a:
 
 path-a-check:
 	cd curriculum && uv run python scripts/reproduce_path_a.py --check
+
+# Shortcut gap (v0.2 minus v0.3) for every model-free predictor, with
+# positive and negative controls -> docs/SHORTCUT_GAP.json. The two benchmark
+# files are cached under forge/data and re-verified (content digest against
+# docs/FLOORS.json, stored gold against the oracle) on every read.
+gap:
+	cd eval && uv run python scripts/shortcut_gap.py --data-dir ../forge/data
+gap-check:
+	cd eval && uv run python scripts/shortcut_gap.py --data-dir ../forge/data --check
+
+# Locally trained baseline (docs/DECISIONS.md R8/R9). `-data` and `-train`
+# regenerate the stored predictions; `-train` needs torch, which is not a
+# repo dependency: pass an interpreter that has it, e.g.
+#   make trained-baseline-train TORCH_PY=/path/to/venv/bin/python
+# `trained-baseline` and `-check` only re-score the committed predictions
+# (numpy, no torch, no training).
+TORCH_PY ?= python3
+trained-baseline-data:
+	cd eval && uv run python scripts/trained_baseline.py data
+trained-baseline-train:
+	cd eval && for a in pos nopos; do for t in fixed random; do \
+	  $(TORCH_PY) scripts/trained_baseline.py train --arch $$a --train $$t & done; done; wait
+trained-baseline:
+	cd eval && uv run python scripts/trained_baseline.py aggregate --data-dir ../forge/data
+trained-baseline-check:
+	cd eval && uv run python scripts/trained_baseline.py aggregate --data-dir ../forge/data --check
 
 eval:
 	@if [ -f $(BENCH) ]; then T=../$(BENCH); else echo "note: $(BENCH) missing; using $(BENCH_FALLBACK)"; T=../$(BENCH_FALLBACK); fi; \

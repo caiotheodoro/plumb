@@ -39,3 +39,5 @@ jobs:
       - run: make sync
       - run: make floors-check
       - run: make path-a-check
+      - run: make gap-check
+      - run: make trained-baseline-check
