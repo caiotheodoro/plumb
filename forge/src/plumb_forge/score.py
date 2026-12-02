@@ -143,3 +143,76 @@ def class_recall(expected: list[Verdict], predicted: list[Verdict | None],
             if p is not None and cls in types_of(p):
                 caught += 1
     return caught / denom if denom else 1.0
+
+
+# --- located scoring (docs/DECISIONS.md 2026-12-02, R10) -------------------
+# `score_predictions` matches exception type (and severity for HIGH) only: a
+# prediction that names the wrong line, or whose `verdict` string contradicts
+# its own exception list, loses nothing. The functions below add the checks
+# without touching the registered metrics, so every earlier row still means
+# what it meant. They are additive and reported beside, never instead of,
+# the CONTRACTS §2 numbers.
+
+def _norm(s: str) -> str:
+    return " ".join(str(s).casefold().split())
+
+
+def _located(e, p) -> bool:
+    """Prediction `p` names expected exception `e` at the right place: type
+    matches, severity matches (every class, not only HIGH), and `line`
+    equals the gold `line` up to case and whitespace."""
+    return (p.type == e.type and p.severity == e.severity
+            and _norm(p.line) == _norm(e.line))
+
+
+def score_located(expected: Verdict, predicted: Verdict | None) -> dict[str, float]:
+    """Located recall / precision and verdict-field checks for one task.
+
+    - `located_caught`: severity weight of expected exceptions matched by a
+      distinct prediction with the same type, severity and line (one
+      prediction can pay for one expected exception only).
+    - `located_fp`: predictions left unmatched.
+    - `verdict_field_correct`: the predicted `verdict` STRING equals the
+      gold one (the registered verdict accuracy ignores the string).
+    - `verdict_consistent`: the string agrees with the prediction's own
+      exception list (FLAG iff it lists at least one).
+    """
+    total = sum(SEVERITY_WEIGHTS[e.severity] for e in expected.exceptions)
+    if predicted is None:
+        return {"total": total, "located_caught": 0.0, "located_fp": 0.0,
+                "emitted": 0.0, "parsed": 0.0, "verdict_field_correct": 0.0,
+                "verdict_consistent": 0.0}
+    free = list(predicted.exceptions)
+    caught = 0.0
+    for e in expected.exceptions:
+        for i, p in enumerate(free):
+            if _located(e, p):
+                caught += SEVERITY_WEIGHTS[e.severity]
+                del free[i]
+                break
+    said_flag = predicted.verdict == "FLAG"
+    return {"total": total, "located_caught": caught,
+            "located_fp": float(len(free)),
+            "emitted": float(len(predicted.exceptions)), "parsed": 1.0,
+            "verdict_field_correct": float(predicted.verdict == expected.verdict),
+            "verdict_consistent": float(
+                predicted.verdict in ("PASS", "FLAG")
+                and said_flag == bool(predicted.exceptions))}
+
+
+def summarize_located(rows: list[dict[str, float]]) -> dict[str, float]:
+    n = len(rows)
+    if not n:
+        return {}
+    total = sum(r["total"] for r in rows)
+    emitted = sum(r["emitted"] for r in rows)
+    fp = sum(r["located_fp"] for r in rows)
+    return {
+        "located_recall": sum(r["located_caught"] for r in rows) / total
+        if total else 1.0,
+        # None, not 1.0, when nothing is emitted: an always-PASS predictor
+        # has no precision.
+        "located_precision": (emitted - fp) / emitted if emitted else None,
+        "verdict_field_accuracy": sum(r["verdict_field_correct"] for r in rows) / n,
+        "verdict_consistency": sum(r["verdict_consistent"] for r in rows) / n,
+    }

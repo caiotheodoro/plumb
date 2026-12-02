@@ -1346,3 +1346,97 @@ only with measured evidence.
   verdict accuracy 0.722 on v0.3; v0.3 removes one shortcut, not all.
 - Not done in this round: the provider run recorder (prompt hash, seed,
   cost, raw output per call) and any real-model run.
+
+## 2026-12-02 — Refinement R10 — protocol freeze: run recorder, text payload with the full taxonomy, rule-program ceiling, located scoring, and a zero-shot open-weights row on v0.2 and v0.3
+- Status: **protocol, committed before any model completion on a seed-777
+  task exists.** Results go in R11. A change to anything below after this
+  commit is a deviation and is recorded as one in R11.
+- Not a blind pre-registration. Before this entry was written: the round-0
+  review reported that a short Decimal program solves the text track and
+  that the scorer ignores line and verdict string; and one smoke run of the
+  prompt below was made on **training-split** tasks (seed 4242, position
+  seed 304; never seed 777) to measure throughput. Three completions were
+  read from it; all three were a fenced `{"verdict": "PASS", "exceptions":
+  []}` from the 1.5B model, at 18 to 113 s per call on a shared 8-vCPU host.
+- Question: what does a small open-weights language model score, zero-shot,
+  on the text track of benchmark v0.2 and its position twin v0.3, next to
+  the model-free floors and a rule program that reads the same text?
+- Decision 1, payload and prompt (`eval/plumb_eval/textpayload.py`,
+  `PROMPT_VERSION = "text-v1"`): the user turn prints every field the oracle
+  reads, including prior cumulative per line, retainage rate, change orders
+  and waiver coverage, at cent precision and without truncation. The system
+  turn lists the nine taxonomy ids, the severity of each, the rule each
+  stands for and the allowed `line` values. System prompt sha256
+  `228d485543b6d1dc475b9def5e7debf734a4f1922e76bf31d9a4362d27370d2c`. The
+  prompt is not revised after a seed-777 completion has been read.
+- Decision 2, run recorder (`eval/plumb_eval/recorder.py`, schema
+  `plumb.run_record/1`): one record per prompt with the raw completion,
+  prompt sha256, task id, benchmark version(s), task signature(s), model
+  file sha256 and size, decoding settings, runtime, thread count, CPU model,
+  token counts, wall and CPU seconds. No score is stored. The generating
+  process (`eval/scripts/lm_generate.py`) imports no benchmark code and
+  reads a prompts file with no gold in it.
+- Decision 3, parsing: the first JSON object in the completion; `verdict`
+  exactly PASS or FLAG; every exception with a taxonomy `type` and a valid
+  `severity`. Anything else is a parse miss and scores as one. No repair.
+- Decision 4, models: `Qwen/Qwen2.5-0.5B-Instruct-GGUF` at revision
+  `9217f5db79a29953eb74d5343926648285ec7e67`, file
+  `qwen2.5-0.5b-instruct-q4_k_m.gguf`, sha256
+  `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`; and
+  `Qwen/Qwen2.5-1.5B-Instruct-GGUF` at revision
+  `91cad51170dc346986eccefdc2dd33a9da36ead9`, file
+  `qwen2.5-1.5b-instruct-q4_k_m.gguf`, sha256
+  `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`. Both
+  digests were checked against the Hub's LFS object ids. Apache-2.0, public,
+  no token. Greedy decoding (temperature 0, top-k 1), max 256 new tokens,
+  context 4096, seed 0, llama-cpp-python 0.3.38, 4 threads per process, CPU
+  only. No fine-tuning, no few-shot examples.
+- Decision 5, sample: task ids ordered by sha256 of `plumb-r10:<task_id>`
+  (digest of the ordered id list
+  `22c19b7bd51ae07daff2560ac0aa44b6a5eaff784e7c0a320fa81337a857091a`).
+  The 0.5B model takes the first 200 ids, the 1.5B model the first 100, on
+  both versions; a task identical in v0.2 and v0.3 is one prompt and is
+  answered once (greedy decoding). Calls are made in that order.
+  **Stopping rule:** no new call starts after 2026-12-02 19:20:00 UTC (unix
+  1796239200). The analysed sample is the longest prefix of the order
+  answered on both versions; its length is reported, and so is the planned
+  length. The clock, not any score, ends the run.
+- Decision 6, rule-program ceiling (`eval/plumb_eval/rule_program.py`):
+  parses the text payload only, applies the nine checks in `Decimal` with
+  half-up rounding. Scored on all 1000 tasks of each version. Every task
+  where it disagrees with the oracle is listed.
+- Decision 7, located scoring (`plumb_forge.score.score_located`): an
+  expected exception is located when one distinct prediction has the same
+  type, the same severity and the same `line` up to case and whitespace.
+  Also reported: accuracy of the `verdict` string and its consistency with
+  the exception list. The CONTRACTS §2 metrics are not changed; these are
+  additional columns.
+- Decision 8, analysis: on the analysed sample of each model and version,
+  the CONTRACTS §2 metrics and the located metrics for the model,
+  `always_pass`, `flag_all`, `cues_position_fixed`, `cues_position_blind`,
+  the rule program and the oracle. Paired difference model minus
+  `cues_position_blind` (the best position-free cue floor) on
+  severity-weighted recall and verdict accuracy; shortcut gap (v0.2 minus
+  v0.3) per model. Percentile bootstrap over tasks, 10,000 resamples, numpy
+  seed 11. Two-sided bootstrap p-values for the family of eight
+  model-minus-floor contrasts (2 models x 2 versions x 2 metrics) and the
+  four gap contrasts, Holm-adjusted across all twelve.
+- Reading, fixed now:
+  - Model-minus-floor interval entirely below 0 after Holm → the model is
+    below a five-comparison rule set on that file; stated in the README.
+  - Interval includes 0 → not separated at this sample size; stated so.
+  - Interval entirely above 0 → the model beats the cue floor; the rule
+    program is then the remaining comparator.
+  - A shortcut-gap interval that excludes 0 → the zero-shot model is
+    position-sensitive without training on fixed positions; reported.
+  - Rule program at or above 0.99 severity-weighted recall with precision
+    at or above 0.99 on both files → the text track is solved by parsing
+    and arithmetic; the README says so beside every text-track row.
+- Forecasts (from the round-0 probe and the training-split smoke; not
+  results): rule program about 0.999 recall, precision 1.0; both models
+  flag few tasks and sit near `always_pass` on recall; gap intervals
+  include 0.
+- Scope limits, stated before the result: two small quantised models, one
+  prompt, zero-shot, a subsample whose size is set by a clock on a shared
+  host. Nothing here says what a larger or trained model would do. The
+  image track is not measured. Gold is still `verify()` on synthetic forms.
