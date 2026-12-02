@@ -75,8 +75,11 @@ def check_payload(text: str) -> Verdict:
     out: list[Exception_] = []
     for l in a["lines"]:
         prior = l["prior"] if l["prior"] is not None else Decimal(0)
-        if (abs(l["this_period"] - (l["cumulative"] - prior)) > TOL
-                or abs(l["balance"] - (l["contract"] - l["cumulative"])) > TOL):
+        # Two checks, two exceptions: the oracle reports each failed
+        # identity on a line separately.
+        if abs(l["this_period"] - (l["cumulative"] - prior)) > TOL:
+            out.append(_exc(T.MATH_ERROR, l["description"]))
+        if abs(l["balance"] - (l["contract"] - l["cumulative"])) > TOL:
             out.append(_exc(T.MATH_ERROR, l["description"]))
         if l["cumulative"] > l["contract"] + TOL:
             out.append(_exc(T.OVERPAYMENT, l["description"]))

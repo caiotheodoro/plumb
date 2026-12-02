@@ -17,6 +17,8 @@ runs/
 *.pt
 *.safetensors
 *.jsonl
+# raw model completions are evidence, not data: tracked
+!docs/artifacts/lm_zero_shot/*.jsonl
 
 # cloud secrets
 *.tok

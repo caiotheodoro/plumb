@@ -1440,3 +1440,116 @@ only with measured evidence.
   prompt, zero-shot, a subsample whose size is set by a clock on a shared
   host. Nothing here says what a larger or trained model would do. The
   image track is not measured. Gold is still `verify()` on synthetic forms.
+
+## 2026-12-02 — Refinement R11 — results of the R10 protocol: two small zero-shot models sit below the cue floor; the text track has a rule-program ceiling; half-cent ties expose float gold
+
+Protocol: R10 above, committed as `9952cdf` before any seed-777 completion
+existed. Result file: `docs/LM_ZERO_SHOT.json`, rebuilt from the raw
+completions in `docs/artifacts/lm_zero_shot/` by `make lm-row`; `make
+lm-row-check` fails when the two differ. No number below is typed: each is in
+that file or in the README status block rendered from it.
+
+**What was run.** Two processes, four threads each, on a shared 8-vCPU
+machine with other jobs running (load average 18 to 25 throughout). They
+started at 18:43:32 UTC and started no call after 19:20:00 UTC, as frozen.
+
+| | planned tasks | analysed tasks (longest prefix answered on both files) | calls recorded | CPU-seconds (observed) | wall-seconds (observed) |
+|---|---|---|---|---|---|
+| Qwen2.5-0.5B-Instruct Q4_K_M | 200 | 44 | 66 | 3917 | 2201 |
+| Qwen2.5-1.5B-Instruct Q4_K_M | 100 | 31 | 48 | 4026 | 2202 |
+
+The analysed samples are 22% and 31% of plan. The plan assumed about 20
+seconds a call; the median was 28 and 47 seconds under contention. GPU: none.
+Hosted API calls: none. External cost: USD 0. Human labels: none. Model
+download: none in this session (both files were already on the machine and
+their sha256 equal the Hub LFS object ids at the revisions in R10).
+
+**Result 1: both models are below the position-blind cue floor on every
+registered contrast.** Severity-weighted recall is 0.000 for both models on
+both files. The 1.5B model answered `{"verdict": "PASS", "exceptions": []}`
+to all 48 prompts: it is the `always_pass` row. The 0.5B model wrote
+`PASS` with no exception 34 times and, on the other 32, named
+`CO_EXCEEDED`, and none of those that fall in the analysed sample is a
+real exception (precision 0.000, strict or lenient); 29 of the 32
+used the verdict string `FAIL`, which is outside the answer format, so the
+frozen rule scores them as parse misses (parse rate 0.591). All eight
+model-minus-floor intervals lie below 0 with Holm-adjusted p below 0.0024
+(the bootstrap's resolution times the family size of 12). By the R10 reading
+rule the README says so.
+
+**Result 2: no shortcut gap, and that is uninformative.** All four gap
+intervals include 0. A model that finds nothing on either file has nothing
+to lose when positions move. This does not show that language models are
+position-robust; it shows these two are not reading the form at all at this
+prompt.
+
+**Result 3: the rule program.** On all 1000 tasks of each file a program
+that reads only the prompt text scores severity-weighted recall 0.9992 /
+0.9992, precision 0.9882 / 0.9873, located recall 0.9992 / 0.9992 (v0.2 /
+v0.3). The frozen bar for the sentence "the text track is solved by parsing
+and arithmetic" was 0.99 and 0.99. Recall clears it; **precision misses it
+by 0.002 to 0.003, so that sentence is not written.** The bar is not moved.
+
+**Result 4 (post hoc diagnostic, added after the disagreements were seen):
+every disagreement is a half-cent tie.** The program and the oracle disagree
+on 13 tasks of v0.2 and 14 of v0.3. In every one the only difference is
+`RETAINAGE_ERROR`, and line 2 times the retainage rate ends in exactly half
+a cent. The oracle rounds a binary float (`round(x * pct, 2)`), the program
+rounds half-up in `Decimal`. On most of these the form carries the float
+value and the program flags it; on one (`pay-777-648102890`) the form
+carries the half-up value and the oracle flags it. CONTRACTS.md registers no
+rounding rule, so the gold on these tasks is decided by float
+representation. This is the float-money defect of the round-0 review,
+now with a task list. It is recorded in CONTRACTS.md §2 as open. The gold
+is not changed in this entry: changing it is a benchmark version bump and
+needs its own protocol.
+
+**Post hoc sensitivity, not the registered row.** Reading the 0.5B model's
+`FAIL` as `FLAG` gives parse rate 1.000, severity-weighted recall still
+0.000, precision 0.000, verdict accuracy 0.432 / 0.477, still below the
+floor's 0.818. The strict parse rule changes the parse rate, not the
+conclusion.
+
+**Forecasts against outcomes.** Rule program recall about 0.999: held
+(0.9992). Rule program precision 1.0: wrong (0.988), for the reason in
+result 4. Both models flag few tasks and sit near `always_pass`: held for
+1.5B exactly; the 0.5B model is below `always_pass` on verdict accuracy
+because of parse misses. Gap intervals include 0: held.
+
+**Deviations from R10.**
+
+- D1. `rule_program.py` as committed in `9952cdf` emitted one `MATH_ERROR`
+  per line; the oracle reports the this-period and the balance identity
+  separately. Changed to two checks, two exceptions, before any rule-program
+  score was computed on any data.
+- D2. The prompt files used by the two processes were written by a scratch
+  script before `eval/scripts/lm_zero_shot.py prepare` existed. The records
+  carry the prompt hash, and `recorder.completion_for` recomputes it from the
+  task, so a prompt that differed from `textpayload.messages` would fail
+  `make lm-row-check`.
+- D3. The aggregate code path was first exercised on placeholder records
+  ("I cannot tell.") for six ids, before the run ended. That run printed
+  the rule-program result (results 3 and 4) about 30 minutes before the
+  model completions were scored. No model completion was read or scored
+  before both processes had exited.
+- D4. "Interval entirely below 0 after Holm" is implemented as: the 95%
+  percentile interval excludes 0 and the Holm-adjusted p is below 0.05.
+  Holm-adjusted intervals are not computed.
+- D5. Two things in `docs/LM_ZERO_SHOT.json` are post hoc and labelled so
+  in the file: `post_hoc_retainage_diagnostic` and
+  `post_hoc_fail_read_as_flag`.
+
+**What this does not show.** Nothing about a model larger than 1.5B, about
+a fine-tuned model, about few-shot prompting, about another prompt, or about
+the image track. The samples are 44 and 31 tasks: enough to separate a
+model that scores 0 from a floor at 0.6, not enough to rank two models that
+both find something. One decoding setting, one quantisation. The 0.5B
+model's result is partly an answer-format failure, which a constrained
+decoder would remove; that run has not been done.
+
+**Not done in this refinement** (still open from the round-0 review): Holm
+on the trained-baseline family; the image payload still omits prior
+cumulative, retainage rate, change orders and waiver coverage; the gold is
+still float; the WA registry entry is unchecked against statute; no related
+work section; installs are not `--locked`; no tagged release;
+`harness.run_predictor` still has no failure handling.

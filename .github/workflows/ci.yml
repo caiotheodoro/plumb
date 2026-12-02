@@ -41,3 +41,5 @@ jobs:
       - run: make path-a-check
       - run: make gap-check
       - run: make trained-baseline-check
+      - run: make lm-row-check
+      - run: make status-check

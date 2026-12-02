@@ -1,0 +1,1302 @@
+{
+  "what": "Zero-shot open-weights language-model rows on the text track of benchmark v0.2 and v0.3, recomputed from the raw completions in docs/artifacts/lm_zero_shot/. Protocol: docs/DECISIONS.md 2026-12-02 (R10); result entry R11. Regenerate with `make lm-row`.",
+  "prompt_version": "text-v1",
+  "system_prompt_sha256": "228d485543b6d1dc475b9def5e7debf734a4f1922e76bf31d9a4362d27370d2c",
+  "sample": {
+    "order": "sha256('plumb-r10:' + task_id)",
+    "order_sha256": "22c19b7bd51ae07daff2560ac0aa44b6a5eaff784e7c0a320fa81337a857091a",
+    "rule": "longest prefix answered on both versions; the run was ended by a clock (R10, decision 5)"
+  },
+  "bootstrap": {
+    "unit": "task",
+    "resamples": 10000,
+    "seed": 11,
+    "interval": "percentile 95%"
+  },
+  "floor": "cues_position_blind",
+  "models": {
+    "qwen2.5-0.5b-instruct-q4_k_m": {
+      "planned_n": 200,
+      "n": 44,
+      "versions": {
+        "v0.2": {
+          "n_flag": 35,
+          "model": {
+            "severity_weighted_recall": 0.0,
+            "high_recall": 0.0,
+            "precision": 0.0,
+            "false_positives_per_task": 0.0455,
+            "verdict_accuracy": 0.1136,
+            "flag_rate": 0.0455,
+            "parse_rate": 0.5909,
+            "n_emitted": 2,
+            "located_recall": 0.0,
+            "located_precision": 0.0,
+            "verdict_field_accuracy": 0.1136,
+            "verdict_consistency": 0.5455,
+            "ci95": {
+              "severity_weighted_recall": [
+                0.0,
+                0.0
+              ],
+              "verdict_accuracy": [
+                0.0227,
+                0.2045
+              ]
+            },
+            "truncated_completions": 0,
+            "post_hoc_fail_read_as_flag": {
+              "completions_with_verdict_FAIL": 18,
+              "severity_weighted_recall": 0.0,
+              "precision": 0.0,
+              "verdict_accuracy": 0.4318,
+              "located_recall": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 20,
+              "flag_rate": 0.4545
+            }
+          },
+          "comparators": {
+            "always_pass": {
+              "severity_weighted_recall": 0.0,
+              "high_recall": 0.0,
+              "precision": null,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.2045,
+              "flag_rate": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "located_recall": 0.0,
+              "located_precision": null,
+              "verdict_field_accuracy": 0.2045,
+              "verdict_consistency": 1.0
+            },
+            "flag_all": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 0.1212,
+              "false_positives_per_task": 7.9091,
+              "verdict_accuracy": 0.7955,
+              "flag_rate": 1.0,
+              "parse_rate": 1.0,
+              "n_emitted": 396,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.7955,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_fixed": {
+              "severity_weighted_recall": 0.6145,
+              "high_recall": 0.5909,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.8182,
+              "flag_rate": 0.6136,
+              "parse_rate": 1.0,
+              "n_emitted": 31,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.8182,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_blind": {
+              "severity_weighted_recall": 0.6145,
+              "high_recall": 0.5909,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.8182,
+              "flag_rate": 0.6136,
+              "parse_rate": 1.0,
+              "n_emitted": 31,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.8182,
+              "verdict_consistency": 1.0
+            },
+            "oracle": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7955,
+              "parse_rate": 1.0,
+              "n_emitted": 48,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            },
+            "rule_program": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7955,
+              "parse_rate": 1.0,
+              "n_emitted": 48,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            }
+          },
+          "model_minus_cues_position_blind": {
+            "severity_weighted_recall": {
+              "diff": -0.6145,
+              "ci95": [
+                -0.7632,
+                -0.4723
+              ],
+              "p_boot": 0.0
+            },
+            "verdict_accuracy": {
+              "diff": -0.7045,
+              "ci95": [
+                -0.8409,
+                -0.5455
+              ],
+              "p_boot": 0.0
+            }
+          }
+        },
+        "v0.3": {
+          "n_flag": 35,
+          "model": {
+            "severity_weighted_recall": 0.0,
+            "high_recall": 0.0,
+            "precision": 0.0,
+            "false_positives_per_task": 0.0682,
+            "verdict_accuracy": 0.1364,
+            "flag_rate": 0.0682,
+            "parse_rate": 0.5682,
+            "n_emitted": 3,
+            "located_recall": 0.0,
+            "located_precision": 0.0,
+            "verdict_field_accuracy": 0.1136,
+            "verdict_consistency": 0.5,
+            "ci95": {
+              "severity_weighted_recall": [
+                0.0,
+                0.0
+              ],
+              "verdict_accuracy": [
+                0.0455,
+                0.25
+              ]
+            },
+            "truncated_completions": 0,
+            "post_hoc_fail_read_as_flag": {
+              "completions_with_verdict_FAIL": 19,
+              "severity_weighted_recall": 0.0,
+              "precision": 0.0,
+              "verdict_accuracy": 0.4773,
+              "located_recall": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 22,
+              "flag_rate": 0.5
+            }
+          },
+          "comparators": {
+            "always_pass": {
+              "severity_weighted_recall": 0.0,
+              "high_recall": 0.0,
+              "precision": null,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.2045,
+              "flag_rate": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "located_recall": 0.0,
+              "located_precision": null,
+              "verdict_field_accuracy": 0.2045,
+              "verdict_consistency": 1.0
+            },
+            "flag_all": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 0.1212,
+              "false_positives_per_task": 7.9091,
+              "verdict_accuracy": 0.7955,
+              "flag_rate": 1.0,
+              "parse_rate": 1.0,
+              "n_emitted": 396,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.7955,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_fixed": {
+              "severity_weighted_recall": 0.2626,
+              "high_recall": 0.3182,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.4545,
+              "flag_rate": 0.25,
+              "parse_rate": 1.0,
+              "n_emitted": 11,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.4545,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_blind": {
+              "severity_weighted_recall": 0.6145,
+              "high_recall": 0.5909,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.8182,
+              "flag_rate": 0.6136,
+              "parse_rate": 1.0,
+              "n_emitted": 31,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.8182,
+              "verdict_consistency": 1.0
+            },
+            "oracle": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7955,
+              "parse_rate": 1.0,
+              "n_emitted": 48,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            },
+            "rule_program": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 0.9796,
+              "false_positives_per_task": 0.0227,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7955,
+              "parse_rate": 1.0,
+              "n_emitted": 49,
+              "located_recall": 1.0,
+              "located_precision": 0.9796,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            }
+          },
+          "model_minus_cues_position_blind": {
+            "severity_weighted_recall": {
+              "diff": -0.6145,
+              "ci95": [
+                -0.7632,
+                -0.4723
+              ],
+              "p_boot": 0.0
+            },
+            "verdict_accuracy": {
+              "diff": -0.6818,
+              "ci95": [
+                -0.8182,
+                -0.5227
+              ],
+              "p_boot": 0.0
+            }
+          }
+        }
+      },
+      "shortcut_gap_v0.2_minus_v0.3": {
+        "severity_weighted_recall": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_boot": 1.0
+        },
+        "verdict_accuracy": {
+          "diff": -0.0227,
+          "ci95": [
+            -0.0682,
+            0.0
+          ],
+          "p_boot": 0.7146
+        }
+      },
+      "tasks_whose_prompt_differs_between_versions": 22,
+      "run": {
+        "model_id": "Qwen/Qwen2.5-0.5B-Instruct-GGUF@9217f5db79a29953eb74d5343926648285ec7e67:qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "model_file_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+        "model_file_bytes": 491400032,
+        "decoding": {
+          "max_tokens": 256,
+          "n_ctx": 4096,
+          "repeat_penalty": 1.0,
+          "seed": 0,
+          "temperature": 0.0,
+          "top_k": 1,
+          "top_p": 1.0
+        },
+        "runtime": "llama-cpp-python 0.3.38",
+        "threads": 4,
+        "cpu": "Intel(R) Xeon(R) Processor",
+        "gpu": null,
+        "prompt_version": "text-v1"
+      },
+      "effort_analysed_sample": {
+        "calls": 66,
+        "wall_s": 2200.8,
+        "cpu_s": 3917.4,
+        "prompt_tokens": 70869,
+        "completion_tokens": 1550,
+        "gpu_s": 0,
+        "usd": 0,
+        "labels": 0,
+        "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included"
+      },
+      "effort_all_recorded_calls": {
+        "calls": 66,
+        "wall_s": 2200.8,
+        "cpu_s": 3917.4,
+        "prompt_tokens": 70869,
+        "completion_tokens": 1550,
+        "gpu_s": 0,
+        "usd": 0,
+        "labels": 0,
+        "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included"
+      },
+      "sample_ids_sha256": "944253e74396f81b74e160c913c447ad859ccc1f130bab563ce7dd9fd9d29007"
+    },
+    "qwen2.5-1.5b-instruct-q4_k_m": {
+      "planned_n": 100,
+      "n": 31,
+      "versions": {
+        "v0.2": {
+          "n_flag": 23,
+          "model": {
+            "severity_weighted_recall": 0.0,
+            "high_recall": 0.0,
+            "precision": null,
+            "false_positives_per_task": 0.0,
+            "verdict_accuracy": 0.2581,
+            "flag_rate": 0.0,
+            "parse_rate": 1.0,
+            "n_emitted": 0,
+            "located_recall": 0.0,
+            "located_precision": null,
+            "verdict_field_accuracy": 0.2581,
+            "verdict_consistency": 1.0,
+            "ci95": {
+              "severity_weighted_recall": [
+                0.0,
+                0.0
+              ],
+              "verdict_accuracy": [
+                0.0968,
+                0.4194
+              ]
+            },
+            "truncated_completions": 0,
+            "post_hoc_fail_read_as_flag": {
+              "completions_with_verdict_FAIL": 0,
+              "severity_weighted_recall": 0.0,
+              "precision": null,
+              "verdict_accuracy": 0.2581,
+              "located_recall": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "flag_rate": 0.0
+            }
+          },
+          "comparators": {
+            "always_pass": {
+              "severity_weighted_recall": 0.0,
+              "high_recall": 0.0,
+              "precision": null,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.2581,
+              "flag_rate": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "located_recall": 0.0,
+              "located_precision": null,
+              "verdict_field_accuracy": 0.2581,
+              "verdict_consistency": 1.0
+            },
+            "flag_all": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 0.1183,
+              "false_positives_per_task": 7.9355,
+              "verdict_accuracy": 0.7419,
+              "flag_rate": 1.0,
+              "parse_rate": 1.0,
+              "n_emitted": 279,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.7419,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_fixed": {
+              "severity_weighted_recall": 0.6446,
+              "high_recall": 0.6429,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.871,
+              "flag_rate": 0.6129,
+              "parse_rate": 1.0,
+              "n_emitted": 22,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.871,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_blind": {
+              "severity_weighted_recall": 0.6446,
+              "high_recall": 0.6429,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.871,
+              "flag_rate": 0.6129,
+              "parse_rate": 1.0,
+              "n_emitted": 22,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.871,
+              "verdict_consistency": 1.0
+            },
+            "oracle": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7419,
+              "parse_rate": 1.0,
+              "n_emitted": 33,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            },
+            "rule_program": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7419,
+              "parse_rate": 1.0,
+              "n_emitted": 33,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            }
+          },
+          "model_minus_cues_position_blind": {
+            "severity_weighted_recall": {
+              "diff": -0.6446,
+              "ci95": [
+                -0.8264,
+                -0.4646
+              ],
+              "p_boot": 0.0
+            },
+            "verdict_accuracy": {
+              "diff": -0.6129,
+              "ci95": [
+                -0.7742,
+                -0.4516
+              ],
+              "p_boot": 0.0
+            }
+          }
+        },
+        "v0.3": {
+          "n_flag": 23,
+          "model": {
+            "severity_weighted_recall": 0.0,
+            "high_recall": 0.0,
+            "precision": null,
+            "false_positives_per_task": 0.0,
+            "verdict_accuracy": 0.2581,
+            "flag_rate": 0.0,
+            "parse_rate": 1.0,
+            "n_emitted": 0,
+            "located_recall": 0.0,
+            "located_precision": null,
+            "verdict_field_accuracy": 0.2581,
+            "verdict_consistency": 1.0,
+            "ci95": {
+              "severity_weighted_recall": [
+                0.0,
+                0.0
+              ],
+              "verdict_accuracy": [
+                0.0968,
+                0.4194
+              ]
+            },
+            "truncated_completions": 0,
+            "post_hoc_fail_read_as_flag": {
+              "completions_with_verdict_FAIL": 0,
+              "severity_weighted_recall": 0.0,
+              "precision": null,
+              "verdict_accuracy": 0.2581,
+              "located_recall": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "flag_rate": 0.0
+            }
+          },
+          "comparators": {
+            "always_pass": {
+              "severity_weighted_recall": 0.0,
+              "high_recall": 0.0,
+              "precision": null,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.2581,
+              "flag_rate": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "located_recall": 0.0,
+              "located_precision": null,
+              "verdict_field_accuracy": 0.2581,
+              "verdict_consistency": 1.0
+            },
+            "flag_all": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 0.1183,
+              "false_positives_per_task": 7.9355,
+              "verdict_accuracy": 0.7419,
+              "flag_rate": 1.0,
+              "parse_rate": 1.0,
+              "n_emitted": 279,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.7419,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_fixed": {
+              "severity_weighted_recall": 0.281,
+              "high_recall": 0.3571,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.5161,
+              "flag_rate": 0.2581,
+              "parse_rate": 1.0,
+              "n_emitted": 8,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.5161,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_blind": {
+              "severity_weighted_recall": 0.6446,
+              "high_recall": 0.6429,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.871,
+              "flag_rate": 0.6129,
+              "parse_rate": 1.0,
+              "n_emitted": 22,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.871,
+              "verdict_consistency": 1.0
+            },
+            "oracle": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7419,
+              "parse_rate": 1.0,
+              "n_emitted": 33,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            },
+            "rule_program": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.7419,
+              "parse_rate": 1.0,
+              "n_emitted": 33,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            }
+          },
+          "model_minus_cues_position_blind": {
+            "severity_weighted_recall": {
+              "diff": -0.6446,
+              "ci95": [
+                -0.8264,
+                -0.4646
+              ],
+              "p_boot": 0.0
+            },
+            "verdict_accuracy": {
+              "diff": -0.6129,
+              "ci95": [
+                -0.7742,
+                -0.4516
+              ],
+              "p_boot": 0.0
+            }
+          }
+        }
+      },
+      "shortcut_gap_v0.2_minus_v0.3": {
+        "severity_weighted_recall": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_boot": 1.0
+        },
+        "verdict_accuracy": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_boot": 1.0
+        }
+      },
+      "tasks_whose_prompt_differs_between_versions": 16,
+      "run": {
+        "model_id": "Qwen/Qwen2.5-1.5B-Instruct-GGUF@91cad51170dc346986eccefdc2dd33a9da36ead9:qwen2.5-1.5b-instruct-q4_k_m.gguf",
+        "model_file_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+        "model_file_bytes": 1117320736,
+        "decoding": {
+          "max_tokens": 256,
+          "n_ctx": 4096,
+          "repeat_penalty": 1.0,
+          "seed": 0,
+          "temperature": 0.0,
+          "top_k": 1,
+          "top_p": 1.0
+        },
+        "runtime": "llama-cpp-python 0.3.38",
+        "threads": 4,
+        "cpu": "Intel(R) Xeon(R) Processor",
+        "gpu": null,
+        "prompt_version": "text-v1"
+      },
+      "effort_analysed_sample": {
+        "calls": 47,
+        "wall_s": 2178.6,
+        "cpu_s": 3974.4,
+        "prompt_tokens": 50361,
+        "completion_tokens": 893,
+        "gpu_s": 0,
+        "usd": 0,
+        "labels": 0,
+        "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included"
+      },
+      "effort_all_recorded_calls": {
+        "calls": 48,
+        "wall_s": 2202.0,
+        "cpu_s": 4026.0,
+        "prompt_tokens": 51564,
+        "completion_tokens": 912,
+        "gpu_s": 0,
+        "usd": 0,
+        "labels": 0,
+        "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included"
+      },
+      "sample_ids_sha256": "e817db111416b08e3f300fabc5b729fabcc9c4057020373d91f441b4fbcd1958"
+    }
+  },
+  "holm": {
+    "family_size": 12,
+    "p_boot": {
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|gap|severity_weighted_recall": 1.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|gap|verdict_accuracy": 0.7146,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|gap|severity_weighted_recall": 1.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|gap|verdict_accuracy": 1.0
+    },
+    "p_holm": {
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|gap|verdict_accuracy": 1.0,
+      "qwen2.5-0.5b-instruct-q4_k_m|gap|severity_weighted_recall": 1.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|gap|severity_weighted_recall": 1.0,
+      "qwen2.5-1.5b-instruct-q4_k_m|gap|verdict_accuracy": 1.0
+    },
+    "note": "p_boot has resolution 2/resamples; 0.0 means below it"
+  },
+  "rule_program_full_benchmark": {
+    "v0.2": {
+      "severity_weighted_recall": 0.9992,
+      "high_recall": 1.0,
+      "precision": 0.9882,
+      "false_positives_per_task": 0.012,
+      "verdict_accuracy": 0.997,
+      "flag_rate": 0.773,
+      "parse_rate": 1.0,
+      "n_emitted": 1021,
+      "located_recall": 0.9992,
+      "located_precision": 0.9882,
+      "verdict_field_accuracy": 0.997,
+      "verdict_consistency": 1.0,
+      "n": 1000,
+      "disagreements_with_oracle": [
+        {
+          "task_id": "pay-777-166791564",
+          "oracle": [
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "948206.25",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "94820.62",
+            "exact_product": "94820.625000",
+            "oracle_float_rounding": "94820.62",
+            "half_up_rounding": "94820.63",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-240788055",
+          "oracle": [
+            "DOUBLE_COUNT",
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "DOUBLE_COUNT",
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "387036.95",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "38703.69",
+            "exact_product": "38703.695000",
+            "oracle_float_rounding": "38703.69",
+            "half_up_rounding": "38703.70",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-862618280",
+          "oracle": [
+            "CO_EXCEEDED",
+            "MATH_ERROR"
+          ],
+          "rule_program": [
+            "CO_EXCEEDED",
+            "MATH_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "288352.10",
+            "retainage_rate": "0.0500",
+            "less_retainage_on_form": "14417.60",
+            "exact_product": "14417.605000",
+            "oracle_float_rounding": "14417.60",
+            "half_up_rounding": "14417.61",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-043706604",
+          "oracle": [
+            "DOUBLE_COUNT"
+          ],
+          "rule_program": [
+            "DOUBLE_COUNT",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "682803.85",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "68280.38",
+            "exact_product": "68280.385000",
+            "oracle_float_rounding": "68280.38",
+            "half_up_rounding": "68280.39",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-861308093",
+          "oracle": [
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "614526.95",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "61452.69",
+            "exact_product": "61452.695000",
+            "oracle_float_rounding": "61452.69",
+            "half_up_rounding": "61452.70",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-940571814",
+          "oracle": [
+            "CO_EXCEEDED",
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "CO_EXCEEDED",
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "1199694.65",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "119969.46",
+            "exact_product": "119969.465000",
+            "oracle_float_rounding": "119969.46",
+            "half_up_rounding": "119969.47",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-439766359",
+          "oracle": [
+            "TOTAL_MISMATCH"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "TOTAL_MISMATCH"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "1050898.65",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "105089.86",
+            "exact_product": "105089.865000",
+            "oracle_float_rounding": "105089.86",
+            "half_up_rounding": "105089.87",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-684980944",
+          "oracle": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "613392.50",
+            "retainage_rate": "0.0500",
+            "less_retainage_on_form": "30669.62",
+            "exact_product": "30669.625000",
+            "oracle_float_rounding": "30669.62",
+            "half_up_rounding": "30669.63",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-581327000",
+          "oracle": [
+            "MATH_ERROR",
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "MATH_ERROR",
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "661543.85",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "66154.38",
+            "exact_product": "66154.385000",
+            "oracle_float_rounding": "66154.38",
+            "half_up_rounding": "66154.39",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-688335155",
+          "oracle": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "1040841.25",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "104084.12",
+            "exact_product": "104084.125000",
+            "oracle_float_rounding": "104084.12",
+            "half_up_rounding": "104084.13",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-879699593",
+          "oracle": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "524702.70",
+            "retainage_rate": "0.0500",
+            "less_retainage_on_form": "26235.13",
+            "exact_product": "26235.135000",
+            "oracle_float_rounding": "26235.13",
+            "half_up_rounding": "26235.14",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-648102890",
+          "oracle": [
+            "MATH_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "rule_program": [
+            "MATH_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "610649.35",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "61064.94",
+            "exact_product": "61064.935000",
+            "oracle_float_rounding": "61064.93",
+            "half_up_rounding": "61064.94",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-123543576",
+          "oracle": [
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "812904.35",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "81290.43",
+            "exact_product": "81290.435000",
+            "oracle_float_rounding": "81290.43",
+            "half_up_rounding": "81290.44",
+            "exact_half_cent_tie": true
+          }
+        }
+      ]
+    },
+    "v0.3": {
+      "severity_weighted_recall": 0.9992,
+      "high_recall": 1.0,
+      "precision": 0.9873,
+      "false_positives_per_task": 0.013,
+      "verdict_accuracy": 0.997,
+      "flag_rate": 0.773,
+      "parse_rate": 1.0,
+      "n_emitted": 1022,
+      "located_recall": 0.9992,
+      "located_precision": 0.9873,
+      "verdict_field_accuracy": 0.997,
+      "verdict_consistency": 1.0,
+      "n": 1000,
+      "disagreements_with_oracle": [
+        {
+          "task_id": "pay-777-166791564",
+          "oracle": [
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "948206.25",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "94820.62",
+            "exact_product": "94820.625000",
+            "oracle_float_rounding": "94820.62",
+            "half_up_rounding": "94820.63",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-240788055",
+          "oracle": [
+            "DOUBLE_COUNT",
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "DOUBLE_COUNT",
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "387036.95",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "38703.69",
+            "exact_product": "38703.695000",
+            "oracle_float_rounding": "38703.69",
+            "half_up_rounding": "38703.70",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-907407784",
+          "oracle": [
+            "DOUBLE_COUNT"
+          ],
+          "rule_program": [
+            "DOUBLE_COUNT",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "363266.25",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "36326.62",
+            "exact_product": "36326.625000",
+            "oracle_float_rounding": "36326.62",
+            "half_up_rounding": "36326.63",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-862618280",
+          "oracle": [
+            "CO_EXCEEDED",
+            "MATH_ERROR"
+          ],
+          "rule_program": [
+            "CO_EXCEEDED",
+            "MATH_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "288352.10",
+            "retainage_rate": "0.0500",
+            "less_retainage_on_form": "14417.60",
+            "exact_product": "14417.605000",
+            "oracle_float_rounding": "14417.60",
+            "half_up_rounding": "14417.61",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-861308093",
+          "oracle": [
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "614526.95",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "61452.69",
+            "exact_product": "61452.695000",
+            "oracle_float_rounding": "61452.69",
+            "half_up_rounding": "61452.70",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-940571814",
+          "oracle": [
+            "CO_EXCEEDED",
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "CO_EXCEEDED",
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "1199694.65",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "119969.46",
+            "exact_product": "119969.465000",
+            "oracle_float_rounding": "119969.46",
+            "half_up_rounding": "119969.47",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-439766359",
+          "oracle": [
+            "TOTAL_MISMATCH"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "TOTAL_MISMATCH"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "1050898.65",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "105089.86",
+            "exact_product": "105089.865000",
+            "oracle_float_rounding": "105089.86",
+            "half_up_rounding": "105089.87",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-684980944",
+          "oracle": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "613392.50",
+            "retainage_rate": "0.0500",
+            "less_retainage_on_form": "30669.62",
+            "exact_product": "30669.625000",
+            "oracle_float_rounding": "30669.62",
+            "half_up_rounding": "30669.63",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-581327000",
+          "oracle": [
+            "MATH_ERROR",
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "MATH_ERROR",
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "661543.85",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "66154.38",
+            "exact_product": "66154.385000",
+            "oracle_float_rounding": "66154.38",
+            "half_up_rounding": "66154.39",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-688335155",
+          "oracle": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "1040841.25",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "104084.12",
+            "exact_product": "104084.125000",
+            "oracle_float_rounding": "104084.12",
+            "half_up_rounding": "104084.13",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-879699593",
+          "oracle": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "524702.70",
+            "retainage_rate": "0.0500",
+            "less_retainage_on_form": "26235.13",
+            "exact_product": "26235.135000",
+            "oracle_float_rounding": "26235.13",
+            "half_up_rounding": "26235.14",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-451731132",
+          "oracle": [
+            "OVERPAYMENT",
+            "PERCENT_OVERSTATED"
+          ],
+          "rule_program": [
+            "OVERPAYMENT",
+            "PERCENT_OVERSTATED",
+            "RETAINAGE_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "733408.10",
+            "retainage_rate": "0.0500",
+            "less_retainage_on_form": "36670.40",
+            "exact_product": "36670.405000",
+            "oracle_float_rounding": "36670.40",
+            "half_up_rounding": "36670.41",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-648102890",
+          "oracle": [
+            "MATH_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "rule_program": [
+            "MATH_ERROR"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "610649.35",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "61064.94",
+            "exact_product": "61064.935000",
+            "oracle_float_rounding": "61064.93",
+            "half_up_rounding": "61064.94",
+            "exact_half_cent_tie": true
+          }
+        },
+        {
+          "task_id": "pay-777-123543576",
+          "oracle": [
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ],
+          "post_hoc_retainage_diagnostic": {
+            "completed_stored": "812904.35",
+            "retainage_rate": "0.1000",
+            "less_retainage_on_form": "81290.43",
+            "exact_product": "81290.435000",
+            "oracle_float_rounding": "81290.43",
+            "half_up_rounding": "81290.44",
+            "exact_half_cent_tie": true
+          }
+        }
+      ]
+    }
+  }
+}

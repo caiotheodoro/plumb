@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -102,6 +102,26 @@ trained-baseline:
 	cd eval && uv run python scripts/trained_baseline.py aggregate --data-dir ../forge/data
 trained-baseline-check:
 	cd eval && uv run python scripts/trained_baseline.py aggregate --data-dir ../forge/data --check
+
+# Zero-shot open-weights language-model rows (docs/DECISIONS.md R10/R11).
+# `lm-prompts` writes the prompt files (no gold in them). `lm-generate`
+# calls a local GGUF model and needs llama-cpp-python, which is not a repo
+# dependency: pass an interpreter that has it and the model file, e.g.
+#   make lm-generate LLM_PY=/path/venv/bin/python MODEL=qwen2.5-0.5b-instruct-q4_k_m \
+#        GGUF=/path/qwen2.5-0.5b-instruct-q4_k_m.gguf MODEL_ID=repo@revision:file
+# `lm-row` and `lm-row-check` re-parse and re-score the committed raw
+# completions (no model, no network).
+LLM_PY ?= python3
+LM_DIR ?= /tmp/plumb-lm
+lm-prompts:
+	cd eval && uv run python scripts/lm_zero_shot.py prepare --out-dir $(LM_DIR)
+lm-generate:
+	cd eval && $(LLM_PY) scripts/lm_generate.py --prompts $(LM_DIR)/prompts.$(MODEL).jsonl \
+	  --out $(LM_DIR)/completions.$(MODEL).jsonl --gguf $(GGUF) --model-id $(MODEL_ID)
+lm-row:
+	cd eval && uv run python scripts/lm_zero_shot.py aggregate
+lm-row-check:
+	cd eval && uv run python scripts/lm_zero_shot.py aggregate --check
 
 eval:
 	@if [ -f $(BENCH) ]; then T=../$(BENCH); else echo "note: $(BENCH) missing; using $(BENCH_FALLBACK)"; T=../$(BENCH_FALLBACK); fi; \
