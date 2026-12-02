@@ -47,6 +47,22 @@ Severity-weighted recall `R_w = Σ w·caught / Σ w` over exception-bearing
 tasks; caught iff type matches (HIGH classes also match severity). Precision =
 caught / emitted (unmatched = false positive). Unparseable = parse miss.
 
+These registered metrics do not read `line`, `observed`, `corrected`,
+`citation` or the `verdict` string: a model that names the right type on the
+wrong line is paid in full. Reported beside them since 2026-12-02
+(`docs/DECISIONS.md` R10, additive, the definitions above unchanged):
+**located recall / precision** (`plumb_forge.score.score_located`: same type,
+same severity, same `line` up to case and spacing, one prediction per
+expected exception), **verdict-field accuracy** (the emitted string against
+gold) and **verdict consistency** (the string agrees with whether exceptions
+were emitted). `corrected` and `citation` are still unscored outside the
+v0.1-string exact-match metric.
+
+The oracle works in binary floats. On a form whose retainage product ends in
+exactly half a cent the gold depends on float representation
+(`docs/LM_ZERO_SHOT.json`, `rule_program_full_benchmark`, lists every such
+benchmark task). No rounding rule is registered; that is an open defect.
+
 ## 3. Oracle (verifier-as-oracle)
 
 `plumb_forge.verify` recomputes every line from the structured fields:

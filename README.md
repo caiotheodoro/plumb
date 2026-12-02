@@ -42,7 +42,10 @@ operable in parallel.
 3. Verify arithmetic; cross-check against contract/current SOV, prior
    approved cumulative, change-order entitlements, retainage, waivers.
 4. Emit `PASS | FLAG` + `{type, severity, line, observed, corrected,
-   citation, correction}`. No human reads documents.
+   citation, correction}`. That is the design intent, not a deployment
+   claim: the benchmark is synthetic, nothing here has been run on a real pay
+   application, and the output is not legal, accounting or lien-law advice.
+   A person signs off on every payment.
 
 ## Status
 
@@ -100,7 +103,26 @@ Locally trained baseline: a 78,857-parameter transformer over hand-built numeric
 | no position input, trained on fixed positions | 0.699 | 0.695 | +0.004 [-0.001, 0.009] | 0.801 | 0.801 | +0.031 [0.001, 0.061] |
 | no position input, trained on random positions | 0.698 | 0.698 | -0.001 [-0.005, 0.004] | 0.807 | 0.807 | +0.037 [0.008, 0.067] |
 
-The model with a position input, trained on fixed positions, loses recall when the injection moves (interval excludes 0: true); trained on random positions it does not (interval includes 0: true). Random minus fixed training for that arm is -0.029 [-0.042, -0.016] on v0.2 and +0.069 [0.046, 0.094] on v0.3: the two files rank the two models in opposite order (both intervals exclude 0: true), so a v0.2 score alone does not separate a checker from a position reader. On v0.2 the four trained cells sit -0.018 to -0.005 from the best model-free row on verdict accuracy. Observed effort for the 40 runs: 911 CPU-seconds on one thread each, peak memory 453 MB, no GPU, no model API call, external cost USD 0. No language model, local or hosted, has been scored on v0.3.
+The model with a position input, trained on fixed positions, loses recall when the injection moves (interval excludes 0: true); trained on random positions it does not (interval includes 0: true). Random minus fixed training for that arm is -0.029 [-0.042, -0.016] on v0.2 and +0.069 [0.046, 0.094] on v0.3: the two files rank the two models in opposite order (both intervals exclude 0: true), so a v0.2 score alone does not separate a checker from a position reader. On v0.2 the four trained cells sit -0.018 to -0.005 from the best model-free row on verdict accuracy. Observed effort for the 40 runs: 911 CPU-seconds on one thread each, peak memory 453 MB, no GPU, no model API call, external cost USD 0. Language-model rows on v0.3 are in the next section: no trained cell above is a language model, has been scored on v0.3.
+
+Zero-shot open-weights language models on the text track, v0.2 and v0.3 (`make lm-row-check`, `docs/LM_ZERO_SHOT.json`; raw completions in `docs/artifacts/lm_zero_shot/`; protocol frozen before the run, `docs/DECISIONS.md` R10). The prompt prints every field the oracle reads and the nine types with their severities. Each model answered a hash-ordered subsample that a clock ended, not the full file: Qwen2.5-0.5B-Instruct (Q4_K_M) 44 of 200 planned tasks; Qwen2.5-1.5B-Instruct (Q4_K_M) 31 of 100 planned tasks. Greedy decoding, CPU only, no fine-tuning, no few-shot examples.
+
+| Row | n | sw-recall v0.2 [95% CI] | v0.3 [95% CI] | precision v0.2 | v0.3 | verdict acc. v0.2 | v0.3 | located recall v0.2 | v0.3 | parse rate v0.2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B-Instruct (Q4_K_M) | 44 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 0.000 | 0.000 | 0.114 | 0.136 | 0.000 | 0.000 | 0.591 |
+| always PASS, same 44 tasks | 44 | 0.000 | 0.000 | n/a | n/a | 0.204 | 0.204 | 0.000 | 0.000 | 1.000 |
+| five position-tied cues, no arithmetic, same 44 tasks | 44 | 0.615 | 0.263 | 1.000 | 1.000 | 0.818 | 0.455 | 0.000 | 0.000 | 1.000 |
+| five position-blind cues, no arithmetic, same 44 tasks | 44 | 0.615 | 0.615 | 1.000 | 1.000 | 0.818 | 0.818 | 0.000 | 0.000 | 1.000 |
+| rule program on the same text (regex + Decimal, no model), same 44 tasks | 44 | 1.000 | 1.000 | 1.000 | 0.980 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+| Qwen2.5-1.5B-Instruct (Q4_K_M) | 31 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | n/a | n/a | 0.258 | 0.258 | 0.000 | 0.000 | 1.000 |
+| always PASS, same 31 tasks | 31 | 0.000 | 0.000 | n/a | n/a | 0.258 | 0.258 | 0.000 | 0.000 | 1.000 |
+| five position-tied cues, no arithmetic, same 31 tasks | 31 | 0.645 | 0.281 | 1.000 | 1.000 | 0.871 | 0.516 | 0.000 | 0.000 | 1.000 |
+| five position-blind cues, no arithmetic, same 31 tasks | 31 | 0.645 | 0.645 | 1.000 | 1.000 | 0.871 | 0.871 | 0.000 | 0.000 | 1.000 |
+| rule program on the same text (regex + Decimal, no model), same 31 tasks | 31 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
+
+Qwen2.5-0.5B-Instruct (Q4_K_M) minus the position-blind cue floor: sw-recall v0.2 -0.615 [-0.763, -0.472], Holm p < 0.0024, below; verdict accuracy v0.2 -0.705 [-0.841, -0.545], Holm p < 0.0024, below; sw-recall v0.3 -0.615 [-0.763, -0.472], Holm p < 0.0024, below; verdict accuracy v0.3 -0.682 [-0.818, -0.523], Holm p < 0.0024, below. Its v0.2 minus v0.3 gap: sw-recall +0.000 [0.000, 0.000], Holm p 1.0000, not separated from 0; verdict accuracy -0.023 [-0.068, 0.000], Holm p 1.0000, not separated from 0; post hoc, not the registered row: 18 / 19 completions wrote the verdict `FAIL`, which the frozen rule counts as a parse miss; read as `FLAG` they give sw-recall 0.000 / 0.000, precision 0.000 / 0.000, verdict accuracy 0.432 / 0.477, parse rate 1.000 / 1.000 (22 of 44 tasks have a different prompt on v0.3). Observed effort, all recorded calls: 66 calls, 3917 CPU-seconds, 2201 wall-seconds on a shared machine, no GPU, USD 0. Qwen2.5-1.5B-Instruct (Q4_K_M) minus the position-blind cue floor: sw-recall v0.2 -0.645 [-0.826, -0.465], Holm p < 0.0024, below; verdict accuracy v0.2 -0.613 [-0.774, -0.452], Holm p < 0.0024, below; sw-recall v0.3 -0.645 [-0.826, -0.465], Holm p < 0.0024, below; verdict accuracy v0.3 -0.613 [-0.774, -0.452], Holm p < 0.0024, below. Its v0.2 minus v0.3 gap: sw-recall +0.000 [0.000, 0.000], Holm p 1.0000, not separated from 0; verdict accuracy +0.000 [0.000, 0.000], Holm p 1.0000, not separated from 0 (16 of 31 tasks have a different prompt on v0.3). Observed effort, all recorded calls: 48 calls, 4026 CPU-seconds, 2202 wall-seconds on a shared machine, no GPU, USD 0. Holm adjusts the 12 contrasts in this paragraph together. The cue floors emit no line, so their located recall is 0 by construction.
+
+Rule-program ceiling for the text track, all 1000 tasks of each file: a program that reads only the prompt text (regular expressions and `Decimal` arithmetic, no model) scores sw-recall 0.999 / 0.999, precision 0.988 / 0.987, verdict accuracy 0.997 / 0.997, located recall 0.999 / 0.999 on v0.2 / v0.3. The frozen bar for writing 'the text track is solved by parsing and arithmetic' was 0.99 recall and 0.99 precision on both files; precision misses it, so that sentence is not written. What the row does show: a text-track score measures whether a model can do what this program does. The program and the oracle disagree on 13 / 14 tasks. Post hoc: every one is a RETAINAGE_ERROR on a form where line 2 times the retainage rate ends in exactly half a cent; the oracle rounds a binary float there and the program rounds half-up, so the gold on those tasks is set by float representation, not by a stated rounding rule.
 
 7B extract-then-verify adapter on the official scan, first 50 tasks (`docs/ROUND3_RESULTS.json`, not reproducible from this repo): field accuracy 0.852, severity-weighted recall 1.000, precision 0.174, FP/task 5.14, corrected-figure exact match 0.887 (scored against v0.1 gold strings). Precision and exact-match targets are missed. No frontier model has been scored on the full benchmark.
 
@@ -109,10 +131,16 @@ Contamination monitor (`docs/CONTAMINATION_AUDIT.json`): published train sets vs
 <!-- status:end -->
 
 Reproduce: `make sync && make validate` (Linux or macOS, Python 3.12, no GPU,
-no API key), then `make floors-check path-a-check status-check`.
+no API key), then `make floors-check path-a-check gap-check trained-baseline-check
+lm-row-check status-check`. The language-model rows are re-scored from the
+committed raw completions; regenerating the completions needs
+llama-cpp-python and the two GGUF files named in `docs/LM_ZERO_SHOT.json`
+(`make lm-prompts lm-generate`, not part of `make validate`).
 
 What is not established: any 27B result; any frontier comparison on the full
-benchmark; training-seed variance for the Path A arms (one seed each, and
+benchmark; any language-model score on all 1,000 tasks of v0.2 or v0.3 (the
+zero-shot rows cover a clock-bounded subsample of two small models, one
+prompt, greedy decoding); training-seed variance for the Path A arms (one seed each, and
 the arms differ in size as well as source); validity on real pay
 applications (the benchmark is synthetic and its injections sit at fixed
 positions, see `injection_position_audit` in `docs/FLOORS.json`).

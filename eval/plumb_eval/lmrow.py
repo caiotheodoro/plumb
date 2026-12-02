@@ -1,0 +1,256 @@
+"""Zero-shot language-model rows from stored run records (R10 protocol).
+
+Everything here is recomputed from `raw_completion` strings and the task
+files: parse, score, comparators on the same sample, paired contrasts with
+bootstrap intervals, Holm adjustment, and the observed effort summed from
+the records. No model is called.
+"""
+
+from __future__ import annotations
+
+import hashlib
+
+import numpy as np
+
+from plumb_forge.schema import Task, Verdict
+from plumb_forge.score import (
+    score_located,
+    score_predictions,
+    summarize,
+    summarize_located,
+)
+from plumb_forge.verify import verify
+
+from . import floors as F
+from . import recorder, rule_program, textpayload
+from .gap import BOOT_SEED, RESAMPLES, row_arrays
+
+SALT = "plumb-r10"
+PLANNED = {"qwen2.5-0.5b-instruct-q4_k_m": 200,
+           "qwen2.5-1.5b-instruct-q4_k_m": 100}
+FLOOR = "cues_position_blind"
+COMPARATORS = ("always_pass", "flag_all", "cues_position_fixed",
+               "cues_position_blind", "oracle")
+
+
+def rule_predict(task: Task) -> Verdict:
+    return rule_program.check_payload(textpayload.render_payload(task))
+
+
+def _metrics(tasks: list[Task], preds: list[Verdict | None]) -> tuple[dict, list[dict]]:
+    rows = [score_predictions(t.expected, p) for t, p in zip(tasks, preds)]
+    loc = [score_located(t.expected, p) for t, p in zip(tasks, preds)]
+    s, sl = summarize(rows), summarize_located(loc)
+    m = {k: round(s[k], 4) for k in (
+        "severity_weighted_recall", "high_recall", "precision",
+        "false_positives_per_task", "verdict_accuracy", "flag_rate",
+        "parse_rate")}
+    m["n_emitted"] = int(s["n_emitted"])
+    if not m["n_emitted"]:
+        m["precision"] = None
+    m.update({k: (None if v is None else round(v, 4)) for k, v in sl.items()})
+    return m, rows
+
+
+def _ci(x: np.ndarray) -> list[float]:
+    return [round(float(np.percentile(x, 2.5)), 4),
+            round(float(np.percentile(x, 97.5)), 4)]
+
+
+def _boot(rows_a: list[dict], rows_b: list[dict] | None):
+    """Bootstrap draws of (sw-recall, verdict accuracy) for rows_a, or of
+    the paired difference a - b when rows_b is given."""
+    ca, ta, va = row_arrays(rows_a)
+    n = len(ca)
+    rng = np.random.default_rng(BOOT_SEED)
+    idx = rng.integers(0, n, size=(RESAMPLES, n))
+
+    def sw(c, t):
+        den = t[idx].sum(1)
+        return np.divide(c[idx].sum(1), den, out=np.ones(RESAMPLES), where=den > 0)
+
+    a_sw, a_v = sw(ca, ta), va[idx].mean(1)
+    if rows_b is None:
+        return a_sw, a_v
+    cb, tb, vb = row_arrays(rows_b)
+    return a_sw - sw(cb, tb), a_v - vb[idx].mean(1)
+
+
+def _p(d: np.ndarray) -> float:
+    """Two-sided bootstrap p-value for 'difference = 0'."""
+    return float(min(1.0, 2 * min((d <= 0).mean(), (d >= 0).mean())))
+
+
+def contrast(rows_a: list[dict], rows_b: list[dict]) -> dict:
+    sa, sb = summarize(rows_a), summarize(rows_b)
+    d_sw, d_v = _boot(rows_a, rows_b)
+    return {
+        "severity_weighted_recall": {
+            "diff": round(sa["severity_weighted_recall"]
+                          - sb["severity_weighted_recall"], 4),
+            "ci95": _ci(d_sw), "p_boot": round(_p(d_sw), 4)},
+        "verdict_accuracy": {
+            "diff": round(sa["verdict_accuracy"] - sb["verdict_accuracy"], 4),
+            "ci95": _ci(d_v), "p_boot": round(_p(d_v), 4)},
+    }
+
+
+def holm(ps: dict[str, float]) -> dict[str, float]:
+    """Holm step-down adjusted p-values."""
+    order = sorted(ps, key=lambda k: ps[k])
+    m, run, out = len(order), 0.0, {}
+    for i, k in enumerate(order):
+        run = max(run, min(1.0, (m - i) * ps[k]))
+        out[k] = round(run, 4)
+    return out
+
+
+def effort(records: list[dict]) -> dict:
+    return {
+        "calls": len(records),
+        "wall_s": round(sum(r["wall_s"] for r in records), 1),
+        "cpu_s": round(sum(r["cpu_s"] for r in records), 1),
+        "prompt_tokens": sum(r["prompt_tokens"] for r in records),
+        "completion_tokens": sum(r["completion_tokens"] for r in records),
+        "gpu_s": 0, "usd": 0, "labels": 0,
+        "how": "observed: summed from the run records (per-call wall clock "
+               "and process CPU time of the generating process); model load "
+               "time is not included",
+    }
+
+
+def model_block(name: str, records: dict[str, dict], a: list[Task],
+                b: list[Task]) -> dict:
+    """Analysis for one model on the longest answered prefix."""
+    ba, bb = {t.task_id: t for t in a}, {t.task_id: t for t in b}
+    order = recorder.subset_order([t.task_id for t in a], SALT)
+    n = recorder.complete_prefix(order, ba, bb, records)
+    ids = order[:n]
+    used, out = {}, {"planned_n": PLANNED.get(name), "n": n, "versions": {}}
+    rows_by_v = {}
+    for v, by in (("0.2", ba), ("0.3", bb)):
+        tasks = [by[i] for i in ids]
+        recs = [recorder.completion_for(t, records) for t in tasks]
+        for r in recs:
+            used[r["prompt_sha256"]] = r
+        preds = [recorder.parse_completion(r["raw_completion"]) for r in recs]
+        m, rows = _metrics(tasks, preds)
+        s_sw, s_v = _boot(rows, None)
+        m["ci95"] = {"severity_weighted_recall": _ci(s_sw),
+                     "verdict_accuracy": _ci(s_v)}
+        m["truncated_completions"] = sum(
+            1 for r in recs if r["finish_reason"] != "stop")
+        # Post hoc (R11), not the registered row: the same completions
+        # with the out-of-vocabulary verdict string "FAIL" read as "FLAG".
+        # Added after the completions were read; it shows how much of the
+        # row the strict parse rule decides.
+        lenient = [recorder.parse_completion(
+            r["raw_completion"].replace('"verdict": "FAIL"', '"verdict": "FLAG"'))
+            for r in recs]
+        lm_, _ = _metrics(tasks, lenient)
+        m["post_hoc_fail_read_as_flag"] = {
+            "completions_with_verdict_FAIL": sum(
+                1 for r in recs if '"verdict": "FAIL"' in r["raw_completion"]),
+            **{k: lm_[k] for k in (
+                "severity_weighted_recall", "precision", "verdict_accuracy",
+                "located_recall", "parse_rate", "n_emitted", "flag_rate")}}
+        comps, comp_rows = {}, {}
+        fl = F.predictors(0)
+        for cname in COMPARATORS:
+            comps[cname], comp_rows[cname] = _metrics(
+                tasks, [fl[cname](t) for t in tasks])
+        comps["rule_program"], comp_rows["rule_program"] = _metrics(
+            tasks, [rule_predict(t) for t in tasks])
+        out["versions"]["v" + v] = {
+            "n_flag": sum(1 for t in tasks if t.expected.exceptions),
+            "model": m, "comparators": comps,
+            "model_minus_" + FLOOR: contrast(rows, comp_rows[FLOOR]),
+        }
+        rows_by_v[v] = rows
+    out["shortcut_gap_v0.2_minus_v0.3"] = contrast(rows_by_v["0.2"], rows_by_v["0.3"])
+    out["tasks_whose_prompt_differs_between_versions"] = sum(
+        1 for i in ids if textpayload.prompt_sha256(textpayload.messages(ba[i]))
+        != textpayload.prompt_sha256(textpayload.messages(bb[i])))
+    first = next(iter(used.values())) if used else None
+    if first:
+        out["run"] = {k: first[k] for k in (
+            "model_id", "model_file_sha256", "model_file_bytes", "decoding",
+            "runtime", "threads", "cpu", "gpu", "prompt_version")}
+    out["effort_analysed_sample"] = effort(list(used.values()))
+    out["effort_all_recorded_calls"] = effort(list(records.values()))
+    out["sample_ids_sha256"] = hashlib.sha256("\n".join(ids).encode()).hexdigest()
+    return out
+
+
+def _retainage_diag(t: Task) -> dict:
+    """Post hoc (R11): added after the disagreements were seen, to say why
+    each one happens. Exact product of line 2 and the retainage rate, the
+    oracle's binary-float rounding of it, and the half-up rounding."""
+    from decimal import ROUND_HALF_UP, Decimal
+    c = Decimal(f"{t.payapp.completed_stored:.2f}")
+    r = Decimal(f"{t.context.retainage_pct:.4f}")
+    exact = c * r
+    return {
+        "completed_stored": str(c), "retainage_rate": str(r),
+        "less_retainage_on_form": f"{t.payapp.less_retainage:.2f}",
+        "exact_product": str(exact),
+        "oracle_float_rounding": f"{round(t.payapp.completed_stored * t.context.retainage_pct, 2):.2f}",
+        "half_up_rounding": str(exact.quantize(Decimal("0.01"), ROUND_HALF_UP)),
+        "exact_half_cent_tie": (exact * 1000) % 10 == 5 and exact * 1000 == (exact * 1000).to_integral_value(),
+    }
+
+
+def rule_program_block(a: list[Task], b: list[Task]) -> dict:
+    """The rule program on every task of both files, and every task where
+    it and the oracle disagree on the multiset of exception types."""
+    out = {}
+    for v, tasks in (("0.2", a), ("0.3", b)):
+        preds = [rule_predict(t) for t in tasks]
+        m, _ = _metrics(tasks, preds)
+        diff = []
+        for t, p in zip(tasks, preds):
+            g = sorted(e.type.value for e in verify(t.payapp, t.context).exceptions)
+            q = sorted(e.type.value for e in p.exceptions)
+            if g != q:
+                diff.append({"task_id": t.task_id, "oracle": g, "rule_program": q,
+                             "post_hoc_retainage_diagnostic": _retainage_diag(t)})
+        m["n"] = len(tasks)
+        m["disagreements_with_oracle"] = diff
+        out["v" + v] = m
+    return out
+
+
+def build_report(runs: dict[str, dict[str, dict]], a: list[Task],
+                 b: list[Task]) -> dict:
+    models = {name: model_block(name, recs, a, b) for name, recs in runs.items()}
+    ps = {}
+    for name, blk in models.items():
+        for v, vb in blk["versions"].items():
+            for metric, c in vb["model_minus_" + FLOOR].items():
+                ps[f"{name}|{v}|minus_floor|{metric}"] = c["p_boot"]
+        for metric, c in blk["shortcut_gap_v0.2_minus_v0.3"].items():
+            ps[f"{name}|gap|{metric}"] = c["p_boot"]
+    order = recorder.subset_order([t.task_id for t in a], SALT)
+    return {
+        "what": "Zero-shot open-weights language-model rows on the text "
+                "track of benchmark v0.2 and v0.3, recomputed from the raw "
+                "completions in docs/artifacts/lm_zero_shot/. Protocol: "
+                "docs/DECISIONS.md 2026-12-02 (R10); result entry R11. "
+                "Regenerate with `make lm-row`.",
+        "prompt_version": textpayload.PROMPT_VERSION,
+        "system_prompt_sha256": hashlib.sha256(
+            textpayload.system_prompt().encode()).hexdigest(),
+        "sample": {"order": f"sha256('{SALT}:' + task_id)",
+                   "order_sha256": hashlib.sha256(
+                       "\n".join(order).encode()).hexdigest(),
+                   "rule": "longest prefix answered on both versions; the "
+                           "run was ended by a clock (R10, decision 5)"},
+        "bootstrap": {"unit": "task", "resamples": RESAMPLES, "seed": BOOT_SEED,
+                      "interval": "percentile 95%"},
+        "floor": FLOOR,
+        "models": models,
+        "holm": {"family_size": len(ps), "p_boot": ps, "p_holm": holm(ps),
+                 "note": "p_boot has resolution 2/resamples; 0.0 means "
+                         "below it"},
+        "rule_program_full_benchmark": rule_program_block(a, b),
+    }

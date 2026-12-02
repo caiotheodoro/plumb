@@ -129,6 +129,7 @@ def render() -> str:
         "",
     ]
     out += _twin_section(fl)
+    out += _lm_section()
     o = r3["official_scan"]
     out += [
         f"7B extract-then-verify adapter on the official scan, first "
@@ -163,6 +164,174 @@ def render() -> str:
         END,
     ]
     return "\n".join(out)
+
+
+_LM_NAMES = [("qwen2.5-0.5b-instruct-q4_k_m", "Qwen2.5-0.5B-Instruct (Q4_K_M)"),
+             ("qwen2.5-1.5b-instruct-q4_k_m", "Qwen2.5-1.5B-Instruct (Q4_K_M)")]
+_LM_COMPARATORS = [
+    ("always_pass", "always PASS"),
+    ("cues_position_fixed", "five position-tied cues, no arithmetic"),
+    ("cues_position_blind", "five position-blind cues, no arithmetic"),
+    ("rule_program", "rule program on the same text (regex + Decimal, no model)"),
+]
+
+
+def _opt(x) -> str:
+    return "n/a" if x is None else _f(x)
+
+
+def _hp(lm: dict, p: float) -> str:
+    """A bootstrap p of 0 means 'below the resolution'; after Holm that is
+    below family size x 2 / resamples."""
+    if p == 0:
+        return f"< {lm['holm']['family_size'] * 2 / lm['bootstrap']['resamples']:.4f}"
+    return f"{p:.4f}"
+
+
+def _lm_reading(c: dict, p_holm: float) -> str:
+    """The R10 reading rule: a 95% interval that excludes 0 and a
+    Holm-adjusted p below 0.05, or 'not separated'."""
+    lo, hi = c["ci95"]
+    if p_holm < 0.05 and hi < 0:
+        return "below"
+    if p_holm < 0.05 and lo > 0:
+        return "above"
+    return "not separated"
+
+
+def _lm_section() -> list[str]:
+    lm = _load("LM_ZERO_SHOT.json")
+    rp = lm["rule_program_full_benchmark"]
+    hp = lm["holm"]["p_holm"]
+    out = [
+        "Zero-shot open-weights language models on the text track, v0.2 and "
+        "v0.3 (`make lm-row-check`, `docs/LM_ZERO_SHOT.json`; raw completions "
+        "in `docs/artifacts/lm_zero_shot/`; protocol frozen before the run, "
+        "`docs/DECISIONS.md` R10). The prompt prints every field the oracle "
+        "reads and the nine types with their severities. Each model answered "
+        "a hash-ordered subsample that a clock ended, not the full file: "
+        + "; ".join(f"{lab} {lm['models'][k]['n']} of "
+                    f"{lm['models'][k]['planned_n']} planned tasks"
+                    for k, lab in _LM_NAMES if k in lm["models"])
+        + ". Greedy decoding, CPU only, no fine-tuning, no few-shot examples.",
+        "",
+        "| Row | n | sw-recall v0.2 [95% CI] | v0.3 [95% CI] | precision v0.2 | v0.3 "
+        "| verdict acc. v0.2 | v0.3 | located recall v0.2 | v0.3 | parse rate v0.2 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for k, lab in _LM_NAMES:
+        if k not in lm["models"]:
+            continue
+        blk = lm["models"][k]
+        a, b = blk["versions"]["v0.2"], blk["versions"]["v0.3"]
+        ma, mb = a["model"], b["model"]
+        out.append(
+            f"| {lab} | {blk['n']} | {_f(ma['severity_weighted_recall'])} "
+            f"{_ci(ma['ci95']['severity_weighted_recall'])} | "
+            f"{_f(mb['severity_weighted_recall'])} "
+            f"{_ci(mb['ci95']['severity_weighted_recall'])} | "
+            f"{_opt(ma['precision'])} | {_opt(mb['precision'])} | "
+            f"{_f(ma['verdict_accuracy'])} | {_f(mb['verdict_accuracy'])} | "
+            f"{_f(ma['located_recall'])} | {_f(mb['located_recall'])} | "
+            f"{_f(ma['parse_rate'])} |")
+        for ck, clab in _LM_COMPARATORS:
+            ca_, cb_ = a["comparators"][ck], b["comparators"][ck]
+            out.append(
+                f"| {clab}, same {blk['n']} tasks | {blk['n']} | "
+                f"{_f(ca_['severity_weighted_recall'])} | "
+                f"{_f(cb_['severity_weighted_recall'])} | "
+                f"{_opt(ca_['precision'])} | {_opt(cb_['precision'])} | "
+                f"{_f(ca_['verdict_accuracy'])} | {_f(cb_['verdict_accuracy'])} | "
+                f"{_f(ca_['located_recall'])} | {_f(cb_['located_recall'])} | "
+                f"{_f(ca_['parse_rate'])} |")
+    out.append("")
+    sent = []
+    for k, lab in _LM_NAMES:
+        if k not in lm["models"]:
+            continue
+        blk = lm["models"][k]
+        parts = []
+        for v in ("v0.2", "v0.3"):
+            for metric, mlab in (("severity_weighted_recall", "sw-recall"),
+                                 ("verdict_accuracy", "verdict accuracy")):
+                c = blk["versions"][v]["model_minus_" + lm["floor"]][metric]
+                ph = hp[f"{k}|{v}|minus_floor|{metric}"]
+                parts.append(f"{mlab} {v} {_d(c['diff'])} {_ci(c['ci95'])}, "
+                             f"Holm p {_hp(lm, ph)}, {_lm_reading(c, ph)}")
+        gaps = []
+        for metric, mlab in (("severity_weighted_recall", "sw-recall"),
+                             ("verdict_accuracy", "verdict accuracy")):
+            c = blk["shortcut_gap_v0.2_minus_v0.3"][metric]
+            ph = hp[f"{k}|gap|{metric}"]
+            gaps.append(f"{mlab} {_d(c['diff'])} {_ci(c['ci95'])}, Holm p "
+                        f"{_hp(lm, ph)}, "
+                        + ("position-sensitive" if _lm_reading(c, ph) != "not separated"
+                           else "not separated from 0"))
+        ph_ = [blk["versions"][v]["model"]["post_hoc_fail_read_as_flag"]
+               for v in ("v0.2", "v0.3")]
+        if any(x["completions_with_verdict_FAIL"] for x in ph_):
+            gaps.append(
+                "post hoc, not the registered row: "
+                f"{ph_[0]['completions_with_verdict_FAIL']} / "
+                f"{ph_[1]['completions_with_verdict_FAIL']} completions wrote "
+                "the verdict `FAIL`, which the frozen rule counts as a parse "
+                "miss; read as `FLAG` they give sw-recall "
+                f"{_f(ph_[0]['severity_weighted_recall'])} / "
+                f"{_f(ph_[1]['severity_weighted_recall'])}, precision "
+                f"{_opt(ph_[0]['precision'])} / {_opt(ph_[1]['precision'])}, "
+                f"verdict accuracy {_f(ph_[0]['verdict_accuracy'])} / "
+                f"{_f(ph_[1]['verdict_accuracy'])}, parse rate "
+                f"{_f(ph_[0]['parse_rate'])} / {_f(ph_[1]['parse_rate'])}")
+        e = blk["effort_all_recorded_calls"]
+        sent.append(
+            f"{lab} minus the position-blind cue floor: " + "; ".join(parts)
+            + f". Its v0.2 minus v0.3 gap: " + "; ".join(gaps)
+            + f" ({blk['tasks_whose_prompt_differs_between_versions']} of "
+            f"{blk['n']} tasks have a different prompt on v0.3). Observed "
+            f"effort, all recorded calls: {e['calls']} calls, "
+            f"{e['cpu_s']:.0f} CPU-seconds, {e['wall_s']:.0f} wall-seconds "
+            f"on a shared machine, no GPU, USD 0.")
+    out += [
+        " ".join(sent) + f" Holm adjusts the {lm['holm']['family_size']} "
+        "contrasts in this paragraph together. The cue floors emit no line, "
+        "so their located recall is 0 by construction.",
+        "",
+    ]
+    ra, rb = rp["v0.2"], rp["v0.3"]
+    solved = all(m["severity_weighted_recall"] >= 0.99 and m["precision"] >= 0.99
+                 for m in (ra, rb))
+    na, nb = (len(m["disagreements_with_oracle"]) for m in (ra, rb))
+    ties = all(d["post_hoc_retainage_diagnostic"]["exact_half_cent_tie"]
+               and set(d["oracle"]) ^ set(d["rule_program"]) == {"RETAINAGE_ERROR"}
+               for m in (ra, rb) for d in m["disagreements_with_oracle"])
+    out += [
+        "Rule-program ceiling for the text track, all "
+        f"{ra['n']} tasks of each file: a program that reads only the prompt "
+        "text (regular expressions and `Decimal` arithmetic, no model) scores "
+        f"sw-recall {_f(ra['severity_weighted_recall'])} / "
+        f"{_f(rb['severity_weighted_recall'])}, precision "
+        f"{_f(ra['precision'])} / {_f(rb['precision'])}, verdict accuracy "
+        f"{_f(ra['verdict_accuracy'])} / {_f(rb['verdict_accuracy'])}, located "
+        f"recall {_f(ra['located_recall'])} / {_f(rb['located_recall'])} on "
+        "v0.2 / v0.3. "
+        + ("Both files clear the frozen 0.99 / 0.99 bar: the text track is "
+           "solved by parsing and arithmetic, and every text-track row above "
+           "should be read against that. " if solved else
+           "The frozen bar for writing 'the text track is solved by parsing "
+           "and arithmetic' was 0.99 recall and 0.99 precision on both "
+           "files; precision misses it, so that sentence is not written. "
+           "What the row does show: a text-track score measures whether a "
+           "model can do what this program does. ")
+        + f"The program and the oracle disagree on {na} / {nb} tasks. "
+        + ("Post hoc: every one is a RETAINAGE_ERROR on a form where line 2 "
+           "times the retainage rate ends in exactly half a cent; the oracle "
+           "rounds a binary float there and the program rounds half-up, so "
+           "the gold on those tasks is set by float representation, not by "
+           "a stated rounding rule." if ties else
+           "Post hoc diagnostics for each are in the result file."),
+        "",
+    ]
+    return out
 
 
 _TWIN_ROWS = [
@@ -280,7 +449,7 @@ def _twin_section(fl: dict) -> list[str]:
         f"Observed effort for the {e['n_runs']} runs: "
         f"{e['cpu_s_training_and_inference_sum']:.0f} CPU-seconds on one "
         f"thread each, peak memory {e['max_rss_mb']} MB, no GPU, no model "
-        "API call, external cost USD 0. No language model, local or hosted, "
+        "API call, external cost USD 0. Language-model rows on v0.3 are in the next section: no trained cell above is a language model, "
         "has been scored on v0.3.",
         "",
     ]
