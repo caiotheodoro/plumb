@@ -20,7 +20,7 @@ from pathlib import Path
 
 from plumb_forge.schema import Task
 from plumb_forge.verify import regold
-from plumb_forge.version import BENCHMARK_VERSION, VERSION_KEY
+from plumb_forge.version import VERSION_KEY, tasks_version
 
 SYSTEM_PROMPT_TEXT = (
     "You are a construction pay-application QC reviewer. You are given the "
@@ -152,16 +152,19 @@ def build_eval_records(benchmark_jsonl: Path, out: Path) -> dict:
              for line in benchmark_jsonl.read_text().splitlines()
              if line.strip()]
     n_stale = regold(tasks)
+    # The version of the task file. A position-twin (v0.3) file yields v0.3
+    # records, which the Path A eval (pinned to the default version) refuses.
+    version = tasks_version(tasks, str(benchmark_jsonl))
     recs = [{
         "task_id": t.task_id,
         "difficulty": t.difficulty,
         "text": render_text(t),
         "expected_forge": t.expected.model_dump(mode="json"),
-        VERSION_KEY: BENCHMARK_VERSION,
+        VERSION_KEY: version,
     } for t in tasks]
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w") as f:
         for r in recs:
             f.write(json.dumps(r) + "\n")
     return {"n": len(recs), "out": str(out), "regolded": n_stale,
-            VERSION_KEY: BENCHMARK_VERSION}
+            VERSION_KEY: version}

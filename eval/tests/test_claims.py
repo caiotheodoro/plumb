@@ -76,8 +76,14 @@ def test_v01_evidence_is_the_same_benchmark():
     assert fl["benchmark"] == v01["benchmark"]
     assert v01["gold_figure_audit"]["rejecting_true_value"] > 0
     assert fl["gold_figure_audit"]["rejecting_true_value"] == 0
-    for name, m in fl["floors"].items():
-        for k, v in m.items():
+    # Every row of the frozen v0.1 file is still present and still compared.
+    # The only rows v0.2 has beyond it are the cue floors added on 2026-12-02
+    # (docs/DECISIONS.md R8), which the frozen file cannot contain.
+    from plumb_eval.floors import CUE_FLOORS
+    assert set(fl["floors"]) - set(v01["floors"]) == set(CUE_FLOORS)
+    assert set(v01["floors"]) <= set(fl["floors"])
+    for name in v01["floors"]:
+        for k, v in fl["floors"][name].items():
             if k != "corrected_figure_exact_match":
                 assert v == v01["floors"][name][k], (name, k)
 

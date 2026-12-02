@@ -173,3 +173,61 @@ def test_build_eval_records_refuses_to_relabel(tmp_path):
     with pytest.raises(ValueError, match="refusing to re-label"):
         build_eval_records(src, out)
     assert not out.exists()
+
+
+# --- position twin (benchmark v0.3): records carry the file's own version ---
+
+def test_position_twin_records_are_stamped_v03_and_refused_by_path_a(tmp_path):
+    from plumb_curriculum.evalrun import load_eval_records
+    from plumb_forge.generate import benchmark_tasks
+    from plumb_forge.version import BenchmarkVersionError
+    twin = benchmark_tasks(777, 4, position_seed=303)
+    src = tmp_path / "twin.jsonl"
+    src.write_text("".join(t.model_dump_json() + "\n" for t in twin))
+    out = tmp_path / "out.jsonl"
+    st = build_eval_records(src, out)
+    assert st["benchmark_version"] == "0.3" and st["regolded"] == 0
+    assert all(json.loads(l)["benchmark_version"] == "0.3" for l in open(out))
+    # Path A artifacts are pinned to v0.2: a v0.3 records file is not scored
+    # into them silently.
+    with pytest.raises(BenchmarkVersionError, match="v0.3"):
+        load_eval_records(out)
+
+
+def test_a_task_file_mixing_versions_yields_no_records(tmp_path):
+    from plumb_forge.generate import benchmark_tasks
+    from plumb_forge.version import BenchmarkVersionError
+    mixed = benchmark_tasks(777, 2) + benchmark_tasks(777, 2, position_seed=303)
+    src = tmp_path / "mixed.jsonl"
+    src.write_text("".join(t.model_dump_json() + "\n" for t in mixed))
+    out = tmp_path / "out.jsonl"
+    with pytest.raises(BenchmarkVersionError, match="several"):
+        build_eval_records(src, out)
+    assert not out.exists()
+
+
+def test_compare_curricula_refuses_mixed_benchmark_versions(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+    script = Path(__file__).resolve().parents[1] / "scripts" / "compare_curricula.py"
+    m = {"parse_rate": 1.0, "severity_weighted_recall": 0.5, "high_recall": 0.5,
+         "precision": 0.5, "corrected_figure_exact_match": 0.5}
+
+    def write(run, version):
+        art = {"n": 10, "metrics": m}
+        if version:
+            art["benchmark_version"] = version
+        (tmp_path / f"eval-{run}.json").write_text(json.dumps(art))
+
+    def run(*runs):
+        return subprocess.run([sys.executable, str(script), "--eval-dir",
+                               str(tmp_path), "--runs", *runs],
+                              capture_output=True, text=True)
+    write("a", "0.2"); write("b", "0.2"); write("c", "0.3"); write("d", None)
+    ok = run("a", "b")
+    assert ok.returncode == 0 and "benchmark version: 0.2" in ok.stdout
+    for other in ("c", "d"):
+        bad = run("a", other)
+        assert bad.returncode == 2 and "refusing to compare" in bad.stdout
+        assert "0.500" not in bad.stdout      # no table printed

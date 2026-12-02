@@ -26,16 +26,27 @@ def main() -> int:
     opts = ap.parse_args()
 
     rows = []
+    versions = {}
     for run in opts.runs:
         p = Path(opts.eval_dir) / f"eval-{run}.json"
         if not p.exists():
             print(f"[warn] missing {p}")
             continue
         art = json.loads(p.read_text())
+        versions[run] = art.get("benchmark_version")
         m = art.get("metrics", {})
         rows.append({"run": run, "n": art.get("n"), **{k: m.get(k) for k in METRICS},
                      "wall_s": round(art.get("metrics", {}).get("generation_seconds", 0))})
 
+    if len(set(versions.values())) > 1:
+        # v0.1 (unstamped), v0.2 and the position twin v0.3 are scored
+        # against different gold or different task content: no shared table.
+        print("refusing to compare artifacts of different benchmark versions: "
+              + ", ".join(f"{r}={'unstamped' if v is None else 'v' + str(v)}"
+                          for r, v in versions.items()))
+        return 2
+    print(f"benchmark version: "
+          f"{next(iter(versions.values()), None) or 'unstamped'}")
     print(f"{'run':12s} {'n':>5s} {'parse':>6s} {'sw-recall':>9s} {'high':>6s} "
           f"{'prec':>6s} {'exact':>6s}")
     for r in rows:

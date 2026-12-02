@@ -398,3 +398,29 @@ def test_resume_refuses_rows_of_another_benchmark_version(tmp_path: Path, stale)
     with pytest.raises(BenchmarkVersionError):
         run_benchmark(tasks_file, "mock", 1, out)
     assert out.read_text() == before  # nothing appended, nothing rewritten
+
+
+def test_position_twin_rows_are_stamped_v03_and_do_not_mix_with_v02(tmp_path: Path):
+    """benchmark v0.3 (position twin) rows carry 0.3, and neither file's
+    results can be resumed with the other's tasks."""
+    from plumb_forge.generate import benchmark_tasks
+    fixed = benchmark_tasks(777, 2)
+    twin = benchmark_tasks(777, 2, position_seed=303)
+    f2, f3 = tmp_path / "v02.jsonl", tmp_path / "v03.jsonl"
+    _write_tasks(f2, *fixed)
+    _write_tasks(f3, *twin)
+    out3 = tmp_path / "r3.jsonl"
+    res = run_benchmark(f3, "mock", 1, out3)
+    rows = [json.loads(ln) for ln in out3.read_text().splitlines() if ln.strip()]
+    assert res["benchmark_version"] == "0.3"
+    assert len(rows) == 2 and all(r["benchmark_version"] == "0.3" for r in rows)
+    before = out3.read_text()
+    with pytest.raises(BenchmarkVersionError):
+        run_benchmark(f2, "mock", 1, out3)          # v0.2 tasks into v0.3 rows
+    assert out3.read_text() == before
+    out2 = tmp_path / "r2.jsonl"
+    run_benchmark(f2, "mock", 1, out2)
+    before = out2.read_text()
+    with pytest.raises(BenchmarkVersionError):
+        run_benchmark(f3, "mock", 1, out2)          # v0.3 tasks into v0.2 rows
+    assert out2.read_text() == before
