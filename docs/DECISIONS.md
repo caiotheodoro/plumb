@@ -1184,3 +1184,82 @@ only with measured evidence.
   `expected` (R3, unchanged); the Hub `benchmark` config, Hub model cards
   and the published blog are not updated by this commit - the files here
   are the sources, and pushing them is an operator action.
+
+## 2026-12-02 — Refinement R8 — protocol freeze: position twin (benchmark v0.3), cue floors, shortcut gap, ten-seed trained baseline
+- Status: **protocol, written before any score on v0.3 exists.** This entry
+  is committed before the floors, the gap or any training run is computed
+  on the v0.3 file. Results go in a later entry (R9). A change to anything
+  below after this commit is a deviation and is recorded as one in R9.
+- Not a blind pre-registration: the design comes from probes that earlier
+  review teams ran in `/tmp` on two other position seeds, and their numbers
+  were read before this entry was written. This is an in-repo replication on
+  a new position seed with the reading fixed in advance. The forecasts from
+  those probes are stated below so the result can be compared with them.
+- Question: does benchmark v0.2 distinguish a checker from a position
+  reader, and can the repo measure the difference with a locally trained
+  baseline and a full effort record?
+- Decision 1, twin: `plumb_forge.generate` gains a position mode. Fixed
+  mode (default) is v0.2, unchanged. Random mode draws the line of a
+  MATH_ERROR, OVERPAYMENT and PERCENT_OVERSTATED injection and the source
+  and insertion index of a DOUBLE_COUNT line from a separate
+  `random.Random(position_seed)`; MATH_ERROR and OVERPAYMENT never share a
+  line; the main stream is untouched. Random-mode tasks carry
+  `benchmark_version: "0.3"` and `position_seed`. Benchmark seed 777,
+  n=1000, position seed **303**.
+- Decision 2, identity gates (checked before this commit, no score
+  involved): the v0.2 task file is byte-identical to the pre-change file
+  (sha256 `dd118700497aa1096c2216a5392b3ee0ce6b31289f32b5e88dcfce78bfaa1cbe`,
+  2,002,838 bytes); v0.3 has the same 1000 task ids in the same order and
+  the same gold type multiset on 1000 of 1000 tasks; 367 of 1000 tasks
+  differ in content. Signature and image digests of v0.2 must equal the
+  committed `docs/FLOORS.json` values; a test pins this.
+- Decision 3, floors on both files: the existing rows plus three cue rule
+  sets — five position-tied cues with no arithmetic; the same plus one
+  line-1 subtraction (labelled as arithmetic); five position-blind cues.
+  The comparator for a model row is the best model-free row on the same
+  file, not always-FLAG.
+- Decision 4, shortcut gap: metric on v0.2 minus metric on v0.3 for the
+  same predictor, paired by task id, percentile bootstrap over tasks,
+  10,000 resamples, numpy seed 11, for severity-weighted recall and verdict
+  accuracy. Positive controls: `oracle_first_last`, `cues_position_fixed`.
+  Negative controls: `oracle`, `flag_all`, `context_only`,
+  `cues_position_blind`.
+- Decision 5, trained baseline: a 2-layer transformer encoder over
+  per-line feature slots (d=64, 4 heads, feed-forward 128, no dropout; 8
+  features per line, 11 summary features; 9 sigmoid outputs, threshold 0.5),
+  60 epochs, batch 50, 1,200 steps, AdamW (weight decay 0.01), OneCycleLR
+  max 2e-3, one thread. Two arms: `pos` (learned front and back position
+  embeddings) and `nopos` (none; permutation-invariant control). Two
+  training files: seed 4242, n=1000, fixed positions, and the same with
+  position seed 304. Model seeds 0–9. 40 runs. No hyperparameter search,
+  no early stopping, no model selection; seed 777 is never used for
+  training or for any choice. Scored with `score_predictions` and
+  `summarize` on v0.2 and v0.3. Interval: two-level percentile bootstrap
+  over seeds and tasks, 10,000 resamples, numpy seed 11.
+- Decision 6, contamination: `plumb_forge.contamination.report` for both
+  training files against both benchmark files must read 0 exact and 0
+  near-duplicate, or no trained row is reported.
+- Reading, fixed now:
+  - Every negative-control gap is exactly 0 and both positive-control
+    intervals exclude 0 → the instrument is valid; continue.
+  - Any negative-control gap is not 0 → the twin is not a pure position
+    change; v0.3 is not shipped and nothing below is reported as a result.
+  - `pos` trained on fixed positions has a gap interval excluding 0 and
+    `pos` trained on random positions has one including 0 → the probe
+    result replicates on a versioned file; the gap is the result.
+  - `pos`/fixed gap interval includes 0 → it does not replicate. The null
+    is published. No further seeds, no other architecture.
+  - v0.2 and v0.3 order the two `pos` arms oppositely with both
+    contrast intervals excluding 0 → v0.2 alone mis-ranks; stated in the
+    README status block.
+- Forecasts from the probes (other position seeds; not results):
+  first/last share of line-level gold about 0.29 to 0.35 on v0.3 (0.983 on
+  v0.2); `oracle_first_last` severity-weighted recall about 0.74 to 0.77
+  (0.992 on v0.2); `pos`/fixed gap about 0.10.
+- Scope limits, stated before the result: the trained baseline reads
+  hand-built numeric slots, including the residual of each line's
+  this-period check; it is not a language model and says nothing about
+  what one would do. v0.3 removes the position shortcut only: the
+  position-blind cues are untouched and are handled by comparator, not by
+  generator. Gold is still `verify()` output on synthetic forms. No model
+  API is called and no frontier-model result is produced.

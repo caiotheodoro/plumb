@@ -12,6 +12,16 @@ Floors (no reading of the pay-app arithmetic):
   context_only       two comparisons on contract-context fields; never reads
                      a schedule line
 
+Cue floors (precision 1.0 rule sets; the comparator for any model row is the
+best of these on the SAME file, not always-FLAG):
+  cues_position_fixed            five cues, no arithmetic, three of them tied
+                                 to the first / last schedule line
+  cues_position_fixed_plus_sub   the same plus ONE subtraction on line 1
+                                 (this row does arithmetic; it is labelled)
+  cues_position_blind            five cues, no arithmetic, no line position.
+                                 Identical on v0.2 and v0.3 by construction:
+                                 randomising positions does not remove it.
+
 Controls on the instrument itself:
   oracle             stored gold; must be 1.0 everywhere (harness self-check)
   cent_exact         correct types, with every corrected figure RECOMPUTED
@@ -85,6 +95,76 @@ def context_only(task: Task) -> Verdict:
     if task.payapp.current_due > task.context.waiver_amount + 0.005:
         out.append(_bare(T.WAIVER_MISSING))
     return _verdict(out)
+
+
+# --- cue floors -----------------------------------------------------------
+# Each cue is one comparison on fields the T-text prompt prints. None sums a
+# column; only `_cue_math_line1` subtracts.
+
+def _cue_co(task: Task) -> list[Exception_]:
+    hit = any(co.applied_amount != 0 for co in task.context.change_orders)
+    return [_bare(T.CO_EXCEEDED)] if hit else []
+
+
+def _cue_waiver(task: Task) -> list[Exception_]:
+    hit = task.context.waiver_amount != task.payapp.current_due
+    return [_bare(T.WAIVER_MISSING)] if hit else []
+
+
+def _cue_dup_first_last(task: Task) -> list[Exception_]:
+    d = [l.description for l in task.payapp.lines]
+    return [_bare(T.DOUBLE_COUNT)] if len(d) > 1 and d[0] == d[-1] else []
+
+
+def _cue_dup_any(task: Task) -> list[Exception_]:
+    d = [l.description for l in task.payapp.lines]
+    return [_bare(T.DOUBLE_COUNT)] if len(set(d)) != len(d) else []
+
+
+def _cue_pct_line1(task: Task) -> list[Exception_]:
+    hit = task.payapp.lines[0].percent_complete > 1
+    return [_bare(T.PERCENT_OVERSTATED)] if hit else []
+
+
+def _cue_pct_any(task: Task) -> list[Exception_]:
+    hit = any(l.percent_complete > 1 for l in task.payapp.lines)
+    return [_bare(T.PERCENT_OVERSTATED)] if hit else []
+
+
+def _cue_over_last(task: Task) -> list[Exception_]:
+    l = task.payapp.lines[-1]
+    return [_bare(T.OVERPAYMENT)] if l.cumulative > l.contract_amount + 0.005 else []
+
+
+def _cue_negative_balance_any(task: Task) -> list[Exception_]:
+    hit = any(l.balance < 0 for l in task.payapp.lines)
+    return [_bare(T.OVERPAYMENT)] if hit else []
+
+
+def _cue_math_line1(task: Task) -> list[Exception_]:
+    """The one subtraction: this-period vs cumulative - prior, line 1 only."""
+    l = task.payapp.lines[0]
+    prior = task.context.prior_cumulative.get(l.description, 0.0)
+    hit = abs(l.this_period - round(l.cumulative - prior, 2)) > 0.005
+    return [_bare(T.MATH_ERROR)] if hit else []
+
+
+def _cue_set(*cues) -> Callable[[Task], Verdict]:
+    def predict(task: Task) -> Verdict:
+        return _verdict([e for cue in cues for e in cue(task)])
+    return predict
+
+
+cues_position_fixed = _cue_set(_cue_co, _cue_waiver, _cue_dup_first_last,
+                               _cue_pct_line1, _cue_over_last)
+cues_position_fixed_plus_sub = _cue_set(_cue_co, _cue_waiver, _cue_dup_first_last,
+                                        _cue_pct_line1, _cue_over_last,
+                                        _cue_math_line1)
+cues_position_blind = _cue_set(_cue_co, _cue_waiver, _cue_dup_any,
+                               _cue_pct_any, _cue_negative_balance_any)
+
+CUE_FLOORS = ("cues_position_fixed", "cues_position_fixed_plus_sub",
+              "cues_position_blind")
 
 
 def oracle(task: Task) -> Verdict:
@@ -184,6 +264,9 @@ def predictors(seed: int = 0) -> dict[str, Callable[[Task], Verdict]]:
         "flag_high": flag_high,
         "random_one": make_random_one(seed),
         "context_only": context_only,
+        "cues_position_fixed": cues_position_fixed,
+        "cues_position_fixed_plus_sub": cues_position_fixed_plus_sub,
+        "cues_position_blind": cues_position_blind,
         "oracle": oracle,
         "cent_exact": cent_exact,
         "oracle_rounded": oracle_rounded,
@@ -231,15 +314,61 @@ def signature_digest(tasks: list[Task]) -> str:
     return hashlib.sha256("".join(t.signature for t in tasks).encode()).hexdigest()
 
 
-def generate_benchmark(seed: int = 777, n: int = 1000) -> list[Task]:
-    """Same draw sequence as `plumb_forge.cli benchmark`."""
-    from plumb_forge.generate import task
-    rng = random.Random(seed)
-    tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
-                  difficulty=round(rng.random(), 2)) for _ in range(n)]
-    for t in tasks:
-        t.partition = "benchmark"
-    return tasks
+def generate_benchmark(seed: int = 777, n: int = 1000,
+                       position_seed: int | None = None) -> list[Task]:
+    """Same draw sequence as `plumb_forge.cli benchmark` (it is the same
+    function). `position_seed` selects the v0.3 position twin."""
+    from plumb_forge.generate import benchmark_tasks
+    return benchmark_tasks(seed, n, position_seed)
+
+
+def image_digest(tasks: list[Task]) -> str:
+    return hashlib.sha256("".join(
+        t.image_payapp_sha256 for t in tasks).encode()).hexdigest()
+
+
+def best_cheap_floor(floors: dict[str, dict[str, float]]) -> dict:
+    """The comparator for a model row on this file: the model-free row with
+    the highest verdict accuracy among the floors that read no gold."""
+    names = ("always_pass", "flag_all", "flag_high", "random_one",
+             "context_only") + CUE_FLOORS
+    best = max(names, key=lambda k: (floors[k]["verdict_accuracy"],
+                                     floors[k]["severity_weighted_recall"]))
+    return {"predictor": best,
+            "verdict_accuracy": floors[best]["verdict_accuracy"],
+            "severity_weighted_recall": floors[best]["severity_weighted_recall"],
+            "precision": floors[best]["precision"]}
+
+
+def first_last_share(tasks: list[Task]) -> dict:
+    """Share of line-level gold exceptions cited on the first or last line."""
+    hit = total = 0
+    for d in position_audit(tasks).values():
+        hit += d["first"] + d["last"]
+        total += d["first"] + d["last"] + d["other"]
+    return {"first_or_last": hit, "line_level_gold": total,
+            "share": round(hit / total, 6) if total else None}
+
+
+def pairing_audit(a: list[Task], b: list[Task]) -> dict:
+    """Is `b` a pure position twin of `a`? Same ids in the same order, same
+    gold exception-type multiset per task, stored gold equal to the oracle."""
+    def types(t):
+        return sorted(e.type.value for e in t.expected.exceptions)
+    return {
+        "n": len(a),
+        "same_task_ids_in_order": [t.task_id for t in a] == [t.task_id for t in b],
+        "tasks_with_equal_gold_type_multiset":
+            sum(1 for x, y in zip(a, b) if types(x) == types(y)),
+        "tasks_with_equal_difficulty_state_and_summary_shape":
+            sum(1 for x, y in zip(a, b)
+                if (x.difficulty, x.context.state, len(x.payapp.lines))
+                == (y.difficulty, y.context.state, len(y.payapp.lines))),
+        "tasks_whose_content_signature_differs":
+            sum(1 for x, y in zip(a, b) if x.signature != y.signature),
+        "stored_gold_equals_fresh_oracle":
+            sum(1 for t in b if t.expected == verify(t.payapp, t.context)),
+    }
 
 
 def position_audit(tasks: list[Task]) -> dict:
@@ -258,27 +387,18 @@ def position_audit(tasks: list[Task]) -> dict:
     return dict(sorted(out.items()))
 
 
-def build_report(seed: int = 777, n: int = 1000, prefix: int = 200,
-                 floor_seed: int = 0) -> dict:
-    tasks = generate_benchmark(seed, n)
+POSITION_SEED = 303  # docs/DECISIONS.md, 2026-12-02: v0.3 position seed
+
+
+def _version_block(tasks: list[Task], prefix: int, floor_seed: int) -> dict:
     head = tasks[:prefix]
+    floors = run_floors(tasks, floor_seed)
     return {
-        "what": "Model-free floors and instrument controls for the Plumb "
-                "benchmark. Regenerate with `make floors`.",
-        "benchmark_version": BENCHMARK_VERSION,
-        "benchmark": {
-            "seed": seed, "n": n,
-            "n_flag": sum(1 for t in tasks if t.expected.verdict == "FLAG"),
-            "signature_digest_sha256": signature_digest(tasks),
-            "image_digest_sha256": hashlib.sha256("".join(
-                t.image_payapp_sha256 for t in tasks).encode()).hexdigest(),
-        },
-        "random_one_seed": floor_seed,
-        "verdict_accuracy_definition":
-            "predicted FLAG iff >=1 exception emitted; unparseable = wrong",
-        "floors": run_floors(tasks, floor_seed),
+        "floors": floors,
+        "best_cheap_floor": best_cheap_floor(floors),
         "gold_figure_audit": gold_figure_audit(tasks),
         "injection_position_audit": position_audit(tasks),
+        "line_level_gold_on_first_or_last_line": first_last_share(tasks),
         # Cheap drift gate: eval/tests/test_floors.py regenerates this prefix
         # and requires equality, so a generator/verifier/scorer change cannot
         # leave this file stale without a failing test.
@@ -287,5 +407,42 @@ def build_report(seed: int = 777, n: int = 1000, prefix: int = 200,
             "signature_digest_sha256": signature_digest(head),
             "floors": run_floors(head, floor_seed),
             "gold_figure_audit": gold_figure_audit(head),
+        },
+    }
+
+
+def build_report(seed: int = 777, n: int = 1000, prefix: int = 200,
+                 floor_seed: int = 0, position_seed: int = POSITION_SEED) -> dict:
+    from plumb_forge.version import POSITION_TWIN_VERSION, tasks_version
+    tasks = generate_benchmark(seed, n)
+    twin = generate_benchmark(seed, n, position_seed)
+    assert tasks_version(tasks) == BENCHMARK_VERSION
+    assert tasks_version(twin) == POSITION_TWIN_VERSION
+    return {
+        "what": "Model-free floors and instrument controls for the Plumb "
+                "benchmark. Regenerate with `make floors`.",
+        "benchmark_version": BENCHMARK_VERSION,
+        "benchmark": {
+            "seed": seed, "n": n,
+            "n_flag": sum(1 for t in tasks if t.expected.verdict == "FLAG"),
+            "signature_digest_sha256": signature_digest(tasks),
+            "image_digest_sha256": image_digest(tasks),
+        },
+        "random_one_seed": floor_seed,
+        "verdict_accuracy_definition":
+            "predicted FLAG iff >=1 exception emitted; unparseable = wrong",
+        **_version_block(tasks, prefix, floor_seed),
+        # The position twin. Same seed, ids and gold types; line-level
+        # injections at positions drawn from `position_seed`.
+        "v" + POSITION_TWIN_VERSION: {
+            "benchmark_version": POSITION_TWIN_VERSION,
+            "benchmark": {
+                "seed": seed, "n": n, "position_seed": position_seed,
+                "n_flag": sum(1 for t in twin if t.expected.verdict == "FLAG"),
+                "signature_digest_sha256": signature_digest(twin),
+                "image_digest_sha256": image_digest(twin),
+            },
+            "pairing_with_v" + BENCHMARK_VERSION: pairing_audit(tasks, twin),
+            **_version_block(twin, prefix, floor_seed),
         },
     }

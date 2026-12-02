@@ -9,7 +9,7 @@ import random
 import click
 
 from . import contamination
-from .generate import task
+from .generate import benchmark_tasks, task
 from .schema import Task
 
 
@@ -56,24 +56,26 @@ def pilot(seed: int, n: int, out: str, max_difficulty: float) -> None:
 @click.option("--allow-missing-train", is_flag=True,
               help="write the benchmark even though no train file was "
                    "checked; contamination is then reported as UNCHECKED")
+@click.option("--position-seed", default=None, type=int,
+              help="write the position twin (benchmark v0.3): same tasks, "
+                   "line-level injections at positions drawn from this seed. "
+                   "Omit for v0.2 (first/last line).")
+@click.option("--partition", default="benchmark")
 def benchmark(seed: int, n: int, out: str, train: str,
-              allow_missing_train: bool) -> None:
+              allow_missing_train: bool, position_seed: int | None,
+              partition: str) -> None:
     """Generate the held-out golden benchmark (seed 777), disjoint from
     train. The check runs BEFORE anything is written and refuses on any exact
     or near-duplicate overlap (CONTRACTS.md §4-§5). A missing train file is
     an error, not a silent pass."""
-    from . import BENCHMARK_VERSION
+    from .version import tasks_version
     have_train = os.path.exists(train)
     if not have_train and not allow_missing_train:
         raise SystemExit(
             f"train file {train!r} not found: the contamination check cannot "
             "run. Pass --train, or --allow-missing-train to write an "
             "UNCHECKED benchmark. Nothing was written.")
-    rng = random.Random(seed)
-    tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
-                  difficulty=round(rng.random(), 2)) for _ in range(n)]
-    for t in tasks:
-        t.partition = "benchmark"
+    tasks = benchmark_tasks(seed, n, position_seed, partition)
     n_flag = sum(1 for t in tasks if t.expected.verdict == "FLAG")
     if have_train:
         rep = contamination.report(_load(train), tasks)
@@ -86,7 +88,7 @@ def benchmark(seed: int, n: int, out: str, train: str,
     else:
         status = "train_overlap=UNCHECKED (no train file)"
     _dump(tasks, out)
-    click.echo(f"wrote {n} benchmark tasks (v{BENCHMARK_VERSION}) to {out} "
+    click.echo(f"wrote {n} benchmark tasks (v{tasks_version(tasks)}) to {out} "
                f"({n_flag} FLAG) {status}")
 
 
