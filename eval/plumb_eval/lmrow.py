@@ -28,6 +28,15 @@ from .gap import BOOT_SEED, RESAMPLES, row_arrays
 SALT = "plumb-r10"
 PLANNED = {"qwen2.5-0.5b-instruct-q4_k_m": 200,
            "qwen2.5-1.5b-instruct-q4_k_m": 100}
+# docs/DECISIONS.md R12: one more model, on every task of both versions,
+# under the R10 prompt, parse rule, decoding settings and sample order.
+PLANNED_R12 = {"qwen2.5-3b-instruct-q4_k_m": 1000}
+PLANNED = {**PLANNED, **PLANNED_R12}
+# The Holm family a model's contrasts belong to: the protocol entry that
+# declared the model. R11's adjusted p-values are not re-adjusted when a
+# later entry adds a model.
+PROTOCOL = {**{m: "R10" for m in PLANNED if m not in PLANNED_R12},
+            **{m: "R12" for m in PLANNED_R12}}
 FLOOR = "cues_position_blind"
 COMPARATORS = ("always_pass", "flag_all", "cues_position_fixed",
                "cues_position_blind", "oracle")
@@ -106,7 +115,7 @@ def holm(ps: dict[str, float]) -> dict[str, float]:
 
 
 def effort(records: list[dict]) -> dict:
-    return {
+    out = {
         "calls": len(records),
         "wall_s": round(sum(r["wall_s"] for r in records), 1),
         "cpu_s": round(sum(r["cpu_s"] for r in records), 1),
@@ -117,6 +126,15 @@ def effort(records: list[dict]) -> dict:
                "and process CPU time of the generating process); model load "
                "time is not included",
     }
+    # Records written from R12 on carry per-call UTC timestamps; R11's do not.
+    stamped = [r for r in records if "started_at_utc" in r]
+    if stamped:
+        out["first_call_started_at_utc"] = min(
+            r["started_at_utc"] for r in stamped)
+        out["last_call_finished_at_utc"] = max(
+            r["finished_at_utc"] for r in stamped)
+        out["calls_with_timestamps"] = len(stamped)
+    return out
 
 
 def model_block(name: str, records: dict[str, dict], a: list[Task],
@@ -127,6 +145,10 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
     n = recorder.complete_prefix(order, ba, bb, records)
     ids = order[:n]
     used, out = {}, {"planned_n": PLANNED.get(name), "n": n, "versions": {}}
+    if n == 0:
+        # Nothing answered on both versions yet: report the count, no metric.
+        out["effort_all_recorded_calls"] = effort(list(records.values()))
+        return out
     rows_by_v = {}
     for v, by in (("0.2", ba), ("0.3", bb)):
         tasks = [by[i] for i in ids]
@@ -223,13 +245,17 @@ def rule_program_block(a: list[Task], b: list[Task]) -> dict:
 def build_report(runs: dict[str, dict[str, dict]], a: list[Task],
                  b: list[Task]) -> dict:
     models = {name: model_block(name, recs, a, b) for name, recs in runs.items()}
-    ps = {}
+    fam: dict[str, dict[str, float]] = {"R10": {}, "R12": {}}
     for name, blk in models.items():
+        if not blk["n"]:
+            continue
+        ps = fam[PROTOCOL.get(name, "R10")]
         for v, vb in blk["versions"].items():
             for metric, c in vb["model_minus_" + FLOOR].items():
                 ps[f"{name}|{v}|minus_floor|{metric}"] = c["p_boot"]
         for metric, c in blk["shortcut_gap_v0.2_minus_v0.3"].items():
             ps[f"{name}|gap|{metric}"] = c["p_boot"]
+    ps = fam["R10"]
     order = recorder.subset_order([t.task_id for t in a], SALT)
     return {
         "what": "Zero-shot open-weights language-model rows on the text "
@@ -252,5 +278,12 @@ def build_report(runs: dict[str, dict[str, dict]], a: list[Task],
         "holm": {"family_size": len(ps), "p_boot": ps, "p_holm": holm(ps),
                  "note": "p_boot has resolution 2/resamples; 0.0 means "
                          "below it"},
+        **({"holm_r12": {
+            "family_size": len(fam["R12"]), "p_boot": fam["R12"],
+            "p_holm": holm(fam["R12"]),
+            "note": "the contrasts of the model declared in "
+                    "docs/DECISIONS.md R12, adjusted as their own family; "
+                    "the R10 family above is not re-adjusted"}}
+           if fam["R12"] else {}),
         "rule_program_full_benchmark": rule_program_block(a, b),
     }

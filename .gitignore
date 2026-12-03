@@ -19,6 +19,7 @@ runs/
 *.jsonl
 # raw model completions are evidence, not data: tracked
 !docs/artifacts/lm_zero_shot/*.jsonl
+!docs/artifacts/lm_selection/*.jsonl
 
 # cloud secrets
 *.tok

@@ -1553,3 +1553,103 @@ cumulative, retainage rate, change orders and waiver coverage; the gold is
 still float; the WA registry entry is unchecked against statute; no related
 work section; installs are not `--locked`; no tagged release;
 `harness.run_predictor` still has no failure handling.
+
+## 2026-12-03 — Refinement R12 — protocol freeze: one larger open-weights model on all 1000 task pairs, R10 rules unchanged, timestamps in the records
+
+Written and committed before any seed-777 completion from this model
+exists. R10 and R11 are not edited; this entry adds a model and says what
+differs.
+
+**Why.** R11 has two models at severity-weighted recall 0.000 on 44 and 31
+tasks. A row at zero on a few dozen tasks does not show that the benchmark
+can rank a model that finds something. The open question is whether a
+larger open-weights model has recall above zero on the full files, and
+where it sits against the cue floor.
+
+**Model selection, on train data only.** Two 3B-class GGUF files were
+already on the machine. Each was run on the first forms of
+`forge/data/train.seed4242.pos304.jsonl` (seed 4242, position seed 304, the
+trained-baseline train split; not seed 777) with the R10 prompt and
+decoding settings, 4 threads, both at once. Raw completions:
+`docs/artifacts/lm_selection/`. The plan was 24 forms each; the smoke was
+stopped by hand at the counts below because the machine was saturated
+(load average 18 to 24) and the choice was already clear.
+
+| candidate | forms answered | parse rate | sw-recall | verdict accuracy | CPU-s per call (observed, contended) |
+|---|---|---|---|---|---|
+| `Qwen/Qwen2.5-3B-Instruct-GGUF` q4_k_m | 13 | 1.000 | 0.059 | 0.615 | 121.7 |
+| `bartowski/Llama-3.2-3B-Instruct-GGUF` Q4_K_M | 1 | 0.000 | 0.000 | 0.000 | 215.8 |
+
+The Llama file's one answer repeated the same exception until the 256-token
+limit and did not parse. It was dropped: at that cost per call the full
+files do not fit the budget. The Qwen file was chosen because it parses
+and is cheaper, with recall above zero on 13 train forms (one exception
+caught). Thirteen forms do not estimate its recall; they only say it is
+not a constant-PASS model. The `cues_position_blind` floor on the same 13
+forms scores 0.588. No larger model was tried: a 7B-class file at this
+quantisation costs about twice as much per call on this CPU (estimated
+from the 0.5B, 1.5B and 3B costs, not measured), and 1367 calls of it do
+not fit one round on a shared 8-vCPU machine.
+
+**Frozen.**
+
+- Model: `Qwen/Qwen2.5-3B-Instruct-GGUF` at revision
+  `7dabda4d13d513e3e842b20f0d435c732f172cbe`, file
+  `qwen2.5-3b-instruct-q4_k_m.gguf`, 2,104,932,768 bytes, sha256
+  `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d`,
+  checked against the Hub's LFS object id. Licence: Qwen Research License
+  (research and evaluation use; not Apache-2.0, unlike the R10 models).
+  Only its completions are committed, not the weights.
+- Unchanged from R10: prompt `text-v1` (system prompt sha256
+  `228d4855…0d2c`), the parse rule (decision 3), greedy decoding
+  (temperature 0, top-k 1, top-p 1, repeat penalty 1.0), max 256 new
+  tokens, context 4096, seed 0, llama-cpp-python 0.3.38, 4 threads per
+  process, CPU only, zero-shot, the hash order of decision 5 (digest
+  `22c19b7b…091a`), the comparators and the floor (`cues_position_blind`),
+  the bootstrap (10,000 resamples, seed 11, tasks as the unit), and the
+  reading rule (R11 deviation D4).
+- Sample: all 1000 task ids, on v0.2 and v0.3. That is 1367 distinct
+  prompts (`lm_zero_shot.py prepare`); a task whose prompt is the same on
+  both files is answered once.
+- Stopping rule: the run ends when all 1367 prompts are answered, or at
+  2026-12-03 22:00:00 UTC (unix 1796335200), after which no call starts,
+  whichever is first. The clock, not any score, ends the run. The analysed
+  sample is the longest prefix of the hash order answered on both files;
+  its length and the planned length (1000) are both reported. If the round
+  has to be reported before the run ends, the committed file is the prefix
+  at that moment, labelled interim, with the number of calls and the time
+  of the last one; no setting is changed on the strength of an interim
+  number, and the run continues to its stopping rule.
+- Multiplicity: this model's six contrasts (model minus floor on
+  severity-weighted recall and verdict accuracy, on each version; the
+  v0.2 minus v0.3 gap on both metrics) are one Holm family, `holm_r12` in
+  `docs/LM_ZERO_SHOT.json`. R11's family of twelve is not re-adjusted.
+- Records: `plumb.run_record/1` plus two fields, `started_at_utc` and
+  `finished_at_utc` (ISO-8601, second resolution), on every call. R11's
+  records do not have them and are not rewritten.
+- Precision in the result table is computed by the scorer that is current
+  when the table is built. A change to the precision definition is being
+  made on this branch (R13) and applies to this row as to every other.
+  Recall, verdict accuracy and the contrasts do not depend on it.
+
+**Deviations from R10's procedure, declared now.**
+
+- P1. Two processes share the prompt list: one takes the even positions of
+  the hash order, the other the odd ones, each in order, each with 4
+  threads. R10 made calls in order in one process per model. Decoding is
+  greedy and each call starts from the prompt alone, so the split changes
+  the time taken, not the completions; the two shard files are concatenated
+  into `docs/artifacts/lm_zero_shot/completions.qwen2.5-3b-instruct-q4_k_m.jsonl`.
+- P2. The run is resumable: `lm_generate.py` skips prompts already in its
+  output file and refuses a file from another model, prompt or decoding
+  setting. A restart after an interruption is recorded with its time.
+
+**What would count as what.** Recall above zero with a 95% interval that
+excludes zero: the benchmark separates this model from the two smaller
+ones. Model minus floor below zero after Holm: the model is still beaten
+by five comparisons that do no arithmetic. Not separated, or above: stated
+as such. Any of these is a result; none is excluded in advance.
+
+**Effort so far (observed).** Selection smoke: 14 calls, 1798 CPU-seconds,
+702 wall-seconds, 0 GPU, USD 0, 0 labels, 0 bytes downloaded (both files
+were already on the machine).
