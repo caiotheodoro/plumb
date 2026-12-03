@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -49,6 +49,10 @@ bench-gen: rebuild
 bench-gen-v03: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --position-seed 303 --out data/benchmark.v0.3.jsonl
 
+# Cue twin of v0.3 (v0.4, docs/DECISIONS.md R13): cue seed 404.
+bench-gen-v04: rebuild
+	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --position-seed 303 --cue-seed 404 --out data/benchmark.v0.4.jsonl
+
 bench: bench-gen
 	cd model && $(PY) python -m plumb_model.benchmark_eval --tasks-file ../$(BENCH)
 
@@ -85,6 +89,13 @@ gap:
 	cd eval && uv run python scripts/shortcut_gap.py --data-dir ../forge/data
 gap-check:
 	cd eval && uv run python scripts/shortcut_gap.py --data-dir ../forge/data --check
+
+# Benchmark v0.4, the cue twin of v0.3 (docs/DECISIONS.md R13): presence
+# cues, single-field thresholds, pairing, rounding -> docs/V04.json.
+v04:
+	cd eval && uv run python scripts/v04_audit.py --data-dir ../forge/data
+v04-check:
+	cd eval && uv run python scripts/v04_audit.py --data-dir ../forge/data --check
 
 # Locally trained baseline (docs/DECISIONS.md R8/R9). `-data` and `-train`
 # regenerate the stored predictions; `-train` needs torch, which is not a

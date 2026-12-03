@@ -1,0 +1,543 @@
+{
+  "what": "Benchmark v0.4, the cue twin of v0.3: presence cues, single-field thresholds, pairing, rounding. Protocol and reading: docs/DECISIONS.md R13. Regenerate with `make v04`.",
+  "benchmark_version": "0.4",
+  "benchmark": {
+    "seed": 777,
+    "n": 1000,
+    "position_seed": 303,
+    "cue_seed": 404,
+    "n_flag": 770,
+    "signature_digest_sha256": "1155cb584c02e12a3dc853784f6e3d472c58cd858459de261f5a40837e7d5613",
+    "image_digest_sha256": "1637b47f20ee57f7b598f26d3ec4d620f77a3e28a75a538d487a4d8bc07dea30"
+  },
+  "pairing_with_v0.3": {
+    "n": 1000,
+    "same_task_ids_in_order": true,
+    "tasks_with_equal_gold_type_multiset": 1000,
+    "tasks_with_equal_difficulty_state_and_summary_shape": 1000,
+    "tasks_whose_content_signature_differs": 1000,
+    "stored_gold_equals_fresh_oracle": 1000,
+    "tasks_with_identical_schedule_lines": 1000,
+    "tasks_with_identical_g702_summary": 985,
+    "g702_summaries_that_differ_and_are_half_cent_ties": 15,
+    "clean_forms_with_every_applied_amount_positive": 900,
+    "clean_forms_for_co": 900,
+    "clean_forms_with_waiver_above_amount_due": 799,
+    "clean_forms_with_waiver_equal_to_amount_due": 85,
+    "clean_forms_for_waiver": 884,
+    "one_cent_injections": {
+      "co_exceeded": 38,
+      "waiver_missing": 43
+    }
+  },
+  "gold_figure_audit": {
+    "monetary_gold_figures": 780,
+    "rejecting_true_value": 0,
+    "by_type_rejected_of_total": {
+      "CO_EXCEEDED": [
+        0,
+        100
+      ],
+      "MATH_ERROR": [
+        0,
+        118
+      ],
+      "OVERPAYMENT": [
+        0,
+        116
+      ],
+      "PRIOR_PAYMENT_ERROR": [
+        0,
+        114
+      ],
+      "RETAINAGE_ERROR": [
+        0,
+        104
+      ],
+      "TOTAL_MISMATCH": [
+        0,
+        112
+      ],
+      "WAIVER_MISSING": [
+        0,
+        116
+      ]
+    }
+  },
+  "v0.3": {
+    "presence_cues": {
+      "co_applied_is_not_zero": {
+        "class": "CO_EXCEEDED",
+        "positives": 100,
+        "negatives": 900,
+        "fires_on_positives": 100,
+        "fires_on_negatives": 0,
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_minus_fpr": 1.0
+      },
+      "co_applied_differs_from_approved": {
+        "class": "CO_EXCEEDED",
+        "positives": 100,
+        "negatives": 900,
+        "fires_on_positives": 100,
+        "fires_on_negatives": 900,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "tpr_minus_fpr": 0.0
+      },
+      "more_than_one_change_order": {
+        "class": "CO_EXCEEDED",
+        "positives": 100,
+        "negatives": 900,
+        "fires_on_positives": 0,
+        "fires_on_negatives": 0,
+        "tpr": 0.0,
+        "fpr": 0.0,
+        "tpr_minus_fpr": 0.0
+      },
+      "waiver_differs_from_amount_due": {
+        "class": "WAIVER_MISSING",
+        "positives": 116,
+        "negatives": 884,
+        "fires_on_positives": 116,
+        "fires_on_negatives": 0,
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_minus_fpr": 1.0
+      }
+    },
+    "best_single_field_threshold_in_sample": {
+      "CO_EXCEEDED": {
+        "field": "max_applied_amount",
+        "threshold": 0.0,
+        "abs_tpr_minus_fpr": 1.0,
+        "shuffled_labels": {
+          "permutations": 200,
+          "seed": 11,
+          "median": 0.1144,
+          "p95": 0.1644,
+          "max": 0.1933,
+          "share_at_or_above_observed": 0.0
+        }
+      },
+      "WAIVER_MISSING": {
+        "field": "waiver_amount",
+        "threshold": 70952.82,
+        "abs_tpr_minus_fpr": 0.4859,
+        "shuffled_labels": {
+          "permutations": 200,
+          "seed": 11,
+          "median": 0.1042,
+          "p95": 0.1481,
+          "max": 0.1953,
+          "share_at_or_above_observed": 0.0
+        }
+      }
+    },
+    "rule_comparison": {
+      "CO_EXCEEDED": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_minus_fpr": 1.0
+      },
+      "WAIVER_MISSING": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_minus_fpr": 1.0
+      }
+    },
+    "floors": {
+      "always_pass": {
+        "severity_weighted_recall": 0.0,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.23,
+        "flag_rate": 0.0
+      },
+      "flag_all": {
+        "severity_weighted_recall": 1.0,
+        "precision": 0.112222,
+        "false_positives_per_task": 7.99,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0
+      },
+      "context_only": {
+        "severity_weighted_recall": 0.225892,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.44,
+        "flag_rate": 0.21
+      },
+      "cues_position_fixed": {
+        "severity_weighted_recall": 0.264651,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.482,
+        "flag_rate": 0.252
+      },
+      "cues_position_blind": {
+        "severity_weighted_recall": 0.519446,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.722,
+        "flag_rate": 0.492
+      },
+      "oracle": {
+        "severity_weighted_recall": 1.0,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 1.0,
+        "flag_rate": 0.77
+      },
+      "cues_position_blind_without_presence_cues": {
+        "severity_weighted_recall": 0.293554,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.551,
+        "flag_rate": 0.321
+      }
+    },
+    "rounding": {
+      "gold_differs_from_float_rule": 0,
+      "gold_differs_from_decimal_rule": 14,
+      "rule_program_disagreements": [
+        {
+          "task_id": "pay-777-166791564",
+          "gold": [
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ]
+        },
+        {
+          "task_id": "pay-777-240788055",
+          "gold": [
+            "DOUBLE_COUNT",
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "DOUBLE_COUNT",
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-907407784",
+          "gold": [
+            "DOUBLE_COUNT"
+          ],
+          "rule_program": [
+            "DOUBLE_COUNT",
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-862618280",
+          "gold": [
+            "CO_EXCEEDED",
+            "MATH_ERROR"
+          ],
+          "rule_program": [
+            "CO_EXCEEDED",
+            "MATH_ERROR",
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-861308093",
+          "gold": [
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-940571814",
+          "gold": [
+            "CO_EXCEEDED",
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "CO_EXCEEDED",
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ]
+        },
+        {
+          "task_id": "pay-777-439766359",
+          "gold": [
+            "TOTAL_MISMATCH"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "TOTAL_MISMATCH"
+          ]
+        },
+        {
+          "task_id": "pay-777-684980944",
+          "gold": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-581327000",
+          "gold": [
+            "MATH_ERROR",
+            "PRIOR_PAYMENT_ERROR"
+          ],
+          "rule_program": [
+            "MATH_ERROR",
+            "PRIOR_PAYMENT_ERROR",
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-688335155",
+          "gold": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-879699593",
+          "gold": [],
+          "rule_program": [
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-451731132",
+          "gold": [
+            "OVERPAYMENT",
+            "PERCENT_OVERSTATED"
+          ],
+          "rule_program": [
+            "OVERPAYMENT",
+            "PERCENT_OVERSTATED",
+            "RETAINAGE_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-648102890",
+          "gold": [
+            "MATH_ERROR",
+            "RETAINAGE_ERROR"
+          ],
+          "rule_program": [
+            "MATH_ERROR"
+          ]
+        },
+        {
+          "task_id": "pay-777-123543576",
+          "gold": [
+            "WAIVER_MISSING"
+          ],
+          "rule_program": [
+            "RETAINAGE_ERROR",
+            "WAIVER_MISSING"
+          ]
+        }
+      ]
+    }
+  },
+  "v0.4": {
+    "presence_cues": {
+      "co_applied_is_not_zero": {
+        "class": "CO_EXCEEDED",
+        "positives": 100,
+        "negatives": 900,
+        "fires_on_positives": 100,
+        "fires_on_negatives": 900,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "tpr_minus_fpr": 0.0
+      },
+      "co_applied_differs_from_approved": {
+        "class": "CO_EXCEEDED",
+        "positives": 100,
+        "negatives": 900,
+        "fires_on_positives": 100,
+        "fires_on_negatives": 849,
+        "tpr": 1.0,
+        "fpr": 0.9433,
+        "tpr_minus_fpr": 0.0567
+      },
+      "more_than_one_change_order": {
+        "class": "CO_EXCEEDED",
+        "positives": 100,
+        "negatives": 900,
+        "fires_on_positives": 40,
+        "fires_on_negatives": 444,
+        "tpr": 0.4,
+        "fpr": 0.4933,
+        "tpr_minus_fpr": -0.0933
+      },
+      "waiver_differs_from_amount_due": {
+        "class": "WAIVER_MISSING",
+        "positives": 116,
+        "negatives": 884,
+        "fires_on_positives": 116,
+        "fires_on_negatives": 799,
+        "tpr": 1.0,
+        "fpr": 0.9038,
+        "tpr_minus_fpr": 0.0962
+      }
+    },
+    "best_single_field_threshold_in_sample": {
+      "CO_EXCEEDED": {
+        "field": "current_due",
+        "threshold": 87706.34,
+        "abs_tpr_minus_fpr": 0.1544,
+        "shuffled_labels": {
+          "permutations": 200,
+          "seed": 11,
+          "median": 0.1189,
+          "p95": 0.1689,
+          "max": 0.1978,
+          "share_at_or_above_observed": 0.1
+        }
+      },
+      "WAIVER_MISSING": {
+        "field": "waiver_amount",
+        "threshold": 133859.17,
+        "abs_tpr_minus_fpr": 0.1703,
+        "shuffled_labels": {
+          "permutations": 200,
+          "seed": 11,
+          "median": 0.1125,
+          "p95": 0.1536,
+          "max": 0.183,
+          "share_at_or_above_observed": 0.02
+        }
+      }
+    },
+    "rule_comparison": {
+      "CO_EXCEEDED": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_minus_fpr": 1.0
+      },
+      "WAIVER_MISSING": {
+        "tpr": 1.0,
+        "fpr": 0.0,
+        "tpr_minus_fpr": 1.0
+      }
+    },
+    "floors": {
+      "always_pass": {
+        "severity_weighted_recall": 0.0,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.23,
+        "flag_rate": 0.0
+      },
+      "flag_all": {
+        "severity_weighted_recall": 1.0,
+        "precision": 0.112222,
+        "false_positives_per_task": 7.99,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0
+      },
+      "context_only": {
+        "severity_weighted_recall": 0.225892,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.44,
+        "flag_rate": 0.21
+      },
+      "cues_position_fixed": {
+        "severity_weighted_recall": 0.264651,
+        "precision": 0.134047,
+        "false_positives_per_task": 1.699,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0
+      },
+      "cues_position_blind": {
+        "severity_weighted_recall": 0.519446,
+        "precision": 0.248563,
+        "false_positives_per_task": 1.699,
+        "verdict_accuracy": 0.77,
+        "flag_rate": 1.0
+      },
+      "oracle": {
+        "severity_weighted_recall": 1.0,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 1.0,
+        "flag_rate": 0.77
+      },
+      "cues_position_blind_without_presence_cues": {
+        "severity_weighted_recall": 0.293554,
+        "precision": 1.0,
+        "false_positives_per_task": 0.0,
+        "verdict_accuracy": 0.551,
+        "flag_rate": 0.321
+      }
+    },
+    "rounding": {
+      "gold_differs_from_float_rule": 13,
+      "gold_differs_from_decimal_rule": 0,
+      "rule_program_disagreements": []
+    }
+  },
+  "acceptance": {
+    "bound_on_abs_tpr_minus_fpr": 0.15,
+    "worst_presence_cue_on_v0.4": 0.0962,
+    "presence_cues_within_bound": true,
+    "twin_of_v0.3": true,
+    "rule_program_agrees_with_gold_on_every_task": true,
+    "note": "the bound was written after a first look at the file"
+  },
+  "prefix": {
+    "n": 100,
+    "signature_digest_sha256": "bbff7b9f2b94eba0fdd53751a5265700aae64916a76af532f7d1416a0bc7ee30",
+    "presence_cues": {
+      "co_applied_is_not_zero": {
+        "class": "CO_EXCEEDED",
+        "positives": 12,
+        "negatives": 88,
+        "fires_on_positives": 12,
+        "fires_on_negatives": 88,
+        "tpr": 1.0,
+        "fpr": 1.0,
+        "tpr_minus_fpr": 0.0
+      },
+      "co_applied_differs_from_approved": {
+        "class": "CO_EXCEEDED",
+        "positives": 12,
+        "negatives": 88,
+        "fires_on_positives": 12,
+        "fires_on_negatives": 83,
+        "tpr": 1.0,
+        "fpr": 0.9432,
+        "tpr_minus_fpr": 0.0568
+      },
+      "more_than_one_change_order": {
+        "class": "CO_EXCEEDED",
+        "positives": 12,
+        "negatives": 88,
+        "fires_on_positives": 2,
+        "fires_on_negatives": 38,
+        "tpr": 0.1667,
+        "fpr": 0.4318,
+        "tpr_minus_fpr": -0.2652
+      },
+      "waiver_differs_from_amount_due": {
+        "class": "WAIVER_MISSING",
+        "positives": 14,
+        "negatives": 86,
+        "fires_on_positives": 14,
+        "fires_on_negatives": 80,
+        "tpr": 1.0,
+        "fpr": 0.9302,
+        "tpr_minus_fpr": 0.0698
+      }
+    }
+  }
+}

@@ -49,7 +49,8 @@ from plumb_forge.schema import (
     Verdict,
 )
 from plumb_forge.score import score_predictions, summarize, verdict_correct
-from plumb_forge.verify import _SEV, verify
+from plumb_forge.verify import _SEV, retainage_due, verify, verify_task
+from plumb_forge.version import task_rounding
 
 T = ExceptionType
 HIGH_TYPES = [T.MATH_ERROR, T.OVERPAYMENT, T.CO_EXCEEDED, T.TOTAL_MISMATCH]
@@ -190,13 +191,13 @@ def oracle_rounded(task: Task) -> Verdict:
     for co in c.change_orders:
         co.approved_amount = float(round(co.approved_amount))
         co.applied_amount = float(round(co.applied_amount))
-    return verify(p, c)
+    return verify(p, c, task_rounding(task))
 
 
 def oracle_first_last(task: Task) -> Verdict:
     n = len(task.payapp.lines)
     keep = []
-    for e in verify(task.payapp, task.context).exceptions:
+    for e in verify_task(task).exceptions:
         m = _LINE_CITE.match(e.citation)
         if m and int(m.group(1)) not in (1, n):
             continue
@@ -232,7 +233,8 @@ def true_corrected_figures(task: Task) -> list[tuple[Exception_, list[float] | N
             else:
                 fig = [sum(l.cumulative for l in p.lines)]
         elif e.type == T.RETAINAGE_ERROR:
-            fig = [round(p.completed_stored * c.retainage_pct, 2)]
+            fig = [retainage_due(p.completed_stored, c.retainage_pct,
+                                 task_rounding(task))]
         elif e.type == T.PRIOR_PAYMENT_ERROR:
             fig = [round(p.completed_stored - p.less_retainage
                          - p.prior_payments, 2)]
@@ -367,7 +369,7 @@ def pairing_audit(a: list[Task], b: list[Task]) -> dict:
         "tasks_whose_content_signature_differs":
             sum(1 for x, y in zip(a, b) if x.signature != y.signature),
         "stored_gold_equals_fresh_oracle":
-            sum(1 for t in b if t.expected == verify(t.payapp, t.context)),
+            sum(1 for t in b if t.expected == verify_task(t)),
     }
 
 

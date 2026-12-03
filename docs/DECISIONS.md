@@ -1653,3 +1653,171 @@ as such. Any of these is a result; none is excluded in advance.
 **Effort so far (observed).** Selection smoke: 14 calls, 1798 CPU-seconds,
 702 wall-seconds, 0 GPU, USD 0, 0 labels, 0 bytes downloaded (both files
 were already on the machine).
+
+## 2026-12-03 — Refinement R13 — scorer 2 (repeated types are false positives); benchmark v0.4, the cue twin; decimal retainage rounding from v0.4 on
+
+Three defects from the round-2 review, one entry because they share a
+version bump. Artifact: `docs/V04.json` (`make v04`, `make v04-check`, in
+CI). No number below is typed; each is in that file.
+
+**1. Scorer 2.** `score_predictions` counted a predicted instance as a
+false positive only when no expected exception had its type. One correct
+type repeated k times was k true positives, so padding an answer with
+copies of a type it had right raised precision. Now a predicted instance
+is a true positive only when matched one-to-one with an expected
+exception of the same type (HIGH: same severity); the rest are false
+positives. `score.SCORER_VERSION = 2`. Recall, verdict accuracy and every
+located metric are untouched (they never used this count).
+Test: `forge/tests/test_p1p2.py::test_repeating_a_true_positive_type_cannot_raise_precision`
+(one true positive plus one phantom is precision 0.5; ten copies of the
+true positive plus the phantom was 10/11 under scorer 1 and is 1/11 now).
+
+*Committed numbers that change:* one predictor, `oracle_rounded` (the
+oracle run on figures rounded to whole dollars, which emits the same type
+on many lines). Its precision and false positives per task move in
+`docs/FLOORS.json` and `docs/SHORTCUT_GAP.json`, both regenerated:
+
+| `oracle_rounded` | scorer 1 | scorer 2 |
+|---|---|---|
+| precision, v0.2 | 0.220517 | 0.15525 |
+| false positives per task, v0.2 | 4.825 | 5.229 |
+| precision, v0.3 | 0.221416 | 0.155136 |
+| false positives per task, v0.3 | 4.828 | 5.239 |
+
+(the scorer-1 column is the file at `a0260ce`; the 100-task prefix blocks
+move the same way). Nothing else in those two files differs.
+`make path-a-check trained-baseline-check lm-row-check status-check` pass
+against the artifacts committed before the change: the cue floors emit
+each type at most once per form, and the R11 models caught nothing.
+A CO_EXCEEDED answer on a v0.4 form is now also matched one-to-one, which
+is why the scorer change comes before the v0.4 numbers.
+
+**2. Decimal retainage rounding, by version.** R11 found 13 (v0.2) and 14
+(v0.3) tasks where the retainage product is exactly half a cent and the
+float oracle lands a cent under the printed figures. The gold of v0.2 and
+v0.3 is **not** changed: every published number on them was scored
+against it, and re-labelling 14 tasks would move those numbers with no
+record of the old ones. Instead the rounding rule is a property of the
+benchmark version (`version.ROUNDING`): "float" for v0.2 and v0.3,
+"decimal" (exact product of the printed figures, half-up) from v0.4 on.
+`verify.verify_task` picks the rule from the task; `verify(payapp, ctx)`
+keeps its old default. On v0.4 the rule program and the gold agree on
+every task (`v0.4.rounding.rule_program_disagreements` is empty; on v0.3
+it has 14 entries), and 13 v0.4 tasks would be labelled differently by
+the float rule.
+
+**3. Benchmark v0.4, the cue twin of v0.3.** On v0.2 and v0.3 a clean
+form has `applied_amount == 0.0` on its one change order and
+`waiver_amount == current_due`. So "a change order has an applied amount"
+identifies CO_EXCEEDED and "waiver differs from the amount due"
+identifies WAIVER_MISSING, each with true-positive rate 1.0 and
+false-positive rate 0.0, without comparing two amounts. Those are the
+first two cues of every cue floor.
+
+v0.4 (`benchmark_tasks(777, 1000, position_seed=303, cue_seed=404)`,
+`make bench-gen-v04`) draws from a third stream, `random.Random(404)`,
+ten numbers per attempt whatever is injected:
+
+- every form has one or two change orders (a second one on half the
+  forms), each with a positive applied amount: 70% to 99% of the approved
+  amount, or exactly the approved amount on 10% of them;
+- CO_EXCEEDED sets one order's applied amount to 101% to 115% of the
+  approved amount, or one cent over at difficulty >= 0.6;
+- a clean waiver coverage is above the amount due by up to 25%, or
+  exactly equal on 10% of clean forms;
+- WAIVER_MISSING sets it to 80% to 99% of the amount due, or one cent
+  under at difficulty >= 0.6.
+
+The main stream and the position stream are consumed as in v0.3, so v0.4
+has the same task ids in the same order, the same gold exception types
+on all 1000 tasks and identical schedule lines on all 1000
+(`pairing_with_v0.3`). The G702 summary is identical on 985; the other
+15 are half-cent ties, where retainage and the amount due each move by
+one cent.
+
+*Measured (`docs/V04.json`).*
+
+| cue (class) | v0.3 TPR − FPR | v0.4 TPR − FPR |
+|---|---|---|
+| applied amount is not zero (CO_EXCEEDED) | 1.0000 | 0.0000 |
+| waiver differs from amount due (WAIVER_MISSING) | 1.0000 | 0.0962 |
+| applied differs from approved (CO_EXCEEDED) | 0.0000 | 0.0567 |
+| more than one change order (CO_EXCEEDED) | 0.0000 | −0.0933 |
+| the rule itself: applied > approved; due > waiver | 1.0000 | 1.0000 |
+
+The best threshold on any single context field (applied amount, approved
+amount, number of orders, waiver amount, amount due, cents digits),
+fitted and scored on the same 1000 tasks: CO_EXCEEDED 1.0000 on v0.3 and
+0.1544 on v0.4, where the same search on shuffled labels has median
+0.1189 and 95th percentile 0.1689; WAIVER_MISSING 0.4859 on v0.3 and
+0.1703 on v0.4, shuffled median 0.1125, 95th percentile 0.1536 (2% of 200
+shuffles reach the observed value). So the waiver amount still carries a
+small signal on v0.4, just above what the search finds in noise.
+
+The cue floors as defined flag every v0.4 form, because their two
+presence cues fire everywhere: `cues_position_blind` keeps
+severity-weighted recall 0.5194 but its precision goes from 1.0000 to
+0.2486, false positives per task from 0 to 1.699, and its verdict
+accuracy becomes the flag-all rate, 0.770. With the two presence cues
+taken out the same floor scores recall 0.2936 and verdict accuracy 0.551
+on both versions. The honest floor on v0.4 is therefore one of those two
+rows, not the v0.3 figure.
+
+*Acceptance, and when it was written.* |TPR − FPR| <= 0.15 for each of
+the four presence cues on v0.4; twin of v0.3; rule program agrees with
+gold on every task. All three hold (`acceptance`). The 0.15 bound was
+written after a first look at the file, so it is a design check, not a
+pre-registered test.
+
+*Design iteration, recorded.* The first draft used wider magnitudes
+(clean applied 25%-99% of approved, injected 102%-130%; clean waiver
+101%-160% of due, injected 30%-95%). The presence cues were already at
+0.0000 and 0.0962, but a threshold on the applied amount alone reached
+0.2933 for CO_EXCEEDED and one on the waiver amount 0.3920 for
+WAIVER_MISSING. The ranges were narrowed once, to the values above, and
+the single-field search with its shuffled-label reference was added to
+the artifact so the next such leak fails in the open.
+
+**What v0.4 does not do.**
+
+- It does not make the task hard for a program. The rule for each class
+  is one comparison of two printed amounts and still decides it, and
+  the rule program names the gold types on every v0.4 task. v0.4
+  removes two answers that needed no comparison, nothing more.
+- The duplicate-description, percent and negative-balance cues are the
+  oracle's own rules for those classes and are unchanged.
+- "Partial waiver" here means a coverage that is not the amount due. A
+  clean form with coverage *below* the amount due cannot exist under the
+  WAIVER_MISSING rule. Multiple waivers per form, conditional waivers and
+  waivers through a date are not modelled.
+- The image track is unchanged and still does not print change orders or
+  waiver coverage.
+- No model has been scored on v0.4. The R12 row is on v0.2 and v0.3, as
+  declared. v0.2 stays the default version; v0.4 is scored beside it.
+- v0.4 has one cue seed. Nothing here says how the cue rates vary across
+  seeds.
+
+**4. Corrections to R11, and small additions (all post hoc).** R11's
+text is left as written; this is the correction.
+
+- *A wrong sentence.* R11, Result 2, says of the two models "these two
+  are not reading the form at all at this prompt". That is true of the
+  1.5B model, whose analysed completions are one string
+  (`post_hoc_output_dependence.distinct_raw_completions` is 1 on both
+  versions). It is false of the 0.5B model: its raw text names
+  CO_EXCEEDED on 20 (v0.2) and 22 (v0.3) of the 37 analysed tasks without
+  a gold CO_EXCEEDED and on 0 of the 7 with one. Its output depends on
+  the form and goes the wrong way. The correct sentence: neither model
+  catches anything; one of them answers with a constant.
+- *A degenerate interval.* A percentile bootstrap of an all-zero column
+  prints [0.000, 0.000]. `LM_ZERO_SHOT.json` now carries, per model and
+  version, the number of FLAG tasks with at least one exception caught
+  and its Clopper-Pearson interval (0 of 35: upper bound 0.10; 0 of 23:
+  0.148). The README prints it beside the bootstrap interval. The
+  registered intervals are unchanged.
+- *A garbled generated sentence* at the end of the trained-baseline
+  paragraph of the README block is fixed in `status.py`.
+- *Tests added*: the verdict `FAIL` is a parse miss; the system-prompt
+  hash is recomputed and compared with the frozen one; the floor
+  constant and the planned sample sizes are pinned; an empty analysed
+  prefix returns a count instead of raising.

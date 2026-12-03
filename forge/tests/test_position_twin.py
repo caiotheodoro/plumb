@@ -122,7 +122,7 @@ def test_position_arguments_go_together():
 
 
 def test_stamp_and_require_take_an_explicit_version():
-    assert KNOWN_VERSIONS == ("0.2", "0.3")
+    assert KNOWN_VERSIONS == ("0.2", "0.3", "0.4")  # 0.4 added by R13
     assert stamp({}, "0.3") == {"benchmark_version": "0.3"}
     assert require_current([stamp({}, "0.3")], "x", "0.3") == 1
     with pytest.raises(BenchmarkVersionError, match="v0.3"):
@@ -130,7 +130,7 @@ def test_stamp_and_require_take_an_explicit_version():
     with pytest.raises(BenchmarkVersionError, match="v0.2"):
         require_current([stamp({})], "x", "0.3")
     with pytest.raises(BenchmarkVersionError, match="unknown"):
-        stamp({}, "0.4")
+        stamp({}, "0.5")
 
 
 def test_a_file_mixing_versions_is_refused(fixed, twin):

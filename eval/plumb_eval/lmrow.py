@@ -9,6 +9,7 @@ the records. No model is called.
 from __future__ import annotations
 
 import hashlib
+import math
 
 import numpy as np
 
@@ -59,6 +60,29 @@ def _metrics(tasks: list[Task], preds: list[Verdict | None]) -> tuple[dict, list
         m["precision"] = None
     m.update({k: (None if v is None else round(v, 4)) for k, v in sl.items()})
     return m, rows
+
+
+def exact_binomial_ci(k: int, n: int, level: float = 0.95) -> list[float]:
+    """Clopper-Pearson interval for k successes in n trials, by bisection
+    on the binomial tail. A percentile bootstrap of an all-zero column is
+    [0, 0] and says nothing; this is the bound to read when k is 0."""
+    a = (1 - level) / 2
+
+    def tail_ge(p):  # P(X >= k)
+        return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i)
+                   for i in range(k, n + 1))
+
+    def solve(f, target):  # f increasing in p
+        lo, hi = 0.0, 1.0
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if f(mid) < target else (lo, mid)
+        return (lo + hi) / 2
+    low = 0.0 if k == 0 else solve(tail_ge, a)
+    high = 1.0 if k == n else solve(
+        lambda p: tail_ge(p) - math.comb(n, k) * p ** k * (1 - p) ** (n - k),
+        1 - a)
+    return [round(low, 4), round(high, 4)]
 
 
 def _ci(x: np.ndarray) -> list[float]:
@@ -160,6 +184,27 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
         s_sw, s_v = _boot(rows, None)
         m["ci95"] = {"severity_weighted_recall": _ci(s_sw),
                      "verdict_accuracy": _ci(s_v)}
+        # Post hoc (R13 follow-up to the round-2 review): an exact interval
+        # on a count, beside the bootstrap one, which is degenerate at 0.
+        fl_rows = [r for r in rows if r["total"] > 0]
+        k = sum(1 for r in fl_rows if r["caught"] > 0)
+        m["flag_tasks_with_a_caught_exception"] = {
+            "k": k, "n": len(fl_rows),
+            "clopper_pearson_95": exact_binomial_ci(k, len(fl_rows))}
+        # Post hoc (R13): does the output vary with the form at all, and
+        # with the gold? Counted on the raw text, so the parse rule plays
+        # no part. Corrects one sentence of R11.
+        has_co = [any(e.type.value == "CO_EXCEEDED" for e in t.expected.exceptions)
+                  for t in tasks]
+        names = ['"CO_EXCEEDED"' in (r["raw_completion"] or "") for r in recs]
+        m["post_hoc_output_dependence"] = {
+            "distinct_raw_completions": len({r["raw_completion"] for r in recs}),
+            "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded":
+                    [sum(1 for h, x in zip(has_co, names) if h and x), sum(has_co)],
+                "on_tasks_without":
+                    [sum(1 for h, x in zip(has_co, names) if not h and x),
+                     len(has_co) - sum(has_co)]}}
         m["truncated_completions"] = sum(
             1 for r in recs if r["finish_reason"] != "stop")
         # Post hoc (R11), not the registered row: the same completions

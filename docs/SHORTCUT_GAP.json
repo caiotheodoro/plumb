@@ -463,8 +463,8 @@
       "tasks_with_a_different_score_row": 160,
       "role": "floor",
       "precision": {
-        "v0.2": 0.2205,
-        "v0.3": 0.2214
+        "v0.2": 0.1553,
+        "v0.3": 0.1551
       },
       "line_type_recall": {
         "v0.2": {

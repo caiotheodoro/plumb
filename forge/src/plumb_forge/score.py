@@ -1,4 +1,9 @@
-"""Scoring per CONTRACTS.md §2."""
+"""Scoring per CONTRACTS.md §2.
+
+`SCORER_VERSION` 2 (docs/DECISIONS.md R13): a predicted exception is a true
+positive only when matched one-to-one with an expected exception. Recall is
+unchanged from scorer 1.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +13,7 @@ from .schema import SEVERITY_WEIGHTS, ExceptionType, Severity, Verdict
 from .verify import types_of
 
 _HIGH = Severity.HIGH
+SCORER_VERSION = 2
 
 
 def _nums(s: str) -> list[float]:
@@ -57,13 +63,24 @@ def score_predictions(expected: Verdict, predicted: Verdict | None) -> dict[str,
             caught += SEVERITY_WEIGHTS[e.severity]
             if e.severity == _HIGH:
                 high_caught += SEVERITY_WEIGHTS[e.severity]
-    # Precision: caught / emitted (CONTRACTS §2). Emitted counts every
-    # predicted exception instance (a model emitting the same exception on
-    # multiple lines is not "more precise"); FP = predicted instance that
-    # matches no expected exception.
+    # Precision: (emitted - fp) / emitted (CONTRACTS §2, scorer 2). Emitted
+    # counts every predicted instance. A predicted instance is a true
+    # positive only when it is matched one-to-one with an expected exception
+    # of the same type (HIGH: same severity too); every instance beyond that
+    # is a false positive. Scorer 1 tested "matches some expected
+    # exception", so k copies of one correct type were k true positives and
+    # repetition raised precision (docs/DECISIONS.md R13).
     emitted = float(len(predicted.exceptions))
-    fp = sum(1 for p in predicted.exceptions
-             if not _pred_matches_expected(p.type, p.severity, expected))
+    free = list(expected.exceptions)
+    fp = 0
+    for p in predicted.exceptions:
+        for i, e in enumerate(free):
+            if e.type == p.type and (e.severity != _HIGH
+                                     or e.severity == p.severity):
+                del free[i]
+                break
+        else:
+            fp += 1
     precision = ((emitted - fp) / emitted) if emitted else 0.0
     # Corrected-figure exact match (README target): per expected exception,
     # the predicted exception of matching type/severity has a matching
@@ -78,15 +95,6 @@ def score_predictions(expected: Verdict, predicted: Verdict | None) -> dict[str,
             "emitted": emitted, "precision": precision,
             "high_total": high_total, "high_caught": high_caught,
             "exact_total": exact_total, "exact_hit": exact_hit}
-
-
-def _pred_matches_expected(t, s, expected: Verdict) -> bool:
-    """A predicted (type, severity) is a true positive iff it catches some
-    expected exception (type match; HIGH also requires severity match)."""
-    for e in expected.exceptions:
-        if e.type == t and (e.severity != _HIGH or e.severity == s):
-            return True
-    return False
 
 
 def summarize(results: list[dict[str, float]]) -> dict[str, float]:

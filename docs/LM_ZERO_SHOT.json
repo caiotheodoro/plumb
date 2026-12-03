@@ -44,6 +44,27 @@
                 0.2045
               ]
             },
+            "flag_tasks_with_a_caught_exception": {
+              "k": 0,
+              "n": 35,
+              "clopper_pearson_95": [
+                0.0,
+                0.1
+              ]
+            },
+            "post_hoc_output_dependence": {
+              "distinct_raw_completions": 4,
+              "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded": [
+                  0,
+                  7
+                ],
+                "on_tasks_without": [
+                  20,
+                  37
+                ]
+              }
+            },
             "truncated_completions": 0,
             "post_hoc_fail_read_as_flag": {
               "completions_with_verdict_FAIL": 18,
@@ -185,6 +206,27 @@
                 0.0455,
                 0.25
               ]
+            },
+            "flag_tasks_with_a_caught_exception": {
+              "k": 0,
+              "n": 35,
+              "clopper_pearson_95": [
+                0.0,
+                0.1
+              ]
+            },
+            "post_hoc_output_dependence": {
+              "distinct_raw_completions": 4,
+              "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded": [
+                  0,
+                  7
+                ],
+                "on_tasks_without": [
+                  22,
+                  37
+                ]
+              }
             },
             "truncated_completions": 0,
             "post_hoc_fail_read_as_flag": {
@@ -395,6 +437,27 @@
                 0.4194
               ]
             },
+            "flag_tasks_with_a_caught_exception": {
+              "k": 0,
+              "n": 23,
+              "clopper_pearson_95": [
+                0.0,
+                0.1482
+              ]
+            },
+            "post_hoc_output_dependence": {
+              "distinct_raw_completions": 1,
+              "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded": [
+                  0,
+                  5
+                ],
+                "on_tasks_without": [
+                  0,
+                  26
+                ]
+              }
+            },
             "truncated_completions": 0,
             "post_hoc_fail_read_as_flag": {
               "completions_with_verdict_FAIL": 0,
@@ -536,6 +599,27 @@
                 0.0968,
                 0.4194
               ]
+            },
+            "flag_tasks_with_a_caught_exception": {
+              "k": 0,
+              "n": 23,
+              "clopper_pearson_95": [
+                0.0,
+                0.1482
+              ]
+            },
+            "post_hoc_output_dependence": {
+              "distinct_raw_completions": 1,
+              "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded": [
+                  0,
+                  5
+                ],
+                "on_tasks_without": [
+                  0,
+                  26
+                ]
+              }
             },
             "truncated_completions": 0,
             "post_hoc_fail_read_as_flag": {

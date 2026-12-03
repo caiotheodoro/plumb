@@ -107,6 +107,37 @@ def test_parse_miss_is_not_repaired(raw):
     assert recorder.parse_completion(raw) is None
 
 
+def test_verdict_fail_is_a_parse_miss():
+    # R10: the verdict string is exactly PASS or FLAG. A model that writes
+    # FAIL with otherwise valid exceptions is not read as FLAG.
+    raw = ('{"verdict": "FAIL", "exceptions": [{"type": "MATH_ERROR", '
+           '"severity": "HIGH", "line": "Tile"}]}')
+    assert recorder.parse_completion(raw) is None
+    assert recorder.parse_completion(raw.replace("FAIL", "FLAG")) is not None
+
+
+def test_system_prompt_hash_is_the_frozen_one():
+    import hashlib
+    assert hashlib.sha256(textpayload.system_prompt().encode()).hexdigest() == (
+        "228d485543b6d1dc475b9def5e7debf734a4f1922e76bf31d9a4362d27370d2c")
+
+
+def test_registered_floor_and_plan_are_pinned():
+    assert lmrow.FLOOR == "cues_position_blind"
+    assert lmrow.PLANNED == {"qwen2.5-0.5b-instruct-q4_k_m": 200,
+                             "qwen2.5-1.5b-instruct-q4_k_m": 100,
+                             "qwen2.5-3b-instruct-q4_k_m": 1000}
+    assert lmrow.PROTOCOL["qwen2.5-3b-instruct-q4_k_m"] == "R12"
+
+
+def test_exact_binomial_interval():
+    lo, hi = lmrow.exact_binomial_ci(0, 35)
+    assert lo == 0.0 and abs(hi - (1 - 0.025 ** (1 / 35))) < 1e-3
+    assert lmrow.exact_binomial_ci(35, 35)[1] == 1.0
+    lo, hi = lmrow.exact_binomial_ci(5, 10)
+    assert abs(lo - 0.1871) < 2e-3 and abs(hi - 0.8129) < 2e-3
+
+
 # --- recorder --------------------------------------------------------------
 
 def _record(row, raw, model="m" * 64):

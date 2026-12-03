@@ -7,6 +7,8 @@ fields per CONTRACTS.md §3.
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from .schema import (
     ContractContext,
     ExceptionType,
@@ -51,7 +53,34 @@ def _exc(t: ExceptionType, line: str, observed: str, corrected: str,
                       corrected=corrected, citation=citation, correction=correction)
 
 
-def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
+_CENT = Decimal("0.01")
+
+
+def retainage_due(completed_stored: float, retainage_pct: float,
+                  rounding: str = "float") -> float:
+    """`completed_stored x retainage_pct` to the cent.
+
+    "float" (benchmark v0.2 / v0.3): Python `round` on the binary-float
+    product. On a product that is exactly a half cent in decimal the binary
+    product can sit a hair below the tie, and the result is then a cent
+    under what the printed figures give. "decimal" (v0.4 on): the exact
+    decimal product of the two printed figures, rounded half-up. `repr` of a
+    float is its shortest round-tripping decimal, which is the printed
+    figure for values stored at cent (money) or basis-point (rate) precision.
+    """
+    if rounding == "float":
+        return round(completed_stored * retainage_pct, 2)
+    if rounding == "decimal":
+        prod = Decimal(repr(completed_stored)) * Decimal(repr(retainage_pct))
+        return float(prod.quantize(_CENT, ROUND_HALF_UP))
+    raise ValueError(f"unknown rounding rule {rounding!r}")
+
+
+def verify(payapp: PayApplication, ctx: ContractContext,
+           rounding: str = "float") -> Verdict:
+    """`rounding` is the retainage rounding rule (`retainage_due`). The
+    default is the v0.2 / v0.3 rule; pass `version.task_rounding(task)`, or
+    call `verify_task`, for a task of any version."""
     out: list[Exception_] = []
     sums = {"contract": 0.0, "cumulative": 0.0, "this_period": 0.0}
     for i, line in enumerate(payapp.lines):
@@ -97,7 +126,8 @@ def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
                         f"completed+stored = {_money(sums['cumulative'])}", "G702 / G703",
                         "tie completed+stored to the SOV cumulative"))
 
-    exp_ret = round(payapp.completed_stored * ctx.retainage_pct, 2)
+    exp_ret = retainage_due(payapp.completed_stored, ctx.retainage_pct,
+                            rounding)
     if abs(payapp.less_retainage - exp_ret) > 0.005:
         out.append(_exc(ExceptionType.RETAINAGE_ERROR, "G702 (4)",
                         f"less retainage {_money(payapp.less_retainage)}",
@@ -141,6 +171,12 @@ def verify(payapp: PayApplication, ctx: ContractContext) -> Verdict:
     return Verdict(verdict="PASS" if not out else "FLAG", exceptions=out)
 
 
+def verify_task(task) -> Verdict:
+    """The oracle under the rounding rule of the task's benchmark version."""
+    from .version import task_rounding
+    return verify(task.payapp, task.context, task_rounding(task))
+
+
 def regold(tasks: list, mismatched: list | None = None) -> int:
     """Replace each task's stored `expected` with a fresh `verify()` verdict
     and return how many stored verdicts were stale.
@@ -156,7 +192,7 @@ def regold(tasks: list, mismatched: list | None = None) -> int:
     """
     stale = 0
     for t in tasks:
-        fresh = verify(t.payapp, t.context)
+        fresh = verify_task(t)
         if fresh != t.expected:
             if sorted(e.type.value for e in fresh.exceptions) != \
                     sorted(e.type.value for e in t.expected.exceptions):
@@ -176,5 +212,5 @@ def types_of(verdict: Verdict) -> set[ExceptionType]:
 
 
 def oracle_gate(payapp: PayApplication, ctx: ContractContext,
-                injected: set[ExceptionType]) -> bool:
-    return types_of(verify(payapp, ctx)) == injected
+                injected: set[ExceptionType], rounding: str = "float") -> bool:
+    return types_of(verify(payapp, ctx, rounding)) == injected
