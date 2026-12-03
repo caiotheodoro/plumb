@@ -1847,3 +1847,56 @@ prompts answered with four threads are answered again with one thread,
 and the raw completions compared byte for byte. The result goes in the
 results entry. If any differs, the one-thread records are discarded and
 the run goes back to four threads.
+
+## 2026-12-03 — Refinement R14 — R12 results so far (interim), the thread check, and what the run is doing now
+
+**Status: interim.** The R12 run is still going and stops by its own
+rule (every prompt answered, or no call started after 2026-12-03
+22:00:00 UTC). This entry is the interim report R12 allows. The numbers
+are in `docs/LM_ZERO_SHOT.json` under `models.qwen2.5-3b-instruct-q4_k_m`
+and in the README block; they are not typed here, because they change
+each time the completions file is extended (`effort_all_recorded_calls`
+gives the number of calls and the time the last one finished). When the
+run has stopped, a dated entry below this one says so and gives the final
+count. Until then every 3B figure is a prefix of the hash order, to be
+read with its interval, and none of them is a result about the full
+benchmark.
+
+**The thread check failed, and P3 was reversed as written.** Six
+one-thread processes ran from 2026-12-03T05:12:20Z to 05:29:05Z. Of the
+four prompts answered again with one thread, three gave the same bytes
+as the four-thread record and one did not: one thread named three
+exceptions where four threads named one. That prompt was then given to a
+new four-thread process, which reproduced the four-thread answer exactly.
+So the difference is the thread count, not the history of the process.
+The 24 one-thread records of benchmark prompts were discarded as P3 said,
+and the run went back to two processes of four threads at
+2026-12-03T05:29:24Z. The registered file holds four-thread records only
+(`eval/scripts/lm_merge_shards.py` refuses a mixed file). All 29 records
+of the check are in `docs/artifacts/lm_thread_check/`, and
+`eval/tests/test_lm_row.py::test_thread_count_changes_one_greedy_answer_of_four`
+recomputes the three-of-four count from them.
+
+What that means for every language-model row here, R11's included:
+"temperature 0, top-k 1" does not make the answer a function of the
+prompt alone under llama.cpp. The thread count is part of the measurement
+and is recorded per call. One differing answer in four is too few to say
+how often it happens.
+
+**Cost of keeping four threads.** On this shared machine a four-thread
+call costs several times the CPU of a one-thread call for the same
+tokens (compare `cpu_s` in the check files with the registered records
+of the same prompts). The frozen setting is kept anyway; the price is
+that the clock will end the run well short of 1000 task pairs. The
+analysed sample will be the longest answered prefix, as R12 says.
+
+**Restarts** (P2): started 04:07:33Z; stopped by hand 05:12:06Z; one
+thread 05:12:20Z to 05:29:05Z (discarded); four threads again from
+05:29:24Z. All times 2026-12-03 UTC. A call in flight at a stop was lost
+and its prompt answered again later.
+
+**Interim reading, by the R12 rule.** None yet. `parse_rate`,
+`flag_rate` and the two recall intervals in the artifact describe the
+prefix answered so far; at this size the intervals are too wide to say
+whether recall is above zero or how the row compares with the cue floor.
+The finished run decides that.

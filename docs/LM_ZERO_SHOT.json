@@ -800,6 +800,405 @@
         "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included"
       },
       "sample_ids_sha256": "e817db111416b08e3f300fabc5b729fabcc9c4057020373d91f441b4fbcd1958"
+    },
+    "qwen2.5-3b-instruct-q4_k_m": {
+      "planned_n": 1000,
+      "n": 25,
+      "versions": {
+        "v0.2": {
+          "n_flag": 18,
+          "model": {
+            "severity_weighted_recall": 0.087,
+            "high_recall": 0.1,
+            "precision": 0.0526,
+            "false_positives_per_task": 1.44,
+            "verdict_accuracy": 0.68,
+            "flag_rate": 0.96,
+            "parse_rate": 1.0,
+            "n_emitted": 38,
+            "located_recall": 0.0,
+            "located_precision": 0.0,
+            "verdict_field_accuracy": 0.68,
+            "verdict_consistency": 1.0,
+            "ci95": {
+              "severity_weighted_recall": [
+                0.0,
+                0.2697
+              ],
+              "verdict_accuracy": [
+                0.48,
+                0.84
+              ]
+            },
+            "flag_tasks_with_a_caught_exception": {
+              "k": 1,
+              "n": 18,
+              "clopper_pearson_95": [
+                0.0014,
+                0.2729
+              ]
+            },
+            "post_hoc_output_dependence": {
+              "distinct_raw_completions": 5,
+              "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded": [
+                  0,
+                  5
+                ],
+                "on_tasks_without": [
+                  0,
+                  20
+                ]
+              }
+            },
+            "truncated_completions": 0,
+            "post_hoc_fail_read_as_flag": {
+              "completions_with_verdict_FAIL": 0,
+              "severity_weighted_recall": 0.087,
+              "precision": 0.0526,
+              "verdict_accuracy": 0.68,
+              "located_recall": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 38,
+              "flag_rate": 0.96
+            }
+          },
+          "comparators": {
+            "always_pass": {
+              "severity_weighted_recall": 0.0,
+              "high_recall": 0.0,
+              "precision": null,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.28,
+              "flag_rate": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "located_recall": 0.0,
+              "located_precision": null,
+              "verdict_field_accuracy": 0.28,
+              "verdict_consistency": 1.0
+            },
+            "flag_all": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 0.1156,
+              "false_positives_per_task": 7.96,
+              "verdict_accuracy": 0.72,
+              "flag_rate": 1.0,
+              "parse_rate": 1.0,
+              "n_emitted": 225,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.72,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_fixed": {
+              "severity_weighted_recall": 0.7065,
+              "high_recall": 0.7,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.92,
+              "flag_rate": 0.64,
+              "parse_rate": 1.0,
+              "n_emitted": 19,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.92,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_blind": {
+              "severity_weighted_recall": 0.7065,
+              "high_recall": 0.7,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.92,
+              "flag_rate": 0.64,
+              "parse_rate": 1.0,
+              "n_emitted": 19,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.92,
+              "verdict_consistency": 1.0
+            },
+            "oracle": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.72,
+              "parse_rate": 1.0,
+              "n_emitted": 26,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            },
+            "rule_program": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.72,
+              "parse_rate": 1.0,
+              "n_emitted": 26,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            }
+          },
+          "model_minus_cues_position_blind": {
+            "severity_weighted_recall": {
+              "diff": -0.6196,
+              "ci95": [
+                -0.8929,
+                -0.2805
+              ],
+              "p_boot": 0.0016
+            },
+            "verdict_accuracy": {
+              "diff": -0.24,
+              "ci95": [
+                -0.48,
+                0.0
+              ],
+              "p_boot": 0.0586
+            }
+          }
+        },
+        "v0.3": {
+          "n_flag": 18,
+          "model": {
+            "severity_weighted_recall": 0.1196,
+            "high_recall": 0.1,
+            "precision": 0.075,
+            "false_positives_per_task": 1.48,
+            "verdict_accuracy": 0.68,
+            "flag_rate": 0.96,
+            "parse_rate": 1.0,
+            "n_emitted": 40,
+            "located_recall": 0.0326,
+            "located_precision": 0.025,
+            "verdict_field_accuracy": 0.68,
+            "verdict_consistency": 1.0,
+            "ci95": {
+              "severity_weighted_recall": [
+                0.0,
+                0.3036
+              ],
+              "verdict_accuracy": [
+                0.48,
+                0.84
+              ]
+            },
+            "flag_tasks_with_a_caught_exception": {
+              "k": 2,
+              "n": 18,
+              "clopper_pearson_95": [
+                0.0138,
+                0.3471
+              ]
+            },
+            "post_hoc_output_dependence": {
+              "distinct_raw_completions": 5,
+              "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded": [
+                  0,
+                  5
+                ],
+                "on_tasks_without": [
+                  0,
+                  20
+                ]
+              }
+            },
+            "truncated_completions": 0,
+            "post_hoc_fail_read_as_flag": {
+              "completions_with_verdict_FAIL": 0,
+              "severity_weighted_recall": 0.1196,
+              "precision": 0.075,
+              "verdict_accuracy": 0.68,
+              "located_recall": 0.0326,
+              "parse_rate": 1.0,
+              "n_emitted": 40,
+              "flag_rate": 0.96
+            }
+          },
+          "comparators": {
+            "always_pass": {
+              "severity_weighted_recall": 0.0,
+              "high_recall": 0.0,
+              "precision": null,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.28,
+              "flag_rate": 0.0,
+              "parse_rate": 1.0,
+              "n_emitted": 0,
+              "located_recall": 0.0,
+              "located_precision": null,
+              "verdict_field_accuracy": 0.28,
+              "verdict_consistency": 1.0
+            },
+            "flag_all": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 0.1156,
+              "false_positives_per_task": 7.96,
+              "verdict_accuracy": 0.72,
+              "flag_rate": 1.0,
+              "parse_rate": 1.0,
+              "n_emitted": 225,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.72,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_fixed": {
+              "severity_weighted_recall": 0.3696,
+              "high_recall": 0.5,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.6,
+              "flag_rate": 0.32,
+              "parse_rate": 1.0,
+              "n_emitted": 8,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.6,
+              "verdict_consistency": 1.0
+            },
+            "cues_position_blind": {
+              "severity_weighted_recall": 0.7065,
+              "high_recall": 0.7,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 0.92,
+              "flag_rate": 0.64,
+              "parse_rate": 1.0,
+              "n_emitted": 19,
+              "located_recall": 0.0,
+              "located_precision": 0.0,
+              "verdict_field_accuracy": 0.92,
+              "verdict_consistency": 1.0
+            },
+            "oracle": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.72,
+              "parse_rate": 1.0,
+              "n_emitted": 26,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            },
+            "rule_program": {
+              "severity_weighted_recall": 1.0,
+              "high_recall": 1.0,
+              "precision": 1.0,
+              "false_positives_per_task": 0.0,
+              "verdict_accuracy": 1.0,
+              "flag_rate": 0.72,
+              "parse_rate": 1.0,
+              "n_emitted": 26,
+              "located_recall": 1.0,
+              "located_precision": 1.0,
+              "verdict_field_accuracy": 1.0,
+              "verdict_consistency": 1.0
+            }
+          },
+          "model_minus_cues_position_blind": {
+            "severity_weighted_recall": {
+              "diff": -0.587,
+              "ci95": [
+                -0.8779,
+                -0.2441
+              ],
+              "p_boot": 0.0022
+            },
+            "verdict_accuracy": {
+              "diff": -0.24,
+              "ci95": [
+                -0.48,
+                0.0
+              ],
+              "p_boot": 0.0586
+            }
+          }
+        }
+      },
+      "shortcut_gap_v0.2_minus_v0.3": {
+        "severity_weighted_recall": {
+          "diff": -0.0326,
+          "ci95": [
+            -0.1078,
+            0.0
+          ],
+          "p_boot": 0.7082
+        },
+        "verdict_accuracy": {
+          "diff": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_boot": 1.0
+        }
+      },
+      "tasks_whose_prompt_differs_between_versions": 12,
+      "run": {
+        "model_id": "Qwen/Qwen2.5-3B-Instruct-GGUF@7dabda4d13d513e3e842b20f0d435c732f172cbe:qwen2.5-3b-instruct-q4_k_m.gguf",
+        "model_file_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+        "model_file_bytes": 2104932768,
+        "decoding": {
+          "max_tokens": 256,
+          "n_ctx": 4096,
+          "repeat_penalty": 1.0,
+          "seed": 0,
+          "temperature": 0.0,
+          "top_k": 1,
+          "top_p": 1.0
+        },
+        "runtime": "llama-cpp-python 0.3.38",
+        "threads": 4,
+        "cpu": "Intel(R) Xeon(R) Processor",
+        "gpu": null,
+        "prompt_version": "text-v1"
+      },
+      "effort_analysed_sample": {
+        "calls": 37,
+        "wall_s": 9993.0,
+        "cpu_s": 10884.3,
+        "prompt_tokens": 38711,
+        "completion_tokens": 1954,
+        "gpu_s": 0,
+        "usd": 0,
+        "labels": 0,
+        "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included",
+        "first_call_started_at_utc": "2026-12-03T04:07:41Z",
+        "last_call_finished_at_utc": "2026-12-03T05:51:50Z",
+        "calls_with_timestamps": 37
+      },
+      "effort_all_recorded_calls": {
+        "calls": 38,
+        "wall_s": 10078.1,
+        "cpu_s": 11060.5,
+        "prompt_tokens": 39843,
+        "completion_tokens": 1991,
+        "gpu_s": 0,
+        "usd": 0,
+        "labels": 0,
+        "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included",
+        "first_call_started_at_utc": "2026-12-03T04:07:41Z",
+        "last_call_finished_at_utc": "2026-12-03T05:51:50Z",
+        "calls_with_timestamps": 38
+      },
+      "sample_ids_sha256": "fd6f519e534f2529d7a137e049de2845252d576f54da2964f1cf26f15fc8ff3b"
     }
   },
   "holm": {
@@ -833,6 +1232,26 @@
       "qwen2.5-1.5b-instruct-q4_k_m|gap|verdict_accuracy": 1.0
     },
     "note": "p_boot has resolution 2/resamples; 0.0 means below it"
+  },
+  "holm_r12": {
+    "family_size": 6,
+    "p_boot": {
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0016,
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.0586,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0022,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.0586,
+      "qwen2.5-3b-instruct-q4_k_m|gap|severity_weighted_recall": 0.7082,
+      "qwen2.5-3b-instruct-q4_k_m|gap|verdict_accuracy": 1.0
+    },
+    "p_holm": {
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0096,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.011,
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.2344,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.2344,
+      "qwen2.5-3b-instruct-q4_k_m|gap|severity_weighted_recall": 1.0,
+      "qwen2.5-3b-instruct-q4_k_m|gap|verdict_accuracy": 1.0
+    },
+    "note": "the contrasts of the model declared in docs/DECISIONS.md R12, adjusted as their own family; the R10 family above is not re-adjusted"
   },
   "rule_program_full_benchmark": {
     "v0.2": {
