@@ -1821,3 +1821,29 @@ text is left as written; this is the correction.
   hash is recomputed and compared with the frozen one; the floor
   constant and the planned sample sizes are pinned; an empty analysed
   prefix returns a count instead of raising.
+
+## 2026-12-03 — R12, deviation P3 (written before the restart): one thread per process, six processes
+
+R12's run started at 2026-12-03T04:07:33Z as two processes of four
+threads. It was stopped by hand at 2026-12-03T05:12:06Z with 17 of 1367
+prompts answered. The machine is shared and oversubscribed (load average
+16 to 30 on 8 cores); a four-thread llama.cpp process on such a machine
+spends most of its time waiting for its own threads. The first calls took
+30 to 200 wall-seconds; later ones 276 to 998 for the same number of
+tokens. At that rate the clock in R12 would end the run near 250 prompts.
+
+Change: the 1350 unanswered prompts, in hash order, are dealt to six
+processes of **one thread** each (positions k, k+6, ... of the unanswered
+list). Nothing else changes: same model file, prompt, decoding settings,
+parse rule, sample order, stopping time, analysis. The 17 records already
+written are kept; each record carries its own `threads` value.
+
+What was known when this was decided: the 17 raw completions had been
+looked at for token counts and timings. No seed-777 completion had been
+scored and no metric computed.
+
+Check that the thread count does not change the answers: four of the
+prompts answered with four threads are answered again with one thread,
+and the raw completions compared byte for byte. The result goes in the
+results entry. If any differs, the one-thread records are discarded and
+the run goes back to four threads.
