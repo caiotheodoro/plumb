@@ -1253,6 +1253,16 @@
     },
     "note": "the contrasts of the model declared in docs/DECISIONS.md R12, adjusted as their own family; the R10 family above is not re-adjusted"
   },
+  "thread_count_check": {
+    "available": true,
+    "one_thread_records": 28,
+    "overlapping_registered_prompts": 25,
+    "differing_raw_completions": 4,
+    "matching_raw_completions": 21,
+    "predeclared_reanswered_prompts": 4,
+    "predeclared_reanswered_differing": 1,
+    "note": "all overlapping one-thread records are compared; the smaller four-prompt count is the predeclared reanswered subset"
+  },
   "rule_program_full_benchmark": {
     "v0.2": {
       "severity_weighted_recall": 0.9992,

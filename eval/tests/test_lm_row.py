@@ -283,6 +283,24 @@ def test_committed_report_matches_its_protocol_constants():
         assert e["calls_with_timestamps"] == e["calls"]
         assert e["first_call_started_at_utc"] >= "2026-12-03T04:07:33Z"
         assert e["last_call_finished_at_utc"] <= "2026-12-03T23:00:00Z"
+    for blk in rep["models"].values():
+        assert "flag_all" in blk["versions"]["v0.2"]["comparators"]
+    tc = rep["thread_count_check"]
+    art = ROOT / "docs" / "artifacts"
+    reg = {r["prompt_sha256"]: r for r in (
+        json.loads(line) for line in (art / "lm_zero_shot" /
+        "completions.qwen2.5-3b-instruct-q4_k_m.jsonl").read_text().splitlines())}
+    one = []
+    for name in ("one_thread.discarded.jsonl", "one_thread.reanswered.jsonl"):
+        one.extend(json.loads(line) for line in
+                   (art / "lm_thread_check" / name).read_text().splitlines())
+    overlap = [r for r in one if r["prompt_sha256"] in reg]
+    diff = [r for r in overlap
+            if r["raw_completion"] != reg[r["prompt_sha256"]]["raw_completion"]]
+    assert tc["overlapping_registered_prompts"] == len(overlap)
+    assert tc["differing_raw_completions"] == len(diff)
+    assert tc["predeclared_reanswered_prompts"] == 4
+    assert tc["predeclared_reanswered_differing"] == 1
 
 
 # --- R12 shards and the thread check (R14) ----------------------------------

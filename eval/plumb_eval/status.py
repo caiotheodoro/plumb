@@ -174,6 +174,7 @@ _LM_NAMES = [("qwen2.5-0.5b-instruct-q4_k_m", "Qwen2.5-0.5B-Instruct (Q4_K_M)"),
 _LM_R12 = {"qwen2.5-3b-instruct-q4_k_m"}
 _LM_COMPARATORS = [
     ("always_pass", "always PASS"),
+    ("flag_all", "always FLAG"),
     ("cues_position_fixed", "five position-tied cues, no arithmetic"),
     ("cues_position_blind", "five position-blind cues, no arithmetic"),
     ("rule_program", "rule program on the same text (regex + Decimal, no model)"),
@@ -301,14 +302,31 @@ def _lm_section() -> list[str]:
         when = (f", first call started {e['first_call_started_at_utc']}, "
                 f"last finished {e['last_call_finished_at_utc']}"
                 if "first_call_started_at_utc" in e else "")
+        dep = [blk["versions"][v]["model"]["post_hoc_output_dependence"]
+               for v in ("v0.2", "v0.3")]
         sent.append(
             f"{lab} minus the position-blind cue floor: " + "; ".join(parts)
             + f". Its v0.2 minus v0.3 gap: " + "; ".join(gaps)
             + f" ({blk['tasks_whose_prompt_differs_between_versions']} of "
-            f"{blk['n']} tasks have a different prompt on v0.3). Observed "
+            f"{blk['n']} tasks have a different prompt on v0.3). Output "
+            f"concentration: flag_rate {_f(blk['versions']['v0.2']['model']['flag_rate'])} / "
+            f"{_f(blk['versions']['v0.3']['model']['flag_rate'])} on v0.2 / v0.3, "
+            f"with {dep[0]['distinct_raw_completions']} / "
+            f"{dep[1]['distinct_raw_completions']} distinct raw completions; the "
+            "always-FLAG comparator on the same tasks is in the table. Observed "
             f"effort, all recorded calls: {e['calls']} calls, "
             f"{e['cpu_s']:.0f} CPU-seconds, {e['wall_s']:.0f} wall-seconds "
             f"on a shared machine{when}, no GPU, USD 0.")
+    tc = lm.get("thread_count_check", {})
+    if tc.get("available"):
+        sent.append(
+            "Thread-count reproducibility for the 3B row: "
+            f"{tc['differing_raw_completions']} of "
+            f"{tc['overlapping_registered_prompts']} overlapping one-thread "
+            "raw completions differ from the registered four-thread records "
+            f"(the predeclared four-prompt subset: "
+            f"{tc['predeclared_reanswered_differing']} of "
+            f"{tc['predeclared_reanswered_prompts']}).")
     out += [
         " ".join(sent) + f" Holm adjusts the {lm['holm']['family_size']} "
         "contrasts of the first two models together"

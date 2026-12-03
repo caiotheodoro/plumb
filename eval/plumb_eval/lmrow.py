@@ -9,7 +9,9 @@ the records. No model is called.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -287,6 +289,41 @@ def rule_program_block(a: list[Task], b: list[Task]) -> dict:
     return out
 
 
+def thread_count_check(records: dict[str, dict]) -> dict:
+    """Compare every committed one-thread record that overlaps the
+    registered four-thread file. This is a reproducibility check, not a
+    benchmark arm; the one-thread records are discarded by P3."""
+    root = Path(__file__).resolve().parents[2]
+    d = root / "docs" / "artifacts" / "lm_thread_check"
+    paths = [d / "one_thread.discarded.jsonl", d / "one_thread.reanswered.jsonl"]
+    if not all(p.exists() for p in paths):
+        return {"available": False}
+    one = []
+    for p in paths:
+        one.extend(json.loads(line) for line in p.read_text().splitlines() if line.strip())
+    overlap = [r for r in one if r.get("prompt_sha256") in records]
+    diff = [r for r in overlap
+            if r.get("raw_completion")
+            != records[r["prompt_sha256"]].get("raw_completion")]
+    reanswered_path = d / "one_thread.reanswered.jsonl"
+    reanswered = [json.loads(line) for line in reanswered_path.read_text().splitlines()
+                  if line.strip()]
+    re_diff = [r for r in reanswered
+               if r.get("raw_completion")
+               != records.get(r["prompt_sha256"], {}).get("raw_completion")]
+    return {
+        "available": True,
+        "one_thread_records": len(one),
+        "overlapping_registered_prompts": len(overlap),
+        "differing_raw_completions": len(diff),
+        "matching_raw_completions": len(overlap) - len(diff),
+        "predeclared_reanswered_prompts": len(reanswered),
+        "predeclared_reanswered_differing": len(re_diff),
+        "note": "all overlapping one-thread records are compared; the smaller "
+                "four-prompt count is the predeclared reanswered subset",
+    }
+
+
 def build_report(runs: dict[str, dict[str, dict]], a: list[Task],
                  b: list[Task]) -> dict:
     models = {name: model_block(name, recs, a, b) for name, recs in runs.items()}
@@ -330,5 +367,7 @@ def build_report(runs: dict[str, dict[str, dict]], a: list[Task],
                     "docs/DECISIONS.md R12, adjusted as their own family; "
                     "the R10 family above is not re-adjusted"}}
            if fam["R12"] else {}),
+        "thread_count_check": thread_count_check(
+            runs.get("qwen2.5-3b-instruct-q4_k_m", {})),
         "rule_program_full_benchmark": rule_program_block(a, b),
     }
