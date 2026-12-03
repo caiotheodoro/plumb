@@ -45,7 +45,15 @@ Model emits exception report JSON:
 
 Severity-weighted recall `R_w = Σ w·caught / Σ w` over exception-bearing
 tasks; caught iff type matches (HIGH classes also match severity). Precision =
-caught / emitted (unmatched = false positive). Unparseable = parse miss.
+(emitted − false positives) / emitted. Unparseable = parse miss.
+
+**Scorer 2** (2026-12-03, `docs/DECISIONS.md` R13; `score.SCORER_VERSION`):
+a predicted exception is a true positive only when it is matched one-to-one
+with an expected exception of the same type (HIGH: same severity); every
+other predicted instance is a false positive. Scorer 1 counted an instance
+as a true positive when *some* expected exception had its type, so repeating
+a correct type raised precision. Recall is unchanged. One committed row
+moves, `oracle_rounded` (R13 has both columns).
 
 These registered metrics do not read `line`, `observed`, `corrected`,
 `citation` or the `verdict` string: a model that names the right type on the
@@ -58,10 +66,15 @@ gold) and **verdict consistency** (the string agrees with whether exceptions
 were emitted). `corrected` and `citation` are still unscored outside the
 v0.1-string exact-match metric.
 
-The oracle works in binary floats. On a form whose retainage product ends in
-exactly half a cent the gold depends on float representation
-(`docs/LM_ZERO_SHOT.json`, `rule_program_full_benchmark`, lists every such
-benchmark task). No rounding rule is registered; that is an open defect.
+**Retainage rounding is a property of the benchmark version**
+(`plumb_forge.version.ROUNDING`, R13). v0.2 and v0.3: Python `round` on the
+binary-float product, which on a product ending in exactly half a cent can
+land a cent under the printed figures; every such benchmark task is listed
+in `docs/LM_ZERO_SHOT.json` (`rule_program_full_benchmark`). Their gold is
+not changed, because every published v0.2 / v0.3 number was scored against
+it. v0.4 on: the exact decimal product of the two printed figures, rounded
+half-up (`verify.retainage_due(..., "decimal")`). Score a task with
+`verify.verify_task`, which picks the rule from the task's version.
 
 ## 3. Oracle (verifier-as-oracle)
 
@@ -72,7 +85,8 @@ benchmark task). No rounding rule is registered; that is an open defect.
 - `cumulative <= contract_amount` (OVERPAYMENT)
 - `sum(line.contract_amount) == G702 contract sum` (TOTAL_MISMATCH)
 - `sum(cumulative) == completed_stored` (TOTAL_MISMATCH)
-- `less_retainage == round(completed_stored × retainage_pct)` (RETAINAGE_ERROR)
+- `less_retainage == round(completed_stored × retainage_pct)` (RETAINAGE_ERROR;
+  the rounding rule is the version's, §2)
 - `current_due == completed_stored − less_retainage − prior_payments`
   (PRIOR_PAYMENT_ERROR)
 - per change order: `applied_amount <= approved_amount` (CO_EXCEEDED)

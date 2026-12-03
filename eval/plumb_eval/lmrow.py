@@ -9,6 +9,9 @@ the records. No model is called.
 from __future__ import annotations
 
 import hashlib
+import json
+import math
+from pathlib import Path
 
 import numpy as np
 
@@ -28,6 +31,15 @@ from .gap import BOOT_SEED, RESAMPLES, row_arrays
 SALT = "plumb-r10"
 PLANNED = {"qwen2.5-0.5b-instruct-q4_k_m": 200,
            "qwen2.5-1.5b-instruct-q4_k_m": 100}
+# docs/DECISIONS.md R12: one more model, on every task of both versions,
+# under the R10 prompt, parse rule, decoding settings and sample order.
+PLANNED_R12 = {"qwen2.5-3b-instruct-q4_k_m": 1000}
+PLANNED = {**PLANNED, **PLANNED_R12}
+# The Holm family a model's contrasts belong to: the protocol entry that
+# declared the model. R11's adjusted p-values are not re-adjusted when a
+# later entry adds a model.
+PROTOCOL = {**{m: "R10" for m in PLANNED if m not in PLANNED_R12},
+            **{m: "R12" for m in PLANNED_R12}}
 FLOOR = "cues_position_blind"
 COMPARATORS = ("always_pass", "flag_all", "cues_position_fixed",
                "cues_position_blind", "oracle")
@@ -50,6 +62,29 @@ def _metrics(tasks: list[Task], preds: list[Verdict | None]) -> tuple[dict, list
         m["precision"] = None
     m.update({k: (None if v is None else round(v, 4)) for k, v in sl.items()})
     return m, rows
+
+
+def exact_binomial_ci(k: int, n: int, level: float = 0.95) -> list[float]:
+    """Clopper-Pearson interval for k successes in n trials, by bisection
+    on the binomial tail. A percentile bootstrap of an all-zero column is
+    [0, 0] and says nothing; this is the bound to read when k is 0."""
+    a = (1 - level) / 2
+
+    def tail_ge(p):  # P(X >= k)
+        return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i)
+                   for i in range(k, n + 1))
+
+    def solve(f, target):  # f increasing in p
+        lo, hi = 0.0, 1.0
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if f(mid) < target else (lo, mid)
+        return (lo + hi) / 2
+    low = 0.0 if k == 0 else solve(tail_ge, a)
+    high = 1.0 if k == n else solve(
+        lambda p: tail_ge(p) - math.comb(n, k) * p ** k * (1 - p) ** (n - k),
+        1 - a)
+    return [round(low, 4), round(high, 4)]
 
 
 def _ci(x: np.ndarray) -> list[float]:
@@ -106,7 +141,7 @@ def holm(ps: dict[str, float]) -> dict[str, float]:
 
 
 def effort(records: list[dict]) -> dict:
-    return {
+    out = {
         "calls": len(records),
         "wall_s": round(sum(r["wall_s"] for r in records), 1),
         "cpu_s": round(sum(r["cpu_s"] for r in records), 1),
@@ -117,6 +152,15 @@ def effort(records: list[dict]) -> dict:
                "and process CPU time of the generating process); model load "
                "time is not included",
     }
+    # Records written from R12 on carry per-call UTC timestamps; R11's do not.
+    stamped = [r for r in records if "started_at_utc" in r]
+    if stamped:
+        out["first_call_started_at_utc"] = min(
+            r["started_at_utc"] for r in stamped)
+        out["last_call_finished_at_utc"] = max(
+            r["finished_at_utc"] for r in stamped)
+        out["calls_with_timestamps"] = len(stamped)
+    return out
 
 
 def model_block(name: str, records: dict[str, dict], a: list[Task],
@@ -127,6 +171,10 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
     n = recorder.complete_prefix(order, ba, bb, records)
     ids = order[:n]
     used, out = {}, {"planned_n": PLANNED.get(name), "n": n, "versions": {}}
+    if n == 0:
+        # Nothing answered on both versions yet: report the count, no metric.
+        out["effort_all_recorded_calls"] = effort(list(records.values()))
+        return out
     rows_by_v = {}
     for v, by in (("0.2", ba), ("0.3", bb)):
         tasks = [by[i] for i in ids]
@@ -138,6 +186,27 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
         s_sw, s_v = _boot(rows, None)
         m["ci95"] = {"severity_weighted_recall": _ci(s_sw),
                      "verdict_accuracy": _ci(s_v)}
+        # Post hoc (R13 follow-up to the round-2 review): an exact interval
+        # on a count, beside the bootstrap one, which is degenerate at 0.
+        fl_rows = [r for r in rows if r["total"] > 0]
+        k = sum(1 for r in fl_rows if r["caught"] > 0)
+        m["flag_tasks_with_a_caught_exception"] = {
+            "k": k, "n": len(fl_rows),
+            "clopper_pearson_95": exact_binomial_ci(k, len(fl_rows))}
+        # Post hoc (R13): does the output vary with the form at all, and
+        # with the gold? Counted on the raw text, so the parse rule plays
+        # no part. Corrects one sentence of R11.
+        has_co = [any(e.type.value == "CO_EXCEEDED" for e in t.expected.exceptions)
+                  for t in tasks]
+        names = ['"CO_EXCEEDED"' in (r["raw_completion"] or "") for r in recs]
+        m["post_hoc_output_dependence"] = {
+            "distinct_raw_completions": len({r["raw_completion"] for r in recs}),
+            "raw_text_names_co_exceeded": {
+                "on_tasks_with_gold_co_exceeded":
+                    [sum(1 for h, x in zip(has_co, names) if h and x), sum(has_co)],
+                "on_tasks_without":
+                    [sum(1 for h, x in zip(has_co, names) if not h and x),
+                     len(has_co) - sum(has_co)]}}
         m["truncated_completions"] = sum(
             1 for r in recs if r["finish_reason"] != "stop")
         # Post hoc (R11), not the registered row: the same completions
@@ -220,16 +289,55 @@ def rule_program_block(a: list[Task], b: list[Task]) -> dict:
     return out
 
 
+def thread_count_check(records: dict[str, dict]) -> dict:
+    """Compare every committed one-thread record that overlaps the
+    registered four-thread file. This is a reproducibility check, not a
+    benchmark arm; the one-thread records are discarded by P3."""
+    root = Path(__file__).resolve().parents[2]
+    d = root / "docs" / "artifacts" / "lm_thread_check"
+    paths = [d / "one_thread.discarded.jsonl", d / "one_thread.reanswered.jsonl"]
+    if not all(p.exists() for p in paths):
+        return {"available": False}
+    one = []
+    for p in paths:
+        one.extend(json.loads(line) for line in p.read_text().splitlines() if line.strip())
+    overlap = [r for r in one if r.get("prompt_sha256") in records]
+    diff = [r for r in overlap
+            if r.get("raw_completion")
+            != records[r["prompt_sha256"]].get("raw_completion")]
+    reanswered_path = d / "one_thread.reanswered.jsonl"
+    reanswered = [json.loads(line) for line in reanswered_path.read_text().splitlines()
+                  if line.strip()]
+    re_diff = [r for r in reanswered
+               if r.get("raw_completion")
+               != records.get(r["prompt_sha256"], {}).get("raw_completion")]
+    return {
+        "available": True,
+        "one_thread_records": len(one),
+        "overlapping_registered_prompts": len(overlap),
+        "differing_raw_completions": len(diff),
+        "matching_raw_completions": len(overlap) - len(diff),
+        "predeclared_reanswered_prompts": len(reanswered),
+        "predeclared_reanswered_differing": len(re_diff),
+        "note": "all overlapping one-thread records are compared; the smaller "
+                "four-prompt count is the predeclared reanswered subset",
+    }
+
+
 def build_report(runs: dict[str, dict[str, dict]], a: list[Task],
                  b: list[Task]) -> dict:
     models = {name: model_block(name, recs, a, b) for name, recs in runs.items()}
-    ps = {}
+    fam: dict[str, dict[str, float]] = {"R10": {}, "R12": {}}
     for name, blk in models.items():
+        if not blk["n"]:
+            continue
+        ps = fam[PROTOCOL.get(name, "R10")]
         for v, vb in blk["versions"].items():
             for metric, c in vb["model_minus_" + FLOOR].items():
                 ps[f"{name}|{v}|minus_floor|{metric}"] = c["p_boot"]
         for metric, c in blk["shortcut_gap_v0.2_minus_v0.3"].items():
             ps[f"{name}|gap|{metric}"] = c["p_boot"]
+    ps = fam["R10"]
     order = recorder.subset_order([t.task_id for t in a], SALT)
     return {
         "what": "Zero-shot open-weights language-model rows on the text "
@@ -252,5 +360,14 @@ def build_report(runs: dict[str, dict[str, dict]], a: list[Task],
         "holm": {"family_size": len(ps), "p_boot": ps, "p_holm": holm(ps),
                  "note": "p_boot has resolution 2/resamples; 0.0 means "
                          "below it"},
+        **({"holm_r12": {
+            "family_size": len(fam["R12"]), "p_boot": fam["R12"],
+            "p_holm": holm(fam["R12"]),
+            "note": "the contrasts of the model declared in "
+                    "docs/DECISIONS.md R12, adjusted as their own family; "
+                    "the R10 family above is not re-adjusted"}}
+           if fam["R12"] else {}),
+        "thread_count_check": thread_count_check(
+            runs.get("qwen2.5-3b-instruct-q4_k_m", {})),
         "rule_program_full_benchmark": rule_program_block(a, b),
     }

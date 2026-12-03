@@ -129,6 +129,7 @@ def render() -> str:
         "",
     ]
     out += _twin_section(fl)
+    out += _v04_section()
     out += _lm_section()
     o = r3["official_scan"]
     out += [
@@ -167,9 +168,13 @@ def render() -> str:
 
 
 _LM_NAMES = [("qwen2.5-0.5b-instruct-q4_k_m", "Qwen2.5-0.5B-Instruct (Q4_K_M)"),
-             ("qwen2.5-1.5b-instruct-q4_k_m", "Qwen2.5-1.5B-Instruct (Q4_K_M)")]
+             ("qwen2.5-1.5b-instruct-q4_k_m", "Qwen2.5-1.5B-Instruct (Q4_K_M)"),
+             ("qwen2.5-3b-instruct-q4_k_m", "Qwen2.5-3B-Instruct (Q4_K_M)")]
+# docs/DECISIONS.md R12: this model's contrasts are their own Holm family.
+_LM_R12 = {"qwen2.5-3b-instruct-q4_k_m"}
 _LM_COMPARATORS = [
     ("always_pass", "always PASS"),
+    ("flag_all", "always FLAG"),
     ("cues_position_fixed", "five position-tied cues, no arithmetic"),
     ("cues_position_blind", "five position-blind cues, no arithmetic"),
     ("rule_program", "rule program on the same text (regex + Decimal, no model)"),
@@ -180,11 +185,11 @@ def _opt(x) -> str:
     return "n/a" if x is None else _f(x)
 
 
-def _hp(lm: dict, p: float) -> str:
+def _hp(lm: dict, p: float, family: str = "holm") -> str:
     """A bootstrap p of 0 means 'below the resolution'; after Holm that is
     below family size x 2 / resamples."""
     if p == 0:
-        return f"< {lm['holm']['family_size'] * 2 / lm['bootstrap']['resamples']:.4f}"
+        return f"< {lm[family]['family_size'] * 2 / lm['bootstrap']['resamples']:.4f}"
     return f"{p:.4f}"
 
 
@@ -202,26 +207,29 @@ def _lm_reading(c: dict, p_holm: float) -> str:
 def _lm_section() -> list[str]:
     lm = _load("LM_ZERO_SHOT.json")
     rp = lm["rule_program_full_benchmark"]
-    hp = lm["holm"]["p_holm"]
+    present = [(k, lab) for k, lab in _LM_NAMES if lm["models"].get(k, {}).get("n")]
+    r12 = [(k, lab) for k, lab in present if k in _LM_R12]
     out = [
         "Zero-shot open-weights language models on the text track, v0.2 and "
         "v0.3 (`make lm-row-check`, `docs/LM_ZERO_SHOT.json`; raw completions "
         "in `docs/artifacts/lm_zero_shot/`; protocol frozen before the run, "
-        "`docs/DECISIONS.md` R10). The prompt prints every field the oracle "
+        "`docs/DECISIONS.md` R10"
+        + ("; the 3B row under the same rules, frozen in R12" if r12 else "")
+        + "). The prompt prints every field the oracle "
         "reads and the nine types with their severities. Each model answered "
-        "a hash-ordered subsample that a clock ended, not the full file: "
+        "the first tasks of one fixed hash order; where the count is below "
+        "the plan a clock ended the run, and the row is that prefix, not the "
+        "full file: "
         + "; ".join(f"{lab} {lm['models'][k]['n']} of "
                     f"{lm['models'][k]['planned_n']} planned tasks"
-                    for k, lab in _LM_NAMES if k in lm["models"])
+                    for k, lab in present)
         + ". Greedy decoding, CPU only, no fine-tuning, no few-shot examples.",
         "",
         "| Row | n | sw-recall v0.2 [95% CI] | v0.3 [95% CI] | precision v0.2 | v0.3 "
         "| verdict acc. v0.2 | v0.3 | located recall v0.2 | v0.3 | parse rate v0.2 |",
         "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
-    for k, lab in _LM_NAMES:
-        if k not in lm["models"]:
-            continue
+    for k, lab in present:
         blk = lm["models"][k]
         a, b = blk["versions"]["v0.2"], blk["versions"]["v0.3"]
         ma, mb = a["model"], b["model"]
@@ -246,25 +254,25 @@ def _lm_section() -> list[str]:
                 f"{_f(ca_['parse_rate'])} |")
     out.append("")
     sent = []
-    for k, lab in _LM_NAMES:
-        if k not in lm["models"]:
-            continue
+    for k, lab in present:
         blk = lm["models"][k]
         parts = []
+        fam = "holm_r12" if k in _LM_R12 else "holm"
+        hp = lm[fam]["p_holm"]
         for v in ("v0.2", "v0.3"):
             for metric, mlab in (("severity_weighted_recall", "sw-recall"),
                                  ("verdict_accuracy", "verdict accuracy")):
                 c = blk["versions"][v]["model_minus_" + lm["floor"]][metric]
                 ph = hp[f"{k}|{v}|minus_floor|{metric}"]
                 parts.append(f"{mlab} {v} {_d(c['diff'])} {_ci(c['ci95'])}, "
-                             f"Holm p {_hp(lm, ph)}, {_lm_reading(c, ph)}")
+                             f"Holm p {_hp(lm, ph, fam)}, {_lm_reading(c, ph)}")
         gaps = []
         for metric, mlab in (("severity_weighted_recall", "sw-recall"),
                              ("verdict_accuracy", "verdict accuracy")):
             c = blk["shortcut_gap_v0.2_minus_v0.3"][metric]
             ph = hp[f"{k}|gap|{metric}"]
             gaps.append(f"{mlab} {_d(c['diff'])} {_ci(c['ci95'])}, Holm p "
-                        f"{_hp(lm, ph)}, "
+                        f"{_hp(lm, ph, fam)}, "
                         + ("position-sensitive" if _lm_reading(c, ph) != "not separated"
                            else "not separated from 0"))
         ph_ = [blk["versions"][v]["model"]["post_hoc_fail_read_as_flag"]
@@ -282,18 +290,50 @@ def _lm_section() -> list[str]:
                 f"verdict accuracy {_f(ph_[0]['verdict_accuracy'])} / "
                 f"{_f(ph_[1]['verdict_accuracy'])}, parse rate "
                 f"{_f(ph_[0]['parse_rate'])} / {_f(ph_[1]['parse_rate'])}")
+        ex = [blk["versions"][v]["model"]["flag_tasks_with_a_caught_exception"]
+              for v in ("v0.2", "v0.3")]
+        gaps.append(
+            "FLAG tasks with at least one exception caught: "
+            + " and ".join(f"{x['k']} of {x['n']} on {v} (exact 95% interval "
+                           f"{_ci(x['clopper_pearson_95'])})"
+                           for x, v in zip(ex, ("v0.2", "v0.3")))
+            + "; read that interval where the bootstrap one is [0.000, 0.000]")
         e = blk["effort_all_recorded_calls"]
+        when = (f", first call started {e['first_call_started_at_utc']}, "
+                f"last finished {e['last_call_finished_at_utc']}"
+                if "first_call_started_at_utc" in e else "")
+        dep = [blk["versions"][v]["model"]["post_hoc_output_dependence"]
+               for v in ("v0.2", "v0.3")]
         sent.append(
             f"{lab} minus the position-blind cue floor: " + "; ".join(parts)
             + f". Its v0.2 minus v0.3 gap: " + "; ".join(gaps)
             + f" ({blk['tasks_whose_prompt_differs_between_versions']} of "
-            f"{blk['n']} tasks have a different prompt on v0.3). Observed "
+            f"{blk['n']} tasks have a different prompt on v0.3). Output "
+            f"concentration: flag_rate {_f(blk['versions']['v0.2']['model']['flag_rate'])} / "
+            f"{_f(blk['versions']['v0.3']['model']['flag_rate'])} on v0.2 / v0.3, "
+            f"with {dep[0]['distinct_raw_completions']} / "
+            f"{dep[1]['distinct_raw_completions']} distinct raw completions; the "
+            "always-FLAG comparator on the same tasks is in the table. Observed "
             f"effort, all recorded calls: {e['calls']} calls, "
             f"{e['cpu_s']:.0f} CPU-seconds, {e['wall_s']:.0f} wall-seconds "
-            f"on a shared machine, no GPU, USD 0.")
+            f"on a shared machine{when}, no GPU, USD 0.")
+    tc = lm.get("thread_count_check", {})
+    if tc.get("available"):
+        sent.append(
+            "Thread-count reproducibility for the 3B row: "
+            f"{tc['differing_raw_completions']} of "
+            f"{tc['overlapping_registered_prompts']} overlapping one-thread "
+            "raw completions differ from the registered four-thread records "
+            f"(the predeclared four-prompt subset: "
+            f"{tc['predeclared_reanswered_differing']} of "
+            f"{tc['predeclared_reanswered_prompts']}).")
     out += [
         " ".join(sent) + f" Holm adjusts the {lm['holm']['family_size']} "
-        "contrasts in this paragraph together. The cue floors emit no line, "
+        "contrasts of the first two models together"
+        + (f"; the {lm['holm_r12']['family_size']} contrasts of the 3B row "
+           "are a second family, adjusted on their own (R12), and the first "
+           "family is not re-adjusted" if r12 else "")
+        + ". The cue floors emit no line, "
         "so their located recall is 0 by construction.",
         "",
     ]
@@ -327,8 +367,92 @@ def _lm_section() -> list[str]:
            "times the retainage rate ends in exactly half a cent; the oracle "
            "rounds a binary float there and the program rounds half-up, so "
            "the gold on those tasks is set by float representation, not by "
-           "a stated rounding rule." if ties else
+           "a stated rounding rule. v0.2 and v0.3 keep that gold; v0.4 "
+           "states the rule (decimal, half-up)." if ties else
            "Post hoc diagnostics for each are in the result file."),
+        "",
+    ]
+    return out
+
+
+_V04_CUES = [
+    ("co_applied_is_not_zero", "a change order has an applied amount"),
+    ("waiver_differs_from_amount_due", "waiver coverage differs from amount due"),
+    ("co_applied_differs_from_approved", "applied differs from approved"),
+    ("more_than_one_change_order", "more than one change order"),
+]
+_V04_FLOORS = [
+    ("cues_position_blind", "five position-blind cues, no arithmetic"),
+    ("cues_position_blind_without_presence_cues",
+     "the same without the two presence cues"),
+    ("flag_all", "flag every type"),
+]
+
+
+def _v04_section() -> list[str]:
+    v = _load("V04.json")
+    a, b, pw, acc = v["v0.3"], v["v0.4"], v["pairing_with_v0.3"], v["acceptance"]
+    n = v["benchmark"]["n"]
+    out = [
+        f"Cue twin, benchmark v{v['benchmark_version']} (`make v04`, "
+        "`docs/V04.json`, `docs/DECISIONS.md` R13): the v0.3 tasks with a "
+        f"third random stream (cue seed {v['benchmark']['cue_seed']}) that "
+        "gives every form one or two change orders with a positive applied "
+        "amount and a waiver coverage that is usually not the amount due. "
+        f"Same gold exception types as v0.3 on {pw['tasks_with_equal_gold_type_multiset']} "
+        f"of {n} tasks, identical schedule lines on "
+        f"{pw['tasks_with_identical_schedule_lines']}. On v0.2 and v0.3 two answers "
+        "needed no comparison of amounts; the table is each cue's true-positive "
+        "rate minus false-positive rate for its class:",
+        "",
+        "| Cue | class | v0.3 | v0.4 |",
+        "|---|---|---|---|",
+    ]
+    for key, lab in _V04_CUES:
+        ca, cb = a["presence_cues"][key], b["presence_cues"][key]
+        out.append(f"| {lab} | `{cb['class']}` | {_d(ca['tpr_minus_fpr'])} | "
+                   f"{_d(cb['tpr_minus_fpr'])} |")
+    for cls in ("CO_EXCEEDED", "WAIVER_MISSING"):
+        ra, rb = a["rule_comparison"][cls], b["rule_comparison"][cls]
+        out.append(f"| the rule itself (one comparison of two amounts) | "
+                   f"`{cls}` | {_d(ra['tpr_minus_fpr'])} | "
+                   f"{_d(rb['tpr_minus_fpr'])} |")
+    out += ["",
+            "| Model-free row | sw-recall v0.3 | v0.4 | precision v0.3 | v0.4 "
+            "| FP/task v0.3 | v0.4 | verdict acc. v0.3 | v0.4 |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    for key, lab in _V04_FLOORS:
+        fa, fb = a["floors"][key], b["floors"][key]
+        out.append(
+            f"| {lab} | {_f(fa['severity_weighted_recall'])} | "
+            f"{_f(fb['severity_weighted_recall'])} | {_f(fa['precision'])} | "
+            f"{_f(fb['precision'])} | {fa['false_positives_per_task']:.2f} | "
+            f"{fb['false_positives_per_task']:.2f} | "
+            f"{_f(fa['verdict_accuracy'])} | {_f(fb['verdict_accuracy'])} |")
+    st = {c: b["best_single_field_threshold_in_sample"][c]
+          for c in ("CO_EXCEEDED", "WAIVER_MISSING")}
+    out += [
+        "",
+        "The cue floor still names the same types on v0.4, so its recall "
+        "does not move; it now flags every form, so its precision falls and "
+        "its verdict accuracy is the always-FLAG rate. The best threshold on "
+        "any single context field, fitted and scored on the same "
+        f"{n} v0.4 tasks, reaches "
+        + " and ".join(
+            f"{_f(st[c]['abs_tpr_minus_fpr'])} for `{c}` (95th percentile "
+            f"under shuffled labels {_f(st[c]['shuffled_labels']['p95'])})"
+            for c in st)
+        + ". Acceptance (bound "
+        f"{acc['bound_on_abs_tpr_minus_fpr']} on each presence cue, written "
+        "after a first look at the file): "
+        f"{str(acc['presence_cues_within_bound']).lower()}. v0.4 gold "
+        "retainage uses decimal half-up rounding; the rule program and the "
+        f"gold disagree on {len(b['rounding']['rule_program_disagreements'])} "
+        f"v0.4 tasks ({len(a['rounding']['rule_program_disagreements'])} on "
+        "v0.3). What v0.4 does not change: each class is still decided by "
+        "one comparison of two printed amounts, a program that parses the "
+        "prompt and does the arithmetic names the gold types on every v0.4 "
+        "task, and no model has been scored on v0.4.",
         "",
     ]
     return out
@@ -449,8 +573,8 @@ def _twin_section(fl: dict) -> list[str]:
         f"Observed effort for the {e['n_runs']} runs: "
         f"{e['cpu_s_training_and_inference_sum']:.0f} CPU-seconds on one "
         f"thread each, peak memory {e['max_rss_mb']} MB, no GPU, no model "
-        "API call, external cost USD 0. Language-model rows on v0.3 are in the next section: no trained cell above is a language model, "
-        "has been scored on v0.3.",
+        "API call, external cost USD 0. No trained cell above is a language "
+        "model; the language-model rows on v0.2 and v0.3 are further down.",
         "",
     ]
     return out

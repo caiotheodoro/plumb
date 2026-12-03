@@ -115,11 +115,13 @@ class Task(BaseModel):
     # written before these fields existed.
     benchmark_version: str | None = None
     position_seed: int | None = None
+    # Benchmark v0.4 only (docs/DECISIONS.md R13): seed of the cue stream.
+    cue_seed: int | None = None
 
     @model_serializer(mode="wrap")
     def _omit_unset_provenance(self, handler):
         d = handler(self)
-        for k in ("benchmark_version", "position_seed"):
+        for k in ("benchmark_version", "position_seed", "cue_seed"):
             if d.get(k) is None:
                 d.pop(k, None)
         return d

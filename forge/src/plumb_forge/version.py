@@ -14,6 +14,16 @@ A 0.3 task carries `benchmark_version` and `position_seed`; a 0.2 task
 carries neither. 0.2 stays the default: 0.3 exists to be scored *beside* 0.2
 (the paired difference is the shortcut gap), not to replace it.
 
+0.4: the cue twin of 0.3 (docs/DECISIONS.md R13). Same seed, same main and
+position draw sequences, same task ids and the same gold exception types per
+task. A third stream, `random.Random(cue_seed)`, gives every form applied
+change orders and a waiver coverage that is not the amount due, so "a change
+order has an applied amount" and "waiver coverage differs from the amount
+due" no longer mark an exception. 0.4 is also the first version whose gold
+retainage is rounded half-up in decimal (`ROUNDING` below); 0.2 and 0.3 keep
+the binary-float `round` their published numbers were computed against.
+A 0.4 task carries `benchmark_version`, `position_seed` and `cue_seed`.
+
 A score is only meaningful next to the gold it was computed against, and the
 eval scripts resume. So every eval record, scored row and eval artifact
 carries `benchmark_version`, and a resume refuses rows that carry another
@@ -27,7 +37,13 @@ from typing import Iterable
 
 BENCHMARK_VERSION = "0.2"
 POSITION_TWIN_VERSION = "0.3"
-KNOWN_VERSIONS = (BENCHMARK_VERSION, POSITION_TWIN_VERSION)
+CUE_TWIN_VERSION = "0.4"
+KNOWN_VERSIONS = (BENCHMARK_VERSION, POSITION_TWIN_VERSION, CUE_TWIN_VERSION)
+# Rounding rule of the gold retainage figure, per version. "float" is
+# Python's round() on a binary float product; "decimal" is ROUND_HALF_UP on
+# the exact decimal product of the printed figures.
+ROUNDING = {BENCHMARK_VERSION: "float", POSITION_TWIN_VERSION: "float",
+            CUE_TWIN_VERSION: "decimal"}
 VERSION_KEY = "benchmark_version"
 
 
@@ -47,6 +63,11 @@ def task_version(task) -> str:
     position mode existed carry no stamp and are fixed-position, i.e. 0.2."""
     v = getattr(task, VERSION_KEY, None)
     return BENCHMARK_VERSION if v is None else _known(v)
+
+
+def task_rounding(task) -> str:
+    """The retainage rounding rule the task's gold was built with."""
+    return ROUNDING[task_version(task)]
 
 
 def tasks_version(tasks: Iterable, source: str = "tasks") -> str:

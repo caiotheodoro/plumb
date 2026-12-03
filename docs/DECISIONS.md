@@ -1553,3 +1553,368 @@ cumulative, retainage rate, change orders and waiver coverage; the gold is
 still float; the WA registry entry is unchecked against statute; no related
 work section; installs are not `--locked`; no tagged release;
 `harness.run_predictor` still has no failure handling.
+
+## 2026-12-03 — Refinement R12 — protocol freeze: one larger open-weights model on all 1000 task pairs, R10 rules unchanged, timestamps in the records
+
+Written and committed before any seed-777 completion from this model
+exists. R10 and R11 are not edited; this entry adds a model and says what
+differs.
+
+**Why.** R11 has two models at severity-weighted recall 0.000 on 44 and 31
+tasks. A row at zero on a few dozen tasks does not show that the benchmark
+can rank a model that finds something. The open question is whether a
+larger open-weights model has recall above zero on the full files, and
+where it sits against the cue floor.
+
+**Model selection, on train data only.** Two 3B-class GGUF files were
+already on the machine. Each was run on the first forms of
+`forge/data/train.seed4242.pos304.jsonl` (seed 4242, position seed 304, the
+trained-baseline train split; not seed 777) with the R10 prompt and
+decoding settings, 4 threads, both at once. Raw completions:
+`docs/artifacts/lm_selection/`. The plan was 24 forms each; the smoke was
+stopped by hand at the counts below because the machine was saturated
+(load average 18 to 24) and the choice was already clear.
+
+| candidate | forms answered | parse rate | sw-recall | verdict accuracy | CPU-s per call (observed, contended) |
+|---|---|---|---|---|---|
+| `Qwen/Qwen2.5-3B-Instruct-GGUF` q4_k_m | 13 | 1.000 | 0.059 | 0.615 | 121.7 |
+| `bartowski/Llama-3.2-3B-Instruct-GGUF` Q4_K_M | 1 | 0.000 | 0.000 | 0.000 | 215.8 |
+
+The Llama file's one answer repeated the same exception until the 256-token
+limit and did not parse. It was dropped: at that cost per call the full
+files do not fit the budget. The Qwen file was chosen because it parses
+and is cheaper, with recall above zero on 13 train forms (one exception
+caught). Thirteen forms do not estimate its recall; they only say it is
+not a constant-PASS model. The `cues_position_blind` floor on the same 13
+forms scores 0.588. No larger model was tried: a 7B-class file at this
+quantisation costs about twice as much per call on this CPU (estimated
+from the 0.5B, 1.5B and 3B costs, not measured), and 1367 calls of it do
+not fit one round on a shared 8-vCPU machine.
+
+**Frozen.**
+
+- Model: `Qwen/Qwen2.5-3B-Instruct-GGUF` at revision
+  `7dabda4d13d513e3e842b20f0d435c732f172cbe`, file
+  `qwen2.5-3b-instruct-q4_k_m.gguf`, 2,104,932,768 bytes, sha256
+  `626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d`,
+  checked against the Hub's LFS object id. Licence: Qwen Research License
+  (research and evaluation use; not Apache-2.0, unlike the R10 models).
+  Only its completions are committed, not the weights.
+- Unchanged from R10: prompt `text-v1` (system prompt sha256
+  `228d4855…0d2c`), the parse rule (decision 3), greedy decoding
+  (temperature 0, top-k 1, top-p 1, repeat penalty 1.0), max 256 new
+  tokens, context 4096, seed 0, llama-cpp-python 0.3.38, 4 threads per
+  process, CPU only, zero-shot, the hash order of decision 5 (digest
+  `22c19b7b…091a`), the comparators and the floor (`cues_position_blind`),
+  the bootstrap (10,000 resamples, seed 11, tasks as the unit), and the
+  reading rule (R11 deviation D4).
+- Sample: all 1000 task ids, on v0.2 and v0.3. That is 1367 distinct
+  prompts (`lm_zero_shot.py prepare`); a task whose prompt is the same on
+  both files is answered once.
+- Stopping rule: the run ends when all 1367 prompts are answered, or at
+  2026-12-03 22:00:00 UTC (unix 1796335200), after which no call starts,
+  whichever is first. The clock, not any score, ends the run. The analysed
+  sample is the longest prefix of the hash order answered on both files;
+  its length and the planned length (1000) are both reported. If the round
+  has to be reported before the run ends, the committed file is the prefix
+  at that moment, labelled interim, with the number of calls and the time
+  of the last one; no setting is changed on the strength of an interim
+  number, and the run continues to its stopping rule.
+- Multiplicity: this model's six contrasts (model minus floor on
+  severity-weighted recall and verdict accuracy, on each version; the
+  v0.2 minus v0.3 gap on both metrics) are one Holm family, `holm_r12` in
+  `docs/LM_ZERO_SHOT.json`. R11's family of twelve is not re-adjusted.
+- Records: `plumb.run_record/1` plus two fields, `started_at_utc` and
+  `finished_at_utc` (ISO-8601, second resolution), on every call. R11's
+  records do not have them and are not rewritten.
+- Precision in the result table is computed by the scorer that is current
+  when the table is built. A change to the precision definition is being
+  made on this branch (R13) and applies to this row as to every other.
+  Recall, verdict accuracy and the contrasts do not depend on it.
+
+**Deviations from R10's procedure, declared now.**
+
+- P1. Two processes share the prompt list: one takes the even positions of
+  the hash order, the other the odd ones, each in order, each with 4
+  threads. R10 made calls in order in one process per model. Decoding is
+  greedy and each call starts from the prompt alone, so the split changes
+  the time taken, not the completions; the two shard files are concatenated
+  into `docs/artifacts/lm_zero_shot/completions.qwen2.5-3b-instruct-q4_k_m.jsonl`.
+- P2. The run is resumable: `lm_generate.py` skips prompts already in its
+  output file and refuses a file from another model, prompt or decoding
+  setting. A restart after an interruption is recorded with its time.
+
+**What would count as what.** Recall above zero with a 95% interval that
+excludes zero: the benchmark separates this model from the two smaller
+ones. Model minus floor below zero after Holm: the model is still beaten
+by five comparisons that do no arithmetic. Not separated, or above: stated
+as such. Any of these is a result; none is excluded in advance.
+
+**Effort so far (observed).** Selection smoke: 14 calls, 1798 CPU-seconds,
+702 wall-seconds, 0 GPU, USD 0, 0 labels, 0 bytes downloaded (both files
+were already on the machine).
+
+## 2026-12-03 — Refinement R13 — scorer 2 (repeated types are false positives); benchmark v0.4, the cue twin; decimal retainage rounding from v0.4 on
+
+Three defects from the round-2 review, one entry because they share a
+version bump. Artifact: `docs/V04.json` (`make v04`, `make v04-check`, in
+CI). No number below is typed; each is in that file.
+
+**1. Scorer 2.** `score_predictions` counted a predicted instance as a
+false positive only when no expected exception had its type. One correct
+type repeated k times was k true positives, so padding an answer with
+copies of a type it had right raised precision. Now a predicted instance
+is a true positive only when matched one-to-one with an expected
+exception of the same type (HIGH: same severity); the rest are false
+positives. `score.SCORER_VERSION = 2`. Recall, verdict accuracy and every
+located metric are untouched (they never used this count).
+Test: `forge/tests/test_p1p2.py::test_repeating_a_true_positive_type_cannot_raise_precision`
+(one true positive plus one phantom is precision 0.5; ten copies of the
+true positive plus the phantom was 10/11 under scorer 1 and is 1/11 now).
+
+*Committed numbers that change:* one predictor, `oracle_rounded` (the
+oracle run on figures rounded to whole dollars, which emits the same type
+on many lines). Its precision and false positives per task move in
+`docs/FLOORS.json` and `docs/SHORTCUT_GAP.json`, both regenerated:
+
+| `oracle_rounded` | scorer 1 | scorer 2 |
+|---|---|---|
+| precision, v0.2 | 0.220517 | 0.15525 |
+| false positives per task, v0.2 | 4.825 | 5.229 |
+| precision, v0.3 | 0.221416 | 0.155136 |
+| false positives per task, v0.3 | 4.828 | 5.239 |
+
+(the scorer-1 column is the file at `a0260ce`; the 100-task prefix blocks
+move the same way). Nothing else in those two files differs.
+`make path-a-check trained-baseline-check lm-row-check status-check` pass
+against the artifacts committed before the change: the cue floors emit
+each type at most once per form, and the R11 models caught nothing.
+A CO_EXCEEDED answer on a v0.4 form is now also matched one-to-one, which
+is why the scorer change comes before the v0.4 numbers.
+
+**2. Decimal retainage rounding, by version.** R11 found 13 (v0.2) and 14
+(v0.3) tasks where the retainage product is exactly half a cent and the
+float oracle lands a cent under the printed figures. The gold of v0.2 and
+v0.3 is **not** changed: every published number on them was scored
+against it, and re-labelling 14 tasks would move those numbers with no
+record of the old ones. Instead the rounding rule is a property of the
+benchmark version (`version.ROUNDING`): "float" for v0.2 and v0.3,
+"decimal" (exact product of the printed figures, half-up) from v0.4 on.
+`verify.verify_task` picks the rule from the task; `verify(payapp, ctx)`
+keeps its old default. On v0.4 the rule program and the gold agree on
+every task (`v0.4.rounding.rule_program_disagreements` is empty; on v0.3
+it has 14 entries), and 13 v0.4 tasks would be labelled differently by
+the float rule.
+
+**3. Benchmark v0.4, the cue twin of v0.3.** On v0.2 and v0.3 a clean
+form has `applied_amount == 0.0` on its one change order and
+`waiver_amount == current_due`. So "a change order has an applied amount"
+identifies CO_EXCEEDED and "waiver differs from the amount due"
+identifies WAIVER_MISSING, each with true-positive rate 1.0 and
+false-positive rate 0.0, without comparing two amounts. Those are the
+first two cues of every cue floor.
+
+v0.4 (`benchmark_tasks(777, 1000, position_seed=303, cue_seed=404)`,
+`make bench-gen-v04`) draws from a third stream, `random.Random(404)`,
+ten numbers per attempt whatever is injected:
+
+- every form has one or two change orders (a second one on half the
+  forms), each with a positive applied amount: 70% to 99% of the approved
+  amount, or exactly the approved amount on 10% of them;
+- CO_EXCEEDED sets one order's applied amount to 101% to 115% of the
+  approved amount, or one cent over at difficulty >= 0.6;
+- a clean waiver coverage is above the amount due by up to 25%, or
+  exactly equal on 10% of clean forms;
+- WAIVER_MISSING sets it to 80% to 99% of the amount due, or one cent
+  under at difficulty >= 0.6.
+
+The main stream and the position stream are consumed as in v0.3, so v0.4
+has the same task ids in the same order, the same gold exception types
+on all 1000 tasks and identical schedule lines on all 1000
+(`pairing_with_v0.3`). The G702 summary is identical on 985; the other
+15 are half-cent ties, where retainage and the amount due each move by
+one cent.
+
+*Measured (`docs/V04.json`).*
+
+| cue (class) | v0.3 TPR − FPR | v0.4 TPR − FPR |
+|---|---|---|
+| applied amount is not zero (CO_EXCEEDED) | 1.0000 | 0.0000 |
+| waiver differs from amount due (WAIVER_MISSING) | 1.0000 | 0.0962 |
+| applied differs from approved (CO_EXCEEDED) | 0.0000 | 0.0567 |
+| more than one change order (CO_EXCEEDED) | 0.0000 | −0.0933 |
+| the rule itself: applied > approved; due > waiver | 1.0000 | 1.0000 |
+
+The best threshold on any single context field (applied amount, approved
+amount, number of orders, waiver amount, amount due, cents digits),
+fitted and scored on the same 1000 tasks: CO_EXCEEDED 1.0000 on v0.3 and
+0.1544 on v0.4, where the same search on shuffled labels has median
+0.1189 and 95th percentile 0.1689; WAIVER_MISSING 0.4859 on v0.3 and
+0.1703 on v0.4, shuffled median 0.1125, 95th percentile 0.1536 (2% of 200
+shuffles reach the observed value). So the waiver amount still carries a
+small signal on v0.4, just above what the search finds in noise.
+
+The cue floors as defined flag every v0.4 form, because their two
+presence cues fire everywhere: `cues_position_blind` keeps
+severity-weighted recall 0.5194 but its precision goes from 1.0000 to
+0.2486, false positives per task from 0 to 1.699, and its verdict
+accuracy becomes the flag-all rate, 0.770. With the two presence cues
+taken out the same floor scores recall 0.2936 and verdict accuracy 0.551
+on both versions. The honest floor on v0.4 is therefore one of those two
+rows, not the v0.3 figure.
+
+*Acceptance, and when it was written.* |TPR − FPR| <= 0.15 for each of
+the four presence cues on v0.4; twin of v0.3; rule program agrees with
+gold on every task. All three hold (`acceptance`). The 0.15 bound was
+written after a first look at the file, so it is a design check, not a
+pre-registered test.
+
+*Design iteration, recorded.* The first draft used wider magnitudes
+(clean applied 25%-99% of approved, injected 102%-130%; clean waiver
+101%-160% of due, injected 30%-95%). The presence cues were already at
+0.0000 and 0.0962, but a threshold on the applied amount alone reached
+0.2933 for CO_EXCEEDED and one on the waiver amount 0.3920 for
+WAIVER_MISSING. The ranges were narrowed once, to the values above, and
+the single-field search with its shuffled-label reference was added to
+the artifact so the next such leak fails in the open.
+
+**What v0.4 does not do.**
+
+- It does not make the task hard for a program. The rule for each class
+  is one comparison of two printed amounts and still decides it, and
+  the rule program names the gold types on every v0.4 task. v0.4
+  removes two answers that needed no comparison, nothing more.
+- The duplicate-description, percent and negative-balance cues are the
+  oracle's own rules for those classes and are unchanged.
+- "Partial waiver" here means a coverage that is not the amount due. A
+  clean form with coverage *below* the amount due cannot exist under the
+  WAIVER_MISSING rule. Multiple waivers per form, conditional waivers and
+  waivers through a date are not modelled.
+- The image track is unchanged and still does not print change orders or
+  waiver coverage.
+- No model has been scored on v0.4. The R12 row is on v0.2 and v0.3, as
+  declared. v0.2 stays the default version; v0.4 is scored beside it.
+- v0.4 has one cue seed. Nothing here says how the cue rates vary across
+  seeds.
+
+**4. Corrections to R11, and small additions (all post hoc).** R11's
+text is left as written; this is the correction.
+
+- *A wrong sentence.* R11, Result 2, says of the two models "these two
+  are not reading the form at all at this prompt". That is true of the
+  1.5B model, whose analysed completions are one string
+  (`post_hoc_output_dependence.distinct_raw_completions` is 1 on both
+  versions). It is false of the 0.5B model: its raw text names
+  CO_EXCEEDED on 20 (v0.2) and 22 (v0.3) of the 37 analysed tasks without
+  a gold CO_EXCEEDED and on 0 of the 7 with one. Its output depends on
+  the form and goes the wrong way. The correct sentence: neither model
+  catches anything; one of them answers with a constant.
+- *A degenerate interval.* A percentile bootstrap of an all-zero column
+  prints [0.000, 0.000]. `LM_ZERO_SHOT.json` now carries, per model and
+  version, the number of FLAG tasks with at least one exception caught
+  and its Clopper-Pearson interval (0 of 35: upper bound 0.10; 0 of 23:
+  0.148). The README prints it beside the bootstrap interval. The
+  registered intervals are unchanged.
+- *A garbled generated sentence* at the end of the trained-baseline
+  paragraph of the README block is fixed in `status.py`.
+- *Tests added*: the verdict `FAIL` is a parse miss; the system-prompt
+  hash is recomputed and compared with the frozen one; the floor
+  constant and the planned sample sizes are pinned; an empty analysed
+  prefix returns a count instead of raising.
+
+## 2026-12-03 — R12, deviation P3 (written before the restart): one thread per process, six processes
+
+R12's run started at 2026-12-03T04:07:33Z as two processes of four
+threads. It was stopped by hand at 2026-12-03T05:12:06Z with 17 of 1367
+prompts answered. The machine is shared and oversubscribed (load average
+16 to 30 on 8 cores); a four-thread llama.cpp process on such a machine
+spends most of its time waiting for its own threads. The first calls took
+30 to 200 wall-seconds; later ones 276 to 998 for the same number of
+tokens. At that rate the clock in R12 would end the run near 250 prompts.
+
+Change: the 1350 unanswered prompts, in hash order, are dealt to six
+processes of **one thread** each (positions k, k+6, ... of the unanswered
+list). Nothing else changes: same model file, prompt, decoding settings,
+parse rule, sample order, stopping time, analysis. The 17 records already
+written are kept; each record carries its own `threads` value.
+
+What was known when this was decided: the 17 raw completions had been
+looked at for token counts and timings. No seed-777 completion had been
+scored and no metric computed.
+
+Check that the thread count does not change the answers: four of the
+prompts answered with four threads are answered again with one thread,
+and the raw completions compared byte for byte. The result goes in the
+results entry. If any differs, the one-thread records are discarded and
+the run goes back to four threads.
+
+## 2026-12-03 — Refinement R14 — R12 results so far (interim), the thread check, and what the run is doing now
+
+**Status: interim.** The R12 run is still going and stops by its own
+rule (every prompt answered, or no call started after 2026-12-03
+22:00:00 UTC). This entry is the interim report R12 allows. The numbers
+are in `docs/LM_ZERO_SHOT.json` under `models.qwen2.5-3b-instruct-q4_k_m`
+and in the README block; they are not typed here, because they change
+each time the completions file is extended (`effort_all_recorded_calls`
+gives the number of calls and the time the last one finished). When the
+run has stopped, a dated entry below this one says so and gives the final
+count. Until then every 3B figure is a prefix of the hash order, to be
+read with its interval, and none of them is a result about the full
+benchmark.
+
+**The thread check failed, and P3 was reversed as written.** Six
+one-thread processes ran from 2026-12-03T05:12:20Z to 05:29:05Z. Of the
+four prompts answered again with one thread, three gave the same bytes
+as the four-thread record and one did not: one thread named three
+exceptions where four threads named one. That prompt was then given to a
+new four-thread process, which reproduced the four-thread answer exactly.
+So the difference is the thread count, not the history of the process.
+The 24 one-thread records of benchmark prompts were discarded as P3 said,
+and the run went back to two processes of four threads at
+2026-12-03T05:29:24Z. The registered file holds four-thread records only
+(`eval/scripts/lm_merge_shards.py` refuses a mixed file). All 29 records
+of the check are in `docs/artifacts/lm_thread_check/`, and
+`eval/tests/test_lm_row.py::test_thread_count_changes_one_greedy_answer_of_four`
+recomputes the three-of-four count from them.
+
+What that means for every language-model row here, R11's included:
+"temperature 0, top-k 1" does not make the answer a function of the
+prompt alone under llama.cpp. The thread count is part of the measurement
+and is recorded per call. One differing answer in four is too few to say
+how often it happens.
+
+**Cost of keeping four threads.** On this shared machine a four-thread
+call costs several times the CPU of a one-thread call for the same
+tokens (compare `cpu_s` in the check files with the registered records
+of the same prompts). The frozen setting is kept anyway; the price is
+that the clock will end the run well short of 1000 task pairs. The
+analysed sample will be the longest answered prefix, as R12 says.
+
+**Restarts** (P2): started 04:07:33Z; stopped by hand 05:12:06Z; one
+thread 05:12:20Z to 05:29:05Z (discarded); four threads again from
+05:29:24Z. All times 2026-12-03 UTC. A call in flight at a stop was lost
+and its prompt answered again later.
+
+**Interim reading, by the R12 rule.** None yet. `parse_rate`,
+`flag_rate` and the two recall intervals in the artifact describe the
+prefix answered so far; at this size the intervals are too wide to say
+whether recall is above zero or how the row compares with the cue floor.
+The finished run decides that.
+
+## 2026-12-03 — R12 final: every registered prompt answered; the analysed prefix reaches the plan
+
+The R12 run stopped by its first stopping rule: every registered prompt was
+answered. The clock rule did not fire. The committed completion file has
+1367 records (684 from the even shard and 683 from the odd shard), the first
+call started at 2026-12-03T04:07:41Z, and the last call finished at
+2026-12-03T14:10:14Z. Every committed record has `threads` 4,
+`finish_reason` "stop", the registered model-file digest and byte count, the
+frozen decoding settings, and per-call UTC timestamps. The even/odd shard
+merge rejected duplicates and metadata disagreements.
+
+The longest answered prefix on both benchmark versions is n = 1000, the R12
+planned n. The model-row figures, comparators, effort fields, and the full
+thread-count comparison are generated in `docs/LM_ZERO_SHOT.json` and copied
+into the README status block; they are not transcribed here. The interim R14
+entry above remains the historical record of the run while it was still a
+prefix and is not edited.

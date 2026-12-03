@@ -29,8 +29,8 @@ from .schema import (
     SOVLine,
     Task,
 )
-from .verify import oracle_gate, verify
-from .version import POSITION_TWIN_VERSION
+from .verify import oracle_gate, retainage_due, verify
+from .version import CUE_TWIN_VERSION, POSITION_TWIN_VERSION
 
 WORK = ["Concrete - Foundation", "Structural Steel", "Masonry", "Roofing",
         "Electrical", "Speculaing", "HVAC", "Drywall", "Paint", "Landscaping",
@@ -115,9 +115,12 @@ def _positions(position_rng: random.Random | None, n: int) -> tuple[int, int, in
 def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = None,
                   difficulty: float = 0.5, n_lines: int | None = None,
                   n_decoy: int | None = None, state: str | None = None,
-                  position_rng: random.Random | None = None):
+                  position_rng: random.Random | None = None,
+                  cue_rng: random.Random | None = None):
     """`position_rng` selects the position mode; it never touches `rng`, so
-    the main draw sequence is the same in both modes."""
+    the main draw sequence is the same in both modes. `cue_rng` selects the
+    v0.4 cue mode (`_cue_context`) and decimal retainage rounding; it does
+    not touch `rng` or `position_rng` either."""
     if injections is None:
         injections = []
     payapp, ctx = _valid_app(rng, difficulty, n_lines=n_lines, n_decoy=n_decoy,
@@ -149,7 +152,8 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
     if ExceptionType.TOTAL_MISMATCH in inj:
         completed = round(completed + (CENT if difficulty >= 0.6 else 1000), 2)
     payapp.completed_stored = completed
-    less_ret = round(completed * ctx.retainage_pct, 2)
+    less_ret = retainage_due(completed, ctx.retainage_pct,
+                             "float" if cue_rng is None else "decimal")
     if ExceptionType.RETAINAGE_ERROR in inj:
         less_ret = round(less_ret + (CENT if difficulty >= 0.6 else 500), 2)
     payapp.less_retainage = less_ret
@@ -162,8 +166,72 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
         ctx.waiver_amount = round(due * 0.5, 2)
     else:
         ctx.waiver_amount = due
+    if cue_rng is not None:
+        _cue_context(cue_rng, ctx, due, inj, difficulty)
 
     return payapp, ctx, inj
+
+
+# Share of clean forms that sit exactly on a rule boundary in v0.4
+# (applied == approved; waiver coverage == amount due).
+CUE_BOUNDARY_RATE = 0.10
+
+
+def _cue_context(cue_rng: random.Random, ctx: ContractContext, due: float,
+                 inj: set, difficulty: float) -> None:
+    """Benchmark v0.4: rewrite the change orders and the waiver coverage so
+    that their *presence* says nothing and only the comparison the rule
+    makes does (docs/DECISIONS.md R13).
+
+    v0.2 / v0.3: a clean form has `applied_amount == 0.0` and
+    `waiver_amount == current_due`, so "applied is not zero" and "waiver is
+    not the amount due" identify CO_EXCEEDED and WAIVER_MISSING with no
+    comparison of magnitudes. Here every form has one or two change orders
+    with a positive applied amount, and a waiver coverage that is above the
+    amount due on a clean form (exactly equal on `CUE_BOUNDARY_RATE` of
+    them) and below it on an injected one. At difficulty >= 0.6 the injected
+    figure misses by one cent, like the other near-miss injections.
+
+    The magnitudes are kept close on purpose: a clean applied amount is 70%
+    to 99% of the approved one and an injected one 101% to 115%; a clean
+    waiver is up to 25% above the amount due and an injected one 80% to 99%
+    of it. A wider spread (first draft: 25%-99% against 102%-130%, and
+    101%-160% against 30%-95%) let a threshold on the applied amount or on
+    the waiver amount alone separate the classes (docs/DECISIONS.md R13).
+
+    The draws are the same ten whatever is injected, so the cue stream
+    does not depend on the injection set.
+    """
+    u = [cue_rng.random() for _ in range(10)]
+    first = ctx.change_orders[0]
+    orders = [first]
+    if u[0] < 0.5:
+        orders.append(ChangeOrder(
+            number="CO-002",
+            approved_amount=round(2_000 + u[1] * 28_000, 2),
+            applied_amount=0.0))
+    for k, co in enumerate(orders):
+        a, b = u[2 + 2 * k], u[3 + 2 * k]
+        co.applied_amount = (co.approved_amount if a < CUE_BOUNDARY_RATE
+                             else round(co.approved_amount * (0.70 + 0.29 * b), 2))
+    if ExceptionType.CO_EXCEEDED in inj:
+        co = orders[int(u[6] * len(orders))]
+        co.applied_amount = round(
+            co.approved_amount + CENT if difficulty >= 0.6
+            else co.approved_amount * (1.01 + 0.14 * u[7]), 2)
+    ctx.change_orders = orders
+
+    if ExceptionType.WAIVER_MISSING in inj:
+        if due > 0:
+            ctx.waiver_amount = round(
+                due - CENT if difficulty >= 0.6
+                else due * (0.80 + 0.19 * u[9]), 2)
+        # due <= 0: keep the v0.3 value. It is not below `due`, the oracle
+        # gate rejects the draw exactly as it does in v0.3, and the main
+        # stream stays aligned with v0.3.
+    elif u[8] >= CUE_BOUNDARY_RATE:
+        ctx.waiver_amount = round(
+            due + CENT + abs(due) * 0.25 * u[9], 2)
 
 
 def task(rng: random.Random, seed: int, n_exceptions: int = 1,
@@ -172,11 +240,22 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
          n_lines: int | None = None, n_decoy: int | None = None,
          state: str | None = None,
          position_rng: random.Random | None = None,
-         position_seed: int | None = None) -> Task:
+         position_seed: int | None = None,
+         cue_rng: random.Random | None = None,
+         cue_seed: int | None = None) -> Task:
     """`position_rng` (with the `position_seed` it was built from) switches to
-    random injection positions and stamps the task benchmark v0.3."""
+    random injection positions and stamps the task benchmark v0.3. Adding
+    `cue_rng` / `cue_seed` switches to the v0.4 cue mode and stamps v0.4."""
     if (position_rng is None) != (position_seed is None):
         raise ValueError("pass position_rng and position_seed together")
+    if (cue_rng is None) != (cue_seed is None):
+        raise ValueError("pass cue_rng and cue_seed together")
+    if cue_rng is not None and position_rng is None:
+        raise ValueError("the v0.4 cue mode is defined on top of the v0.3 "
+                         "position mode: pass position_rng as well")
+    rounding = "float" if cue_rng is None else "decimal"
+    version = (None if position_rng is None else
+               POSITION_TWIN_VERSION if cue_rng is None else CUE_TWIN_VERSION)
     for _ in range(max_tries):
         if injections is None:
             inj = [ExceptionType(rng.choice(ALL)) for _ in range(n_exceptions)]
@@ -185,39 +264,45 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
         payapp, ctx, injected = generate_pair(rng, inj, difficulty,
                                               n_lines=n_lines, n_decoy=n_decoy,
                                               state=state,
-                                              position_rng=position_rng)
-        if oracle_gate(payapp, ctx, injected):
+                                              position_rng=position_rng,
+                                              cue_rng=cue_rng)
+        if oracle_gate(payapp, ctx, injected, rounding):
             img = render_app(payapp, ctx)
             return Task(
                 task_id=f"pay-{seed}-{rng.randint(0, 10**9):09d}",
                 seed=seed, payapp=payapp, context=ctx,
                 image_payapp_sha256=hashlib.sha256(
                     _raw_pixels(img)).hexdigest(),
-                expected=verify(payapp, ctx),
+                expected=verify(payapp, ctx, rounding),
                 signature=signature(payapp, ctx),
                 difficulty=difficulty,
-                benchmark_version=(None if position_rng is None
-                                   else POSITION_TWIN_VERSION),
+                benchmark_version=version,
                 position_seed=position_seed,
+                cue_seed=cue_seed,
             )
     raise RuntimeError(f"oracle gate failed n_exceptions={n_exceptions}")
 
 
 def benchmark_tasks(seed: int = 777, n: int = 1000,
                     position_seed: int | None = None,
-                    partition: str = "benchmark") -> list[Task]:
+                    partition: str = "benchmark",
+                    cue_seed: int | None = None) -> list[Task]:
     """The benchmark draw sequence (`plumb_forge.cli benchmark`).
 
     `position_seed=None` is benchmark v0.2 (fixed injection positions).
     An integer is its position twin, v0.3: one `random.Random(position_seed)`
     shared by the whole file supplies the positions and the main stream
-    `random.Random(seed)` is consumed exactly as in v0.2.
+    `random.Random(seed)` is consumed exactly as in v0.2. Adding `cue_seed`
+    gives the cue twin, v0.4: a third stream for the change orders and the
+    waiver coverage, and decimal retainage rounding.
     """
     rng = random.Random(seed)
     prng = None if position_seed is None else random.Random(position_seed)
+    crng = None if cue_seed is None else random.Random(cue_seed)
     tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
                   difficulty=round(rng.random(), 2),
-                  position_rng=prng, position_seed=position_seed)
+                  position_rng=prng, position_seed=position_seed,
+                  cue_rng=crng, cue_seed=cue_seed)
              for _ in range(n)]
     for t in tasks:
         t.partition = partition

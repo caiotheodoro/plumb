@@ -282,3 +282,31 @@ def test_render_app_does_not_truncate_description():
         t = generate.task(random.Random(seed), seed=seed, n_exceptions=1)
         for l in t.payapp.lines:
             assert len(l.description) <= 22
+
+
+def test_repeating_a_true_positive_type_cannot_raise_precision():
+    """Scorer 2 (docs/DECISIONS.md R13). One expected MATH_ERROR; the
+    prediction names it once plus one phantom OVERPAYMENT (precision 1/2).
+    Padding the answer with nine more copies of the correct type must not
+    raise precision: under scorer 1 it went from 0.5 to 10/11."""
+    exp = Verdict(verdict="FLAG", exceptions=[_exc()])
+    base = Verdict(verdict="FLAG", exceptions=[
+        _exc(), _exc(ExceptionType.OVERPAYMENT)])
+    padded = Verdict(verdict="FLAG", exceptions=[_exc()] * 10 + [
+        _exc(ExceptionType.OVERPAYMENT)])
+    rb, rp = score_predictions(exp, base), score_predictions(exp, padded)
+    assert rb["precision"] == 0.5 and rb["fp"] == 1.0
+    assert rp["fp"] == 10.0 and rp["emitted"] == 11.0
+    assert rp["precision"] < rb["precision"]
+    # recall is untouched by the change
+    assert rb["caught"] == rp["caught"] == 1.0
+
+
+def test_duplicate_true_positive_is_a_false_positive_instance():
+    exp = Verdict(verdict="FLAG", exceptions=[_exc()])
+    twice = Verdict(verdict="FLAG", exceptions=[_exc(), _exc()])
+    r = score_predictions(exp, twice)
+    assert (r["emitted"], r["fp"], r["precision"]) == (2.0, 1.0, 0.5)
+    # the oracle's own answer keeps precision 1.0 on a two-identity line
+    exp2 = Verdict(verdict="FLAG", exceptions=[_exc(), _exc()])
+    assert score_predictions(exp2, exp2)["precision"] == 1.0

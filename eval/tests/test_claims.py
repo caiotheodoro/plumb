@@ -82,9 +82,16 @@ def test_v01_evidence_is_the_same_benchmark():
     from plumb_eval.floors import CUE_FLOORS
     assert set(fl["floors"]) - set(v01["floors"]) == set(CUE_FLOORS)
     assert set(v01["floors"]) <= set(fl["floors"])
+    # Scorer 2 (docs/DECISIONS.md R13) counts a repeated type as a false
+    # positive. The frozen v0.1 file was scored by scorer 1; the one row
+    # that repeats types is allowed to differ, in the stated direction only.
+    scorer2 = {("oracle_rounded", "precision"): -1,
+               ("oracle_rounded", "false_positives_per_task"): +1}
     for name in v01["floors"]:
         for k, v in fl["floors"][name].items():
-            if k != "corrected_figure_exact_match":
+            if (name, k) in scorer2:
+                assert (v - v01["floors"][name][k]) * scorer2[(name, k)] > 0
+            elif k != "corrected_figure_exact_match":
                 assert v == v01["floors"][name][k], (name, k)
 
 

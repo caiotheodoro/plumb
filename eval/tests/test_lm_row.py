@@ -107,6 +107,37 @@ def test_parse_miss_is_not_repaired(raw):
     assert recorder.parse_completion(raw) is None
 
 
+def test_verdict_fail_is_a_parse_miss():
+    # R10: the verdict string is exactly PASS or FLAG. A model that writes
+    # FAIL with otherwise valid exceptions is not read as FLAG.
+    raw = ('{"verdict": "FAIL", "exceptions": [{"type": "MATH_ERROR", '
+           '"severity": "HIGH", "line": "Tile"}]}')
+    assert recorder.parse_completion(raw) is None
+    assert recorder.parse_completion(raw.replace("FAIL", "FLAG")) is not None
+
+
+def test_system_prompt_hash_is_the_frozen_one():
+    import hashlib
+    assert hashlib.sha256(textpayload.system_prompt().encode()).hexdigest() == (
+        "228d485543b6d1dc475b9def5e7debf734a4f1922e76bf31d9a4362d27370d2c")
+
+
+def test_registered_floor_and_plan_are_pinned():
+    assert lmrow.FLOOR == "cues_position_blind"
+    assert lmrow.PLANNED == {"qwen2.5-0.5b-instruct-q4_k_m": 200,
+                             "qwen2.5-1.5b-instruct-q4_k_m": 100,
+                             "qwen2.5-3b-instruct-q4_k_m": 1000}
+    assert lmrow.PROTOCOL["qwen2.5-3b-instruct-q4_k_m"] == "R12"
+
+
+def test_exact_binomial_interval():
+    lo, hi = lmrow.exact_binomial_ci(0, 35)
+    assert lo == 0.0 and abs(hi - (1 - 0.025 ** (1 / 35))) < 1e-3
+    assert lmrow.exact_binomial_ci(35, 35)[1] == 1.0
+    lo, hi = lmrow.exact_binomial_ci(5, 10)
+    assert abs(lo - 0.1871) < 2e-3 and abs(hi - 0.8129) < 2e-3
+
+
 # --- recorder --------------------------------------------------------------
 
 def _record(row, raw, model="m" * 64):
@@ -232,8 +263,93 @@ def test_committed_report_matches_its_protocol_constants():
     shas = {"qwen2.5-0.5b-instruct-q4_k_m":
             "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
             "qwen2.5-1.5b-instruct-q4_k_m":
-            "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"}
+            "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+            "qwen2.5-3b-instruct-q4_k_m":
+            "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"}
     for name, blk in rep["models"].items():
         assert blk["run"]["model_file_sha256"] == shas[name]
         assert blk["run"]["decoding"]["temperature"] == 0.0
+        assert blk["run"]["threads"] == 4
         assert 0 < blk["n"] <= blk["planned_n"]
+    r12 = "qwen2.5-3b-instruct-q4_k_m"
+    if r12 in rep["models"]:
+        # R12: its six contrasts are their own family; R11's are untouched.
+        assert rep["holm_r12"]["family_size"] == 6
+        assert all(k.startswith(r12) for k in rep["holm_r12"]["p_holm"])
+        assert not any(k.startswith(r12) for k in rep["holm"]["p_holm"])
+        e = rep["models"][r12]["effort_all_recorded_calls"]
+        # every R12 record carries its timestamps, and none predates the
+        # push of the freeze commit (eb1fbce, before 2026-12-03T04:07:33Z)
+        assert e["calls_with_timestamps"] == e["calls"]
+        assert e["first_call_started_at_utc"] >= "2026-12-03T04:07:33Z"
+        assert e["last_call_finished_at_utc"] <= "2026-12-03T23:00:00Z"
+    for blk in rep["models"].values():
+        assert "flag_all" in blk["versions"]["v0.2"]["comparators"]
+    tc = rep["thread_count_check"]
+    art = ROOT / "docs" / "artifacts"
+    reg = {r["prompt_sha256"]: r for r in (
+        json.loads(line) for line in (art / "lm_zero_shot" /
+        "completions.qwen2.5-3b-instruct-q4_k_m.jsonl").read_text().splitlines())}
+    one = []
+    for name in ("one_thread.discarded.jsonl", "one_thread.reanswered.jsonl"):
+        one.extend(json.loads(line) for line in
+                   (art / "lm_thread_check" / name).read_text().splitlines())
+    overlap = [r for r in one if r["prompt_sha256"] in reg]
+    diff = [r for r in overlap
+            if r["raw_completion"] != reg[r["prompt_sha256"]]["raw_completion"]]
+    assert tc["overlapping_registered_prompts"] == len(overlap)
+    assert tc["differing_raw_completions"] == len(diff)
+    assert tc["predeclared_reanswered_prompts"] == 4
+    assert tc["predeclared_reanswered_differing"] == 1
+
+
+# --- R12 shards and the thread check (R14) ----------------------------------
+
+def _load_script(name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        name, ROOT / "eval" / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_shard_merge_orders_and_refuses():
+    m = _load_script("lm_merge_shards")
+    prompts = [{"prompt_sha256": h} for h in "abcd"]
+    rec = lambda h, **kw: {"prompt_sha256": h, "threads": 4, **kw}
+    assert [r["prompt_sha256"] for r in m.merge(
+        prompts, [[rec("c"), rec("a")], [rec("b")]])] == ["a", "b", "c"]
+    with pytest.raises(ValueError, match="two records"):
+        m.merge(prompts, [[rec("a")], [rec("a")]])
+    with pytest.raises(ValueError, match="not in the prompt file"):
+        m.merge(prompts, [[rec("z")]])
+    with pytest.raises(ValueError, match="threads"):
+        m.merge(prompts, [[rec("a")], [rec("b", threads=1)]])
+
+
+def test_thread_count_changes_one_greedy_answer_of_four():
+    """The committed thread check: four prompts answered with four threads
+    in the registered run and again with one thread; then the prompt that
+    differed, answered again by a new four-thread process."""
+    d = ROOT / "docs" / "artifacts"
+    main = d / "lm_zero_shot" / "completions.qwen2.5-3b-instruct-q4_k_m.jsonl"
+    if not main.exists():
+        pytest.skip("the R12 completions are not committed yet")
+    read = lambda p: [json.loads(l) for l in p.read_text().splitlines()]
+    reg = {r["prompt_sha256"]: r for r in read(main)}
+    one = read(d / "lm_thread_check" / "one_thread.reanswered.jsonl")
+    assert len(one) == 4 and all(r["threads"] == 1 for r in one)
+    assert all(reg[r["prompt_sha256"]]["threads"] == 4 for r in one)
+    differ = [r for r in one
+              if r["raw_completion"] != reg[r["prompt_sha256"]]["raw_completion"]]
+    assert len(differ) == 1
+    cold = read(d / "lm_thread_check" / "four_threads.cold_process.jsonl")
+    assert len(cold) == 1 and cold[0]["threads"] == 4
+    assert cold[0]["prompt_sha256"] == differ[0]["prompt_sha256"]
+    assert cold[0]["raw_completion"] == reg[cold[0]["prompt_sha256"]]["raw_completion"]
+    # none of the discarded one-thread records is in the registered file
+    gone = read(d / "lm_thread_check" / "one_thread.discarded.jsonl")
+    assert gone and all(r["threads"] == 1 for r in gone)
+    assert not any(r["threads"] != 4 for r in reg.values())
+

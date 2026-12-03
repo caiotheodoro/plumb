@@ -53,6 +53,11 @@ def cpu_model() -> str:
     return platform.processor() or "unknown"
 
 
+def utc(t: float) -> str:
+    """Unix time as an ISO-8601 UTC timestamp, second resolution."""
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompts", required=True)
@@ -109,6 +114,7 @@ def main() -> int:
             if o.stop_at is not None and time.time() >= o.stop_at:
                 break
             c0, t0 = cpu_seconds(), time.time()
+            started = utc(t0)
             resp = llm.create_chat_completion(
                 messages=p["messages"], temperature=0.0, top_p=1.0, top_k=1,
                 repeat_penalty=1.0, max_tokens=o.max_tokens, seed=o.seed)
@@ -124,6 +130,8 @@ def main() -> int:
                    "completion_tokens": resp["usage"]["completion_tokens"],
                    "wall_s": round(time.time() - t0, 3),
                    "cpu_s": round(cpu_seconds() - c0, 3),
+                   "started_at_utc": started,
+                   "finished_at_utc": utc(time.time()),
                    **run}
             fh.write(json.dumps(row, sort_keys=True) + "\n")
             fh.flush()
