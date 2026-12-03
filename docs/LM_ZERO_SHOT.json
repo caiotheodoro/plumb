@@ -803,64 +803,64 @@
     },
     "qwen2.5-3b-instruct-q4_k_m": {
       "planned_n": 1000,
-      "n": 25,
+      "n": 1000,
       "versions": {
         "v0.2": {
-          "n_flag": 18,
+          "n_flag": 770,
           "model": {
-            "severity_weighted_recall": 0.087,
-            "high_recall": 0.1,
-            "precision": 0.0526,
-            "false_positives_per_task": 1.44,
-            "verdict_accuracy": 0.68,
-            "flag_rate": 0.96,
+            "severity_weighted_recall": 0.1811,
+            "high_recall": 0.2377,
+            "precision": 0.112,
+            "false_positives_per_task": 1.237,
+            "verdict_accuracy": 0.691,
+            "flag_rate": 0.919,
             "parse_rate": 1.0,
-            "n_emitted": 38,
-            "located_recall": 0.0,
-            "located_precision": 0.0,
-            "verdict_field_accuracy": 0.68,
+            "n_emitted": 1393,
+            "located_recall": 0.0152,
+            "located_precision": 0.0136,
+            "verdict_field_accuracy": 0.691,
             "verdict_consistency": 1.0,
             "ci95": {
               "severity_weighted_recall": [
-                0.0,
-                0.2697
+                0.1561,
+                0.2064
               ],
               "verdict_accuracy": [
-                0.48,
-                0.84
+                0.661,
+                0.719
               ]
             },
             "flag_tasks_with_a_caught_exception": {
-              "k": 1,
-              "n": 18,
+              "k": 152,
+              "n": 770,
               "clopper_pearson_95": [
-                0.0014,
-                0.2729
+                0.1698,
+                0.2273
               ]
             },
             "post_hoc_output_dependence": {
-              "distinct_raw_completions": 5,
+              "distinct_raw_completions": 11,
               "raw_text_names_co_exceeded": {
                 "on_tasks_with_gold_co_exceeded": [
                   0,
-                  5
+                  100
                 ],
                 "on_tasks_without": [
                   0,
-                  20
+                  900
                 ]
               }
             },
             "truncated_completions": 0,
             "post_hoc_fail_read_as_flag": {
               "completions_with_verdict_FAIL": 0,
-              "severity_weighted_recall": 0.087,
-              "precision": 0.0526,
-              "verdict_accuracy": 0.68,
-              "located_recall": 0.0,
+              "severity_weighted_recall": 0.1811,
+              "precision": 0.112,
+              "verdict_accuracy": 0.691,
+              "located_recall": 0.0152,
               "parse_rate": 1.0,
-              "n_emitted": 38,
-              "flag_rate": 0.96
+              "n_emitted": 1393,
+              "flag_rate": 0.919
             }
           },
           "comparators": {
@@ -869,55 +869,55 @@
               "high_recall": 0.0,
               "precision": null,
               "false_positives_per_task": 0.0,
-              "verdict_accuracy": 0.28,
+              "verdict_accuracy": 0.23,
               "flag_rate": 0.0,
               "parse_rate": 1.0,
               "n_emitted": 0,
               "located_recall": 0.0,
               "located_precision": null,
-              "verdict_field_accuracy": 0.28,
+              "verdict_field_accuracy": 0.23,
               "verdict_consistency": 1.0
             },
             "flag_all": {
               "severity_weighted_recall": 1.0,
               "high_recall": 1.0,
-              "precision": 0.1156,
-              "false_positives_per_task": 7.96,
-              "verdict_accuracy": 0.72,
+              "precision": 0.1122,
+              "false_positives_per_task": 7.99,
+              "verdict_accuracy": 0.77,
               "flag_rate": 1.0,
               "parse_rate": 1.0,
-              "n_emitted": 225,
+              "n_emitted": 9000,
               "located_recall": 0.0,
               "located_precision": 0.0,
-              "verdict_field_accuracy": 0.72,
+              "verdict_field_accuracy": 0.77,
               "verdict_consistency": 1.0
             },
             "cues_position_fixed": {
-              "severity_weighted_recall": 0.7065,
-              "high_recall": 0.7,
+              "severity_weighted_recall": 0.5115,
+              "high_recall": 0.4709,
               "precision": 1.0,
               "false_positives_per_task": 0.0,
-              "verdict_accuracy": 0.92,
-              "flag_rate": 0.64,
+              "verdict_accuracy": 0.722,
+              "flag_rate": 0.492,
               "parse_rate": 1.0,
-              "n_emitted": 19,
+              "n_emitted": 556,
               "located_recall": 0.0,
               "located_precision": 0.0,
-              "verdict_field_accuracy": 0.92,
+              "verdict_field_accuracy": 0.722,
               "verdict_consistency": 1.0
             },
             "cues_position_blind": {
-              "severity_weighted_recall": 0.7065,
-              "high_recall": 0.7,
+              "severity_weighted_recall": 0.5194,
+              "high_recall": 0.4843,
               "precision": 1.0,
               "false_positives_per_task": 0.0,
-              "verdict_accuracy": 0.92,
-              "flag_rate": 0.64,
+              "verdict_accuracy": 0.722,
+              "flag_rate": 0.492,
               "parse_rate": 1.0,
-              "n_emitted": 19,
+              "n_emitted": 562,
               "located_recall": 0.0,
               "located_precision": 0.0,
-              "verdict_field_accuracy": 0.92,
+              "verdict_field_accuracy": 0.722,
               "verdict_consistency": 1.0
             },
             "oracle": {
@@ -926,104 +926,104 @@
               "precision": 1.0,
               "false_positives_per_task": 0.0,
               "verdict_accuracy": 1.0,
-              "flag_rate": 0.72,
+              "flag_rate": 0.77,
               "parse_rate": 1.0,
-              "n_emitted": 26,
+              "n_emitted": 1010,
               "located_recall": 1.0,
               "located_precision": 1.0,
               "verdict_field_accuracy": 1.0,
               "verdict_consistency": 1.0
             },
             "rule_program": {
-              "severity_weighted_recall": 1.0,
+              "severity_weighted_recall": 0.9992,
               "high_recall": 1.0,
-              "precision": 1.0,
-              "false_positives_per_task": 0.0,
-              "verdict_accuracy": 1.0,
-              "flag_rate": 0.72,
+              "precision": 0.9882,
+              "false_positives_per_task": 0.012,
+              "verdict_accuracy": 0.997,
+              "flag_rate": 0.773,
               "parse_rate": 1.0,
-              "n_emitted": 26,
-              "located_recall": 1.0,
-              "located_precision": 1.0,
-              "verdict_field_accuracy": 1.0,
+              "n_emitted": 1021,
+              "located_recall": 0.9992,
+              "located_precision": 0.9882,
+              "verdict_field_accuracy": 0.997,
               "verdict_consistency": 1.0
             }
           },
           "model_minus_cues_position_blind": {
             "severity_weighted_recall": {
-              "diff": -0.6196,
+              "diff": -0.3383,
               "ci95": [
-                -0.8929,
-                -0.2805
+                -0.3872,
+                -0.2895
               ],
-              "p_boot": 0.0016
+              "p_boot": 0.0
             },
             "verdict_accuracy": {
-              "diff": -0.24,
+              "diff": -0.031,
               "ci95": [
-                -0.48,
-                0.0
+                -0.08,
+                0.016
               ],
-              "p_boot": 0.0586
+              "p_boot": 0.2044
             }
           }
         },
         "v0.3": {
-          "n_flag": 18,
+          "n_flag": 770,
           "model": {
-            "severity_weighted_recall": 0.1196,
-            "high_recall": 0.1,
-            "precision": 0.075,
-            "false_positives_per_task": 1.48,
-            "verdict_accuracy": 0.68,
-            "flag_rate": 0.96,
+            "severity_weighted_recall": 0.1991,
+            "high_recall": 0.2377,
+            "precision": 0.1284,
+            "false_positives_per_task": 1.235,
+            "verdict_accuracy": 0.693,
+            "flag_rate": 0.921,
             "parse_rate": 1.0,
-            "n_emitted": 40,
-            "located_recall": 0.0326,
-            "located_precision": 0.025,
-            "verdict_field_accuracy": 0.68,
+            "n_emitted": 1417,
+            "located_recall": 0.0184,
+            "located_precision": 0.0162,
+            "verdict_field_accuracy": 0.693,
             "verdict_consistency": 1.0,
             "ci95": {
               "severity_weighted_recall": [
-                0.0,
-                0.3036
+                0.1734,
+                0.225
               ],
               "verdict_accuracy": [
-                0.48,
-                0.84
+                0.664,
+                0.721
               ]
             },
             "flag_tasks_with_a_caught_exception": {
-              "k": 2,
-              "n": 18,
+              "k": 176,
+              "n": 770,
               "clopper_pearson_95": [
-                0.0138,
-                0.3471
+                0.1993,
+                0.2599
               ]
             },
             "post_hoc_output_dependence": {
-              "distinct_raw_completions": 5,
+              "distinct_raw_completions": 21,
               "raw_text_names_co_exceeded": {
                 "on_tasks_with_gold_co_exceeded": [
                   0,
-                  5
+                  100
                 ],
                 "on_tasks_without": [
                   0,
-                  20
+                  900
                 ]
               }
             },
             "truncated_completions": 0,
             "post_hoc_fail_read_as_flag": {
               "completions_with_verdict_FAIL": 0,
-              "severity_weighted_recall": 0.1196,
-              "precision": 0.075,
-              "verdict_accuracy": 0.68,
-              "located_recall": 0.0326,
+              "severity_weighted_recall": 0.1991,
+              "precision": 0.1284,
+              "verdict_accuracy": 0.693,
+              "located_recall": 0.0184,
               "parse_rate": 1.0,
-              "n_emitted": 40,
-              "flag_rate": 0.96
+              "n_emitted": 1417,
+              "flag_rate": 0.921
             }
           },
           "comparators": {
@@ -1032,55 +1032,55 @@
               "high_recall": 0.0,
               "precision": null,
               "false_positives_per_task": 0.0,
-              "verdict_accuracy": 0.28,
+              "verdict_accuracy": 0.23,
               "flag_rate": 0.0,
               "parse_rate": 1.0,
               "n_emitted": 0,
               "located_recall": 0.0,
               "located_precision": null,
-              "verdict_field_accuracy": 0.28,
+              "verdict_field_accuracy": 0.23,
               "verdict_consistency": 1.0
             },
             "flag_all": {
               "severity_weighted_recall": 1.0,
               "high_recall": 1.0,
-              "precision": 0.1156,
-              "false_positives_per_task": 7.96,
-              "verdict_accuracy": 0.72,
+              "precision": 0.1122,
+              "false_positives_per_task": 7.99,
+              "verdict_accuracy": 0.77,
               "flag_rate": 1.0,
               "parse_rate": 1.0,
-              "n_emitted": 225,
+              "n_emitted": 9000,
               "located_recall": 0.0,
               "located_precision": 0.0,
-              "verdict_field_accuracy": 0.72,
+              "verdict_field_accuracy": 0.77,
               "verdict_consistency": 1.0
             },
             "cues_position_fixed": {
-              "severity_weighted_recall": 0.3696,
-              "high_recall": 0.5,
+              "severity_weighted_recall": 0.2647,
+              "high_recall": 0.2646,
               "precision": 1.0,
               "false_positives_per_task": 0.0,
-              "verdict_accuracy": 0.6,
-              "flag_rate": 0.32,
+              "verdict_accuracy": 0.482,
+              "flag_rate": 0.252,
               "parse_rate": 1.0,
-              "n_emitted": 8,
+              "n_emitted": 263,
               "located_recall": 0.0,
               "located_precision": 0.0,
-              "verdict_field_accuracy": 0.6,
+              "verdict_field_accuracy": 0.482,
               "verdict_consistency": 1.0
             },
             "cues_position_blind": {
-              "severity_weighted_recall": 0.7065,
-              "high_recall": 0.7,
+              "severity_weighted_recall": 0.5194,
+              "high_recall": 0.4843,
               "precision": 1.0,
               "false_positives_per_task": 0.0,
-              "verdict_accuracy": 0.92,
-              "flag_rate": 0.64,
+              "verdict_accuracy": 0.722,
+              "flag_rate": 0.492,
               "parse_rate": 1.0,
-              "n_emitted": 19,
+              "n_emitted": 562,
               "located_recall": 0.0,
               "located_precision": 0.0,
-              "verdict_field_accuracy": 0.92,
+              "verdict_field_accuracy": 0.722,
               "verdict_consistency": 1.0
             },
             "oracle": {
@@ -1089,68 +1089,68 @@
               "precision": 1.0,
               "false_positives_per_task": 0.0,
               "verdict_accuracy": 1.0,
-              "flag_rate": 0.72,
+              "flag_rate": 0.77,
               "parse_rate": 1.0,
-              "n_emitted": 26,
+              "n_emitted": 1010,
               "located_recall": 1.0,
               "located_precision": 1.0,
               "verdict_field_accuracy": 1.0,
               "verdict_consistency": 1.0
             },
             "rule_program": {
-              "severity_weighted_recall": 1.0,
+              "severity_weighted_recall": 0.9992,
               "high_recall": 1.0,
-              "precision": 1.0,
-              "false_positives_per_task": 0.0,
-              "verdict_accuracy": 1.0,
-              "flag_rate": 0.72,
+              "precision": 0.9873,
+              "false_positives_per_task": 0.013,
+              "verdict_accuracy": 0.997,
+              "flag_rate": 0.773,
               "parse_rate": 1.0,
-              "n_emitted": 26,
-              "located_recall": 1.0,
-              "located_precision": 1.0,
-              "verdict_field_accuracy": 1.0,
+              "n_emitted": 1022,
+              "located_recall": 0.9992,
+              "located_precision": 0.9873,
+              "verdict_field_accuracy": 0.997,
               "verdict_consistency": 1.0
             }
           },
           "model_minus_cues_position_blind": {
             "severity_weighted_recall": {
-              "diff": -0.587,
+              "diff": -0.3203,
               "ci95": [
-                -0.8779,
-                -0.2441
+                -0.3694,
+                -0.2718
               ],
-              "p_boot": 0.0022
+              "p_boot": 0.0
             },
             "verdict_accuracy": {
-              "diff": -0.24,
+              "diff": -0.029,
               "ci95": [
-                -0.48,
-                0.0
+                -0.078,
+                0.018
               ],
-              "p_boot": 0.0586
+              "p_boot": 0.2394
             }
           }
         }
       },
       "shortcut_gap_v0.2_minus_v0.3": {
         "severity_weighted_recall": {
-          "diff": -0.0326,
+          "diff": -0.018,
           "ci95": [
-            -0.1078,
-            0.0
+            -0.0267,
+            -0.01
           ],
-          "p_boot": 0.7082
+          "p_boot": 0.0
         },
         "verdict_accuracy": {
-          "diff": 0.0,
+          "diff": -0.002,
           "ci95": [
-            0.0,
-            0.0
+            -0.009,
+            0.005
           ],
-          "p_boot": 1.0
+          "p_boot": 0.6418
         }
       },
-      "tasks_whose_prompt_differs_between_versions": 12,
+      "tasks_whose_prompt_differs_between_versions": 367,
       "run": {
         "model_id": "Qwen/Qwen2.5-3B-Instruct-GGUF@7dabda4d13d513e3e842b20f0d435c732f172cbe:qwen2.5-3b-instruct-q4_k_m.gguf",
         "model_file_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
@@ -1171,34 +1171,34 @@
         "prompt_version": "text-v1"
       },
       "effort_analysed_sample": {
-        "calls": 37,
-        "wall_s": 9993.0,
-        "cpu_s": 10884.3,
-        "prompt_tokens": 38711,
-        "completion_tokens": 1954,
+        "calls": 1367,
+        "wall_s": 68579.6,
+        "cpu_s": 170653.8,
+        "prompt_tokens": 1438065,
+        "completion_tokens": 67889,
         "gpu_s": 0,
         "usd": 0,
         "labels": 0,
         "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included",
         "first_call_started_at_utc": "2026-12-03T04:07:41Z",
-        "last_call_finished_at_utc": "2026-12-03T05:51:50Z",
-        "calls_with_timestamps": 37
+        "last_call_finished_at_utc": "2026-12-03T14:10:14Z",
+        "calls_with_timestamps": 1367
       },
       "effort_all_recorded_calls": {
-        "calls": 38,
-        "wall_s": 10078.1,
-        "cpu_s": 11060.5,
-        "prompt_tokens": 39843,
-        "completion_tokens": 1991,
+        "calls": 1367,
+        "wall_s": 68579.6,
+        "cpu_s": 170653.8,
+        "prompt_tokens": 1438065,
+        "completion_tokens": 67889,
         "gpu_s": 0,
         "usd": 0,
         "labels": 0,
         "how": "observed: summed from the run records (per-call wall clock and process CPU time of the generating process); model load time is not included",
         "first_call_started_at_utc": "2026-12-03T04:07:41Z",
-        "last_call_finished_at_utc": "2026-12-03T05:51:50Z",
-        "calls_with_timestamps": 38
+        "last_call_finished_at_utc": "2026-12-03T14:10:14Z",
+        "calls_with_timestamps": 1367
       },
-      "sample_ids_sha256": "fd6f519e534f2529d7a137e049de2845252d576f54da2964f1cf26f15fc8ff3b"
+      "sample_ids_sha256": "22c19b7bd51ae07daff2560ac0aa44b6a5eaff784e7c0a320fa81337a857091a"
     }
   },
   "holm": {
@@ -1236,29 +1236,29 @@
   "holm_r12": {
     "family_size": 6,
     "p_boot": {
-      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0016,
-      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.0586,
-      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0022,
-      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.0586,
-      "qwen2.5-3b-instruct-q4_k_m|gap|severity_weighted_recall": 0.7082,
-      "qwen2.5-3b-instruct-q4_k_m|gap|verdict_accuracy": 1.0
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.2044,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.2394,
+      "qwen2.5-3b-instruct-q4_k_m|gap|severity_weighted_recall": 0.0,
+      "qwen2.5-3b-instruct-q4_k_m|gap|verdict_accuracy": 0.6418
     },
     "p_holm": {
-      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0096,
-      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.011,
-      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.2344,
-      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.2344,
-      "qwen2.5-3b-instruct-q4_k_m|gap|severity_weighted_recall": 1.0,
-      "qwen2.5-3b-instruct-q4_k_m|gap|verdict_accuracy": 1.0
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|severity_weighted_recall": 0.0,
+      "qwen2.5-3b-instruct-q4_k_m|gap|severity_weighted_recall": 0.0,
+      "qwen2.5-3b-instruct-q4_k_m|v0.2|minus_floor|verdict_accuracy": 0.6132,
+      "qwen2.5-3b-instruct-q4_k_m|v0.3|minus_floor|verdict_accuracy": 0.6132,
+      "qwen2.5-3b-instruct-q4_k_m|gap|verdict_accuracy": 0.6418
     },
     "note": "the contrasts of the model declared in docs/DECISIONS.md R12, adjusted as their own family; the R10 family above is not re-adjusted"
   },
   "thread_count_check": {
     "available": true,
     "one_thread_records": 28,
-    "overlapping_registered_prompts": 25,
+    "overlapping_registered_prompts": 28,
     "differing_raw_completions": 4,
-    "matching_raw_completions": 21,
+    "matching_raw_completions": 24,
     "predeclared_reanswered_prompts": 4,
     "predeclared_reanswered_differing": 1,
     "note": "all overlapping one-thread records are compared; the smaller four-prompt count is the predeclared reanswered subset"

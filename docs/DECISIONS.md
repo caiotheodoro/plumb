@@ -1900,3 +1900,21 @@ and its prompt answered again later.
 prefix answered so far; at this size the intervals are too wide to say
 whether recall is above zero or how the row compares with the cue floor.
 The finished run decides that.
+
+## 2026-12-03 — R12 final: every registered prompt answered; the analysed prefix reaches the plan
+
+The R12 run stopped by its first stopping rule: every registered prompt was
+answered. The clock rule did not fire. The committed completion file has
+1367 records (684 from the even shard and 683 from the odd shard), the first
+call started at 2026-12-03T04:07:41Z, and the last call finished at
+2026-12-03T14:10:14Z. Every committed record has `threads` 4,
+`finish_reason` "stop", the registered model-file digest and byte count, the
+frozen decoding settings, and per-call UTC timestamps. The even/odd shard
+merge rejected duplicates and metadata disagreements.
+
+The longest answered prefix on both benchmark versions is n = 1000, the R12
+planned n. The model-row figures, comparators, effort fields, and the full
+thread-count comparison are generated in `docs/LM_ZERO_SHOT.json` and copied
+into the README status block; they are not transcribed here. The interim R14
+entry above remains the historical record of the run while it was still a
+prefix and is not edited.
