@@ -24,6 +24,15 @@ retainage is rounded half-up in decimal (`ROUNDING` below); 0.2 and 0.3 keep
 the binary-float `round` their published numbers were computed against.
 A 0.4 task carries `benchmark_version`, `position_seed` and `cue_seed`.
 
+0.5: the narrow-band cue twin (docs/DECISIONS.md R15). Same three streams
+and the same ten cue draws per task as 0.4, same ids, same gold types. Only
+the size of the gap between the two figures a rule compares changes: a clean
+applied amount is 95% to 100% of the approved one and an injected one 100%
+to 105% (0.4: 70-99% and 101-115%); a clean waiver is up to 5% above the
+amount due and an injected one at most 5% below (0.4: up to 25% above,
+80-99%). 0.4 left a threshold on one printed amount with a measurable,
+transferable signal; 0.5 exists to shrink it. 0.4 is not edited.
+
 A score is only meaningful next to the gold it was computed against, and the
 eval scripts resume. So every eval record, scored row and eval artifact
 carries `benchmark_version`, and a resume refuses rows that carry another
@@ -38,12 +47,15 @@ from typing import Iterable
 BENCHMARK_VERSION = "0.2"
 POSITION_TWIN_VERSION = "0.3"
 CUE_TWIN_VERSION = "0.4"
-KNOWN_VERSIONS = (BENCHMARK_VERSION, POSITION_TWIN_VERSION, CUE_TWIN_VERSION)
+NARROW_CUE_TWIN_VERSION = "0.5"
+CUE_VERSIONS = (CUE_TWIN_VERSION, NARROW_CUE_TWIN_VERSION)
+KNOWN_VERSIONS = (BENCHMARK_VERSION, POSITION_TWIN_VERSION, CUE_TWIN_VERSION,
+                  NARROW_CUE_TWIN_VERSION)
 # Rounding rule of the gold retainage figure, per version. "float" is
 # Python's round() on a binary float product; "decimal" is ROUND_HALF_UP on
 # the exact decimal product of the printed figures.
 ROUNDING = {BENCHMARK_VERSION: "float", POSITION_TWIN_VERSION: "float",
-            CUE_TWIN_VERSION: "decimal"}
+            CUE_TWIN_VERSION: "decimal", NARROW_CUE_TWIN_VERSION: "decimal"}
 VERSION_KEY = "benchmark_version"
 
 

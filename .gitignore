@@ -21,6 +21,7 @@ runs/
 !docs/artifacts/lm_zero_shot/*.jsonl
 !docs/artifacts/lm_selection/*.jsonl
 !docs/artifacts/lm_thread_check/*.jsonl
+!docs/artifacts/lm_pilot/*.jsonl
 
 # cloud secrets
 *.tok

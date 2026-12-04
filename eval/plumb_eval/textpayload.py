@@ -96,8 +96,75 @@ def render_payload(task: Task) -> str:
     return "\n".join(out)
 
 
-def messages(task: Task) -> list[dict]:
-    return [{"role": "system", "content": system_prompt()},
+# docs/DECISIONS.md R15: a second system prompt, for the prompt-sensitivity
+# pilot. Same payload, same output format, same taxonomy ids, severities and
+# `line` vocabulary as text-v1. What differs: the nine rules are written as
+# numbered checks that name the printed fields to compare, the reviewer is
+# told to report a check only when this form's figures fail it, and that a
+# one-cent difference counts. It was written before any seed-777 completion
+# under it existed and is never edited; a change is a new version.
+PROMPT_VERSION_2 = "text-v2"
+PROMPT_VERSIONS = (PROMPT_VERSION, PROMPT_VERSION_2)
+
+_CHECKS = [
+    ("MATH_ERROR", "on every schedule line, this_period must equal "
+     "cumulative minus prior_cumulative, and balance must equal contract "
+     "minus cumulative"),
+    ("OVERPAYMENT", "on every schedule line, cumulative must not be "
+     "greater than contract"),
+    ("CO_EXCEEDED", "for every change order, the applied amount must not "
+     "be greater than the approved amount"),
+    ("TOTAL_MISMATCH", "the contract column must add up to line 1 "
+     "(original contract sum), and the cumulative column must add up to "
+     "line 2 (total completed + stored)"),
+    ("RETAINAGE_ERROR", "line 4 (less retainage) must equal line 2 times "
+     "the retainage rate, rounded to the cent"),
+    ("PRIOR_PAYMENT_ERROR", "line 8 (current payment due) must equal "
+     "line 2 minus line 4 minus line 6"),
+    ("WAIVER_MISSING", "the waiver coverage must not be less than line 8 "
+     "(current payment due)"),
+    ("DOUBLE_COUNT", "no line description may appear on more than one "
+     "schedule line"),
+    ("PERCENT_OVERSTATED", "on every schedule line, percent_complete must "
+     "not be greater than 1.000"),
+]
+
+
+def system_prompt_v2() -> str:
+    sev = {t.value: s.value for t, s in _SEV.items()}
+    rows = "\n".join(
+        f"{i}. {name} (severity {sev[name]}): {desc}."
+        for i, (name, desc) in enumerate(_CHECKS, 1))
+    return (
+        "You audit one construction pay application: a G702 summary, a "
+        "G703 schedule of values, the change orders and the lien-waiver "
+        "coverage. Run the nine checks below, in order, on the figures "
+        "printed in the application. Report a check only if the figures of "
+        "this application fail it. An application can fail no check, one "
+        "check or several; do not report a check it passes. Amounts are in "
+        "dollars and cents, and a difference of one cent is a failure.\n"
+        "Checks:\n" + rows + "\n"
+        "Answer with one JSON object and nothing else, no explanation:\n"
+        '{"verdict": "PASS" or "FLAG", "exceptions": [{"type": <check '
+        'name>, "severity": "HIGH"|"MEDIUM"|"LOW", "line": <where>}]}\n'
+        '"line" is the schedule line description for MATH_ERROR, '
+        'OVERPAYMENT, DOUBLE_COUNT and PERCENT_OVERSTATED; "G702 (1)" or '
+        '"G702 (2)" for TOTAL_MISMATCH (contract sum, completed + stored); '
+        '"G702 (4)" for RETAINAGE_ERROR; "G702 (8)" for '
+        'PRIOR_PAYMENT_ERROR; "CO <number>" for CO_EXCEEDED; "waivers" for '
+        "WAIVER_MISSING.\n"
+        'If every check passes answer {"verdict": "PASS", "exceptions": []}.'
+    )
+
+
+_SYSTEM = {PROMPT_VERSION: system_prompt, PROMPT_VERSION_2: system_prompt_v2}
+
+
+def messages(task: Task, prompt_version: str = PROMPT_VERSION) -> list[dict]:
+    if prompt_version not in _SYSTEM:
+        raise ValueError(f"unknown prompt version {prompt_version!r}; "
+                         f"known: {PROMPT_VERSIONS}")
+    return [{"role": "system", "content": _SYSTEM[prompt_version]()},
             {"role": "user", "content": render_payload(task)}]
 
 

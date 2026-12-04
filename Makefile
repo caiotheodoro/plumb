@@ -53,6 +53,11 @@ bench-gen-v03: rebuild
 bench-gen-v04: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --position-seed 303 --cue-seed 404 --out data/benchmark.v0.4.jsonl
 
+# Narrow-band cue twin (v0.5, docs/DECISIONS.md R15): the v0.4 streams and
+# draws, 5% gaps.
+bench-gen-v05: rebuild
+	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --position-seed 303 --cue-seed 404 --cue-version 0.5 --out data/benchmark.v0.5.jsonl
+
 bench: bench-gen
 	cd model && $(PY) python -m plumb_model.benchmark_eval --tasks-file ../$(BENCH)
 

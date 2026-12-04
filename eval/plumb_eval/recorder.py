@@ -142,17 +142,40 @@ def load_records(path: str | Path) -> dict[str, dict]:
     return out
 
 
-def completion_for(task: Task, records: dict[str, dict]) -> dict | None:
-    """The record that answers `task`, verified against the prompt rebuilt
-    from the task. None when the run has not reached this task."""
-    sha = textpayload.prompt_sha256(textpayload.messages(task))
+def cell_prompt_rows(tasks: list[Task], prompt_version: str) -> list[dict]:
+    """Prompt rows for single-version tasks under a named prompt version
+    (the R15 pilot). Tasks that render to a byte-identical prompt share one
+    row naming every version and signature. Rows carry no gold."""
+    rows: dict[str, dict] = {}
+    for t in tasks:
+        msgs = textpayload.messages(t, prompt_version)
+        sha = textpayload.prompt_sha256(msgs)
+        r = rows.setdefault(sha, {
+            "task_id": t.task_id, "benchmark_versions": [],
+            "task_signatures": [], "prompt_version": prompt_version,
+            "prompt_sha256": sha, "messages": msgs})
+        if r["task_id"] != t.task_id:
+            raise RecordError(f"two tasks share prompt {sha[:12]}")
+        v = task_version(t)
+        if v not in r["benchmark_versions"]:
+            r["benchmark_versions"].append(v)
+            r["task_signatures"].append(t.signature)
+    return list(rows.values())
+
+
+def completion_for(task: Task, records: dict[str, dict],
+                   prompt_version: str = textpayload.PROMPT_VERSION) -> dict | None:
+    """The record that answers `task` under `prompt_version`, verified
+    against the prompt rebuilt from the task. None when the run has not
+    reached this task."""
+    sha = textpayload.prompt_sha256(textpayload.messages(task, prompt_version))
     r = records.get(sha)
     if r is None:
         return None
     v = task_version(task)
     if (r["task_id"] != task.task_id or v not in r["benchmark_versions"]
             or task.signature not in r["task_signatures"]
-            or r["prompt_version"] != textpayload.PROMPT_VERSION):
+            or r["prompt_version"] != prompt_version):
         raise RecordError(
             f"record {sha[:12]} does not belong to {task.task_id} v{v}")
     return r
