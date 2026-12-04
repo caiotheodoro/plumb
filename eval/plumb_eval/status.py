@@ -131,6 +131,8 @@ def render() -> str:
     out += _twin_section(fl)
     out += _v04_section()
     out += _lm_section()
+    out += _controls_section()
+    out += _leak_section()
     o = r3["official_scan"]
     out += [
         f"7B extract-then-verify adapter on the official scan, first "
@@ -452,7 +454,8 @@ def _v04_section() -> list[str]:
         "v0.3). What v0.4 does not change: each class is still decided by "
         "one comparison of two printed amounts, a program that parses the "
         "prompt and does the arithmetic names the gold types on every v0.4 "
-        "task, and no model has been scored on v0.4.",
+        "task, and no model has been scored on the full v0.4 file (the pilot "
+        "below scores at most 60 v0.4 forms).",
         "",
     ]
     return out
@@ -575,6 +578,164 @@ def _twin_section(fl: dict) -> list[str]:
         f"thread each, peak memory {e['max_rss_mb']} MB, no GPU, no model "
         "API call, external cost USD 0. No trained cell above is a language "
         "model; the language-model rows on v0.2 and v0.3 are further down.",
+        "",
+    ]
+    return out
+
+
+def _p(p: float) -> str:
+    return "<0.0001" if p < 0.0001 else f"{p:.4f}"
+
+
+def _controls_section() -> list[str]:
+    """Answer-independent controls (post hoc) and the R15 pilot, from
+    docs/LM_CONTROLS.json."""
+    lc = _load("LM_CONTROLS.json")
+    k3 = ", ".join(f"`{t}`" for t in lc["controls"]["constant_train_k"]["types"]["3"])
+    out = [
+        "Answer-independent controls for the model rows (`make lm-controls`, "
+        "`docs/LM_CONTROLS.json`, `docs/DECISIONS.md` R15; **post hoc**, "
+        "added after the completions were read, in no registered Holm "
+        "family). `modal constant` gives every form the model's own most "
+        f"frequent answer. `train constant` gives every form {k3}, the three "
+        "ids that score best on the training split. `shuffled` deals the "
+        "model's answers to the forms at random "
+        f"({lc['controls']['shuffled']['permutations']} permutations); p is "
+        "one-sided.",
+        "",
+        "| Model row | version | n | sw-recall | modal constant (share of answers) "
+        "| model minus modal [95% CI] | train constant | model minus train "
+        "constant [95% CI] | shuffled mean | p shuffled (Holm) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name, blk in lc["registered_rows"].items():
+        for v, c in blk["versions"].items():
+            cm, c3, sh = c["constant_modal"], c["constant_train_3"], c["shuffled"]
+            dm = cm["model_minus_constant"]["severity_weighted_recall"]
+            d3 = c3["model_minus_constant"]["severity_weighted_recall"]
+            ph = blk["holm_shuffled"]["p_holm"][f"{v}|shuffled|severity_weighted_recall"]
+            out.append(
+                f"| `{name}` ({blk['protocol']}) | {v} | {c['n']} | "
+                f"{_f(c['model']['severity_weighted_recall'])} | "
+                f"{_f(cm['severity_weighted_recall'])} ({cm['share_of_answers']:.2f}) | "
+                f"{_d(dm['diff'])} {_ci(dm['ci95'])} | "
+                f"{_f(c3['severity_weighted_recall'])} | "
+                f"{_d(d3['diff'])} {_ci(d3['ci95'])} | "
+                f"{_f(sh['severity_weighted_recall']['null_mean'])} | "
+                f"{sh['severity_weighted_recall']['p_one_sided']:.4f} ({ph:.4f}) |")
+    diffs = [c["constant_train_3"]["model_minus_constant"]
+             ["severity_weighted_recall"]["ci95"][1]
+             for blk in lc["registered_rows"].values()
+             for c in blk["versions"].values()]
+    below, total = sum(d < 0 for d in diffs), len(diffs)
+    out += [
+        "",
+        f"Read with the registered rows above: {below} of {total} "
+        "row-versions have an interval for model minus the train constant "
+        "that lies below zero, and a row whose shuffled p is large scores "
+        "no better than its own answers dealt at random. Verdict accuracy "
+        "and the other columns are in the file.",
+        "",
+    ]
+    pl = lc["pilot"]
+    out += [
+        "Prompt and model-family **pilot** (`docs/DECISIONS.md` R15, frozen "
+        f"before the calls; first {pl['planned_n']} ids of the R10 order, "
+        f"minimum {pl['minimum_n']}; descriptive, not a benchmark row). "
+        "Runs: "
+        + "; ".join(
+            f"`{r}` " + (f"n = {b['n']} ({b['status']})" if "n" in b else b["status"])
+            for r, b in pl["runs"].items()) + ".",
+        "",
+    ]
+    cells = dict(pl["cells"])
+    if "reference_cell" in pl:
+        cells = {pl["reference_cell"]["name"] + " (R12 answers, reference)":
+                 pl["reference_cell"], **cells}
+    if cells:
+        out += [
+            "| Pilot cell (model, prompt, version) | n | parse | flag rate | distinct "
+            "completions | sw-recall [95% CI] | verdict acc. | modal constant | "
+            "train constant | cue floor | model minus cue floor [95% CI] | "
+            "p shuffled (Holm) | depends on the form | clears the cue floor |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        ]
+        for name, c in cells.items():
+            m, fl = c["model"], c["comparators"]["cues_position_blind"]
+            df = fl["model_minus_floor"]["severity_weighted_recall"]
+            ph = pl["holm_shuffled_recall"]["p_holm"].get(name)
+            rd = pl["reading"].get(name)
+            out.append(
+                f"| `{name.replace('|', ' / ')}` | {c['n']} | {m['parse_rate']:.2f} | "
+                f"{m['flag_rate']:.2f} | {m['distinct_raw_completions']} | "
+                f"{_f(m['severity_weighted_recall'])} "
+                f"{_ci(m['ci95']['severity_weighted_recall'])} | "
+                f"{_f(m['verdict_accuracy'])} | "
+                f"{_f(c['constant_modal']['severity_weighted_recall'])} | "
+                f"{_f(c['constant_train_3']['severity_weighted_recall'])} | "
+                f"{_f(fl['severity_weighted_recall'])} | "
+                f"{_d(df['diff'])} {_ci(df['ci95'])} | "
+                f"{c['shuffled']['severity_weighted_recall']['p_one_sided']:.4f}"
+                + (f" ({ph:.4f})" if ph is not None else " (not in the family)")
+                + " | " + ("n/a" if rd is None else str(rd["depends_on_the_form"]).lower())
+                + " | " + ("n/a" if rd is None else str(rd["clears_the_cue_floor"]).lower())
+                + " |")
+        out += [
+            "",
+            "At this size the intervals are wide. No pilot cell is a "
+            "benchmark row or a statement about a model family; a cell that "
+            "depends on the form is a reason to register a full-size run.",
+            "",
+        ]
+    return out
+
+
+def _leak_section() -> list[str]:
+    """Multi-seed held-out leak audit, from docs/LEAK_SEEDS.json."""
+    lk = _load("LEAK_SEEDS.json")
+    sd, rd = lk["seeds"], lk["reading"]
+    out = [
+        "Held-out leak audit over generator seeds (`make leak-audit`, "
+        "`docs/LEAK_SEEDS.json`, `docs/DECISIONS.md` R15, frozen before the "
+        f"seeds were generated): {len(sd['audit'])} seed triples that took no "
+        f"part in the design, {sd['n_per_seed']} forms each, as v0.4 and as "
+        "v0.5 (the same draws with the gap between the two compared amounts "
+        "narrowed to 5%). A one-field threshold is chosen on nine seeds and "
+        "scored on the tenth; the interval is a Student-t interval over "
+        "seeds. `in sample` is the kind of figure `docs/V04.json` reports "
+        "and is biased upward.",
+        "",
+        "| Class | version | held-out TPR minus FPR, mean [95% CI] | min to max "
+        "over seeds | in sample, mean | v0.4 minus v0.5, paired (Holm p) |",
+        "|---|---|---|---|---|---|",
+    ]
+    pr = lk["paired_v0.4_minus_v0.5_held_out"]
+    for cls in ("CO_EXCEEDED", "WAIVER_MISSING"):
+        for v in ("v0.4", "v0.5"):
+            c = lk[v]["classes"][cls]
+            h = c["held_out_leave_one_seed_out"]
+            pair = ("" if v == "v0.4" else
+                    f"{_d(pr['per_class'][cls]['mean_difference'])} "
+                    f"({_p(pr['p_holm'][cls])})")
+            out.append(
+                f"| `{cls}` | {v} | {_d(h['mean'])} {_ci(h['t_interval_95'])} | "
+                f"{_d(h['min'])} to {_d(h['max'])} | "
+                f"{_f(c['in_sample']['mean'])} | {pair} |")
+    worst = {v: max(rd[v]["presence_cue_interval_largest_abs_end"].values())
+             for v in ("v0.4", "v0.5")}
+    out += [
+        "",
+        f"Bound stated before the seeds were generated: {rd['v0.4']['bound']} "
+        "on every held-out interval upper end and every presence-cue "
+        "interval end. Largest presence-cue interval end: "
+        f"{_f(worst['v0.4'])} on v0.4, {_f(worst['v0.5'])} on v0.5. Reading "
+        f"by that rule: v0.4 **{rd['v0.4']['reading']}**, v0.5 "
+        f"**{rd['v0.5']['reading']}**. The v0.4 acceptance line above is an "
+        "in-sample figure on one seed with a bound written after a first "
+        "look; this table is the one to read. v0.5 is a generator version "
+        "with this audit only: no floor table, trained baseline or model "
+        "row exists for it, and each class is still decided by one "
+        "comparison of two printed amounts.",
         "",
     ]
     return out

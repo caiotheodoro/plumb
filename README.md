@@ -122,7 +122,7 @@ Cue twin, benchmark v0.4 (`make v04`, `docs/V04.json`, `docs/DECISIONS.md` R13):
 | the same without the two presence cues | 0.294 | 0.294 | 1.000 | 1.000 | 0.00 | 0.00 | 0.551 | 0.551 |
 | flag every type | 1.000 | 1.000 | 0.112 | 0.112 | 7.99 | 7.99 | 0.770 | 0.770 |
 
-The cue floor still names the same types on v0.4, so its recall does not move; it now flags every form, so its precision falls and its verdict accuracy is the always-FLAG rate. The best threshold on any single context field, fitted and scored on the same 1000 v0.4 tasks, reaches 0.154 for `CO_EXCEEDED` (95th percentile under shuffled labels 0.169) and 0.170 for `WAIVER_MISSING` (95th percentile under shuffled labels 0.154). Acceptance (bound 0.15 on each presence cue, written after a first look at the file): true. v0.4 gold retainage uses decimal half-up rounding; the rule program and the gold disagree on 0 v0.4 tasks (14 on v0.3). What v0.4 does not change: each class is still decided by one comparison of two printed amounts, a program that parses the prompt and does the arithmetic names the gold types on every v0.4 task, and no model has been scored on v0.4.
+The cue floor still names the same types on v0.4, so its recall does not move; it now flags every form, so its precision falls and its verdict accuracy is the always-FLAG rate. The best threshold on any single context field, fitted and scored on the same 1000 v0.4 tasks, reaches 0.154 for `CO_EXCEEDED` (95th percentile under shuffled labels 0.169) and 0.170 for `WAIVER_MISSING` (95th percentile under shuffled labels 0.154). Acceptance (bound 0.15 on each presence cue, written after a first look at the file): true. v0.4 gold retainage uses decimal half-up rounding; the rule program and the gold disagree on 0 v0.4 tasks (14 on v0.3). What v0.4 does not change: each class is still decided by one comparison of two printed amounts, a program that parses the prompt and does the arithmetic names the gold types on every v0.4 task, and no model has been scored on the full v0.4 file (the pilot below scores at most 60 v0.4 forms).
 
 Zero-shot open-weights language models on the text track, v0.2 and v0.3 (`make lm-row-check`, `docs/LM_ZERO_SHOT.json`; raw completions in `docs/artifacts/lm_zero_shot/`; protocol frozen before the run, `docs/DECISIONS.md` R10; the 3B row under the same rules, frozen in R12). The prompt prints every field the oracle reads and the nine types with their severities. Each model answered the first tasks of one fixed hash order; where the count is below the plan a clock ended the run, and the row is that prefix, not the full file: Qwen2.5-0.5B-Instruct (Q4_K_M) 44 of 200 planned tasks; Qwen2.5-1.5B-Instruct (Q4_K_M) 31 of 100 planned tasks; Qwen2.5-3B-Instruct (Q4_K_M) 1000 of 1000 planned tasks. Greedy decoding, CPU only, no fine-tuning, no few-shot examples.
 
@@ -151,6 +151,43 @@ Qwen2.5-0.5B-Instruct (Q4_K_M) minus the position-blind cue floor: sw-recall v0.
 
 Rule-program ceiling for the text track, all 1000 tasks of each file: a program that reads only the prompt text (regular expressions and `Decimal` arithmetic, no model) scores sw-recall 0.999 / 0.999, precision 0.988 / 0.987, verdict accuracy 0.997 / 0.997, located recall 0.999 / 0.999 on v0.2 / v0.3. The frozen bar for writing 'the text track is solved by parsing and arithmetic' was 0.99 recall and 0.99 precision on both files; precision misses it, so that sentence is not written. What the row does show: a text-track score measures whether a model can do what this program does. The program and the oracle disagree on 13 / 14 tasks. Post hoc: every one is a RETAINAGE_ERROR on a form where line 2 times the retainage rate ends in exactly half a cent; the oracle rounds a binary float there and the program rounds half-up, so the gold on those tasks is set by float representation, not by a stated rounding rule. v0.2 and v0.3 keep that gold; v0.4 states the rule (decimal, half-up).
 
+Answer-independent controls for the model rows (`make lm-controls`, `docs/LM_CONTROLS.json`, `docs/DECISIONS.md` R15; **post hoc**, added after the completions were read, in no registered Holm family). `modal constant` gives every form the model's own most frequent answer. `train constant` gives every form `CO_EXCEEDED`, `MATH_ERROR`, `TOTAL_MISMATCH`, the three ids that score best on the training split. `shuffled` deals the model's answers to the forms at random (10000 permutations); p is one-sided.
+
+| Model row | version | n | sw-recall | modal constant (share of answers) | model minus modal [95% CI] | train constant | model minus train constant [95% CI] | shuffled mean | p shuffled (Holm) |
+|---|---|---|---|---|---|---|---|---|---|
+| `qwen2.5-0.5b-instruct-q4_k_m` (R10) | v0.2 | 44 | 0.000 | 0.000 (0.55) | +0.000 [0.000, 0.000] | 0.447 | -0.447 [-0.598, -0.281] | 0.009 | 1.0000 (1.0000) |
+| `qwen2.5-0.5b-instruct-q4_k_m` (R10) | v0.3 | 44 | 0.000 | 0.000 (0.50) | +0.000 [0.000, 0.000] | 0.447 | -0.447 [-0.598, -0.281] | 0.013 | 1.0000 (1.0000) |
+| `qwen2.5-1.5b-instruct-q4_k_m` (R10) | v0.2 | 31 | 0.000 | 0.000 (1.00) | +0.000 [0.000, 0.000] | 0.413 | -0.413 [-0.608, -0.203] | 0.000 | 1.0000 (1.0000) |
+| `qwen2.5-1.5b-instruct-q4_k_m` (R10) | v0.3 | 31 | 0.000 | 0.000 (1.00) | +0.000 [0.000, 0.000] | 0.413 | -0.413 [-0.608, -0.203] | 0.000 | 1.0000 (1.0000) |
+| `qwen2.5-3b-instruct-q4_k_m` (R12) | v0.2 | 1000 | 0.181 | 0.149 (0.68) | +0.032 [0.019, 0.045] | 0.440 | -0.258 [-0.292, -0.225] | 0.178 | 0.3224 (0.9671) |
+| `qwen2.5-3b-instruct-q4_k_m` (R12) | v0.3 | 1000 | 0.199 | 0.149 (0.67) | +0.050 [0.036, 0.065] | 0.440 | -0.240 [-0.276, -0.204] | 0.180 | 0.0011 (0.0044) |
+
+Read with the registered rows above: 6 of 6 row-versions have an interval for model minus the train constant that lies below zero, and a row whose shuffled p is large scores no better than its own answers dealt at random. Verdict accuracy and the other columns are in the file.
+
+Prompt and model-family **pilot** (`docs/DECISIONS.md` R15, frozen before the calls; first 60 ids of the R10 order, minimum 30; descriptive, not a benchmark row). Runs: `phi-4-mini-instruct-q4_k_m.text-v1` n = 49 (stopped by the clock); `qwen2.5-3b-instruct-q4_k_m.text-v2` n = 60 (complete); `qwen2.5-3b-instruct-q4_k_m.text-v1` n = 60 (complete).
+
+| Pilot cell (model, prompt, version) | n | parse | flag rate | distinct completions | sw-recall [95% CI] | verdict acc. | modal constant | train constant | cue floor | model minus cue floor [95% CI] | p shuffled (Holm) | depends on the form | clears the cue floor |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `qwen2.5-3b-instruct-q4_k_m / text-v1 / v0.3 (R12 answers, reference)` | 60 | 1.00 | 0.93 | 6 | 0.127 [0.045, 0.220] | 0.767 | 0.079 | 0.415 | 0.621 | -0.494 [-0.667, -0.309] | 0.3323 (not in the family) | n/a | n/a |
+| `phi-4-mini-instruct-q4_k_m / text-v1 / v0.3` | 49 | 0.92 | 0.53 | 23 | 0.350 [0.204, 0.499] | 0.510 | 0.000 | 0.449 | 0.598 | -0.248 [-0.404, -0.100] | 0.0022 (0.0110) | true | false |
+| `phi-4-mini-instruct-q4_k_m / text-v1 / v0.4` | 49 | 0.84 | 0.63 | 31 | 0.284 [0.161, 0.417] | 0.531 | 0.425 | 0.449 | 0.598 | -0.314 [-0.474, -0.160] | 0.5982 (1.0000) | false | false |
+| `qwen2.5-3b-instruct-q4_k_m / text-v2 / v0.3` | 60 | 1.00 | 0.00 | 1 | 0.000 [0.000, 0.000] | 0.167 | 0.000 | 0.415 | 0.621 | -0.621 [-0.740, -0.500] | 1.0000 (1.0000) | false | false |
+| `qwen2.5-3b-instruct-q4_k_m / text-v2 / v0.4` | 60 | 1.00 | 0.00 | 1 | 0.000 [0.000, 0.000] | 0.167 | 0.000 | 0.415 | 0.621 | -0.621 [-0.740, -0.500] | 1.0000 (1.0000) | false | false |
+| `qwen2.5-3b-instruct-q4_k_m / text-v1 / v0.4` | 60 | 1.00 | 0.72 | 6 | 0.130 [0.051, 0.225] | 0.683 | 0.079 | 0.415 | 0.621 | -0.490 [-0.664, -0.300] | 0.0760 (0.3040) | false | false |
+
+At this size the intervals are wide. No pilot cell is a benchmark row or a statement about a model family; a cell that depends on the form is a reason to register a full-size run.
+
+Held-out leak audit over generator seeds (`make leak-audit`, `docs/LEAK_SEEDS.json`, `docs/DECISIONS.md` R15, frozen before the seeds were generated): 10 seed triples that took no part in the design, 1000 forms each, as v0.4 and as v0.5 (the same draws with the gap between the two compared amounts narrowed to 5%). A one-field threshold is chosen on nine seeds and scored on the tenth; the interval is a Student-t interval over seeds. `in sample` is the kind of figure `docs/V04.json` reports and is biased upward.
+
+| Class | version | held-out TPR minus FPR, mean [95% CI] | min to max over seeds | in sample, mean | v0.4 minus v0.5, paired (Holm p) |
+|---|---|---|---|---|---|
+| `CO_EXCEEDED` | v0.4 | +0.155 [0.109, 0.201] | +0.040 to +0.281 | 0.204 |  |
+| `CO_EXCEEDED` | v0.5 | +0.068 [0.039, 0.097] | -0.006 to +0.124 | 0.135 | +0.087 (0.0019) |
+| `WAIVER_MISSING` | v0.4 | +0.128 [0.094, 0.163] | +0.039 to +0.201 | 0.181 |  |
+| `WAIVER_MISSING` | v0.5 | +0.052 [0.022, 0.083] | -0.034 to +0.116 | 0.126 | +0.076 (<0.0001) |
+
+Bound stated before the seeds were generated: 0.1 on every held-out interval upper end and every presence-cue interval end. Largest presence-cue interval end: 0.107 on v0.4, 0.107 on v0.5. Reading by that rule: v0.4 **not bounded**, v0.5 **reduced, not bounded**. The v0.4 acceptance line above is an in-sample figure on one seed with a bound written after a first look; this table is the one to read. v0.5 is a generator version with this audit only: no floor table, trained baseline or model row exists for it, and each class is still decided by one comparison of two printed amounts.
+
 7B extract-then-verify adapter on the official scan, first 50 tasks (`docs/ROUND3_RESULTS.json`, not reproducible from this repo): field accuracy 0.852, severity-weighted recall 1.000, precision 0.174, FP/task 5.14, corrected-figure exact match 0.887 (scored against v0.1 gold strings). Precision and exact-match targets are missed. No frontier model has been scored on the full benchmark.
 
 Contamination monitor (`docs/CONTAMINATION_AUDIT.json`): published train sets vs benchmark, exact / near-duplicate — hand-seeded 0 / 0, Ornith-only 0 / 0, blend 0 / 0. Planted near-copies caught: 450 of 450; verbatim copies with a stale stored signature: 50 of 50 (the previous monitor: 0). Template overlap (same exception types, state and line count) with the benchmark is hand-seeded 0.427, Ornith-only 0.048, blend 0.457: the split is signature-disjoint, not template-disjoint.
@@ -159,16 +196,20 @@ Contamination monitor (`docs/CONTAMINATION_AUDIT.json`): published train sets vs
 
 Reproduce: `make sync && make validate` (Linux or macOS, Python 3.12, no GPU,
 no API key), then `make floors-check path-a-check gap-check trained-baseline-check
-lm-row-check status-check`. The language-model rows are re-scored from the
+lm-row-check v04-check lm-controls-check leak-audit-check status-check`. The language-model rows are re-scored from the
 committed raw completions; regenerating the completions needs
 llama-cpp-python and the GGUF files named in `docs/LM_ZERO_SHOT.json`
 (`make lm-prompts lm-generate`, not part of `make validate`).
 
 What is not established: any 27B result; any frontier comparison on the full
-benchmark; any language-model score on v0.4; any second model family,
-prompt, or decoding setting on the full v0.2/v0.3 files (the one full-file
-row is Qwen2.5-3B-Instruct Q4_K_M, one prompt, greedy decoding, CPU; the
-smaller rows are clock-bounded prefixes); training-seed variance for the
+benchmark; any language-model score on the full v0.4 file; any second model
+family, prompt, or decoding setting on the full v0.2/v0.3 files (the one
+full-file row is Qwen2.5-3B-Instruct Q4_K_M, one prompt, greedy decoding,
+CPU; the smaller rows are clock-bounded prefixes; the R15 pilot scores 49
+to 60 forms per cell and is not a benchmark row); a v0.4 or v0.5 leak
+bound that holds on held-out generator seeds (`docs/LEAK_SEEDS.json`: v0.4
+is not bounded at 0.10, v0.5 is reduced and not bounded);
+training-seed variance for the
 Path A arms (one seed each, and the arms differ in size as well as source);
 validity on real pay
 applications (the benchmark is synthetic and its injections sit at fixed
