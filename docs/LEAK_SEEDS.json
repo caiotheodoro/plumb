@@ -1,0 +1,1027 @@
+{
+  "what": "Held-out single-field leak audit of benchmark v0.4 and v0.5 over ten generator seeds that took no part in the design. Protocol: docs/DECISIONS.md R15, part B, frozen before any of these seeds was generated. Regenerate with `make leak-audit`.",
+  "seeds": {
+    "audit": [
+      [
+        5101,
+        5303,
+        5404
+      ],
+      [
+        5102,
+        5304,
+        5405
+      ],
+      [
+        5103,
+        5305,
+        5406
+      ],
+      [
+        5104,
+        5306,
+        5407
+      ],
+      [
+        5105,
+        5307,
+        5408
+      ],
+      [
+        5106,
+        5308,
+        5409
+      ],
+      [
+        5107,
+        5309,
+        5410
+      ],
+      [
+        5108,
+        5310,
+        5411
+      ],
+      [
+        5109,
+        5311,
+        5412
+      ],
+      [
+        5110,
+        5312,
+        5413
+      ]
+    ],
+    "design_excluded": [
+      [
+        9101,
+        9303,
+        9404
+      ],
+      [
+        9102,
+        9304,
+        9405
+      ]
+    ],
+    "n_per_seed": 1000,
+    "partition": "benchmark",
+    "unit_of_replication": "generator seed"
+  },
+  "rule_family": {
+    "fields": [
+      "max_applied_amount",
+      "max_approved_amount",
+      "number_of_change_orders",
+      "waiver_amount",
+      "current_due",
+      "applied_cents_digit_pair",
+      "waiver_cents_digit_pair"
+    ],
+    "form": "field > c or field <= c",
+    "statistic": "TPR - FPR for the class"
+  },
+  "files": {
+    "0.4": [
+      {
+        "seed": 5101,
+        "signature_digest_sha256": "4c097ba6a1fea3a4c2cf5d42119c86e2a2940edcc2717f0405eae01f3a93041b"
+      },
+      {
+        "seed": 5102,
+        "signature_digest_sha256": "0e5ef05d4ca98ef77bf6fd5993abc1b7ca93c651f690e96f20e7a89e0397f45c"
+      },
+      {
+        "seed": 5103,
+        "signature_digest_sha256": "c4a8f586fa0ff93be16c3e3a7b1a1292ff4c8b0a209658236adc40f0e81e5676"
+      },
+      {
+        "seed": 5104,
+        "signature_digest_sha256": "faeb8510d20d1cd98000bc515b3fede59c338051ed9996944501eb42c5f6c408"
+      },
+      {
+        "seed": 5105,
+        "signature_digest_sha256": "1445059479ca57e7a723e9e8d928d2050c1b1b6fbcc7cd13d34eaf2c07000842"
+      },
+      {
+        "seed": 5106,
+        "signature_digest_sha256": "ef3b729455023b25a04094c44cf777b7fc8423d93af76c5bf463f5523fb7b7bf"
+      },
+      {
+        "seed": 5107,
+        "signature_digest_sha256": "43d408196c7dedbb5e96b9534805b6cdc3188b738a68f328240d4173ee8876b9"
+      },
+      {
+        "seed": 5108,
+        "signature_digest_sha256": "6eedf0d98d6126e05c55827a9cb328cac52f108f0680503fa3b594eee3666906"
+      },
+      {
+        "seed": 5109,
+        "signature_digest_sha256": "f7e98ebab68cdaf6a4c94f028875f2b4851e7cd9a7a7b1eb4e800b193be1b866"
+      },
+      {
+        "seed": 5110,
+        "signature_digest_sha256": "c034f7039abbf6d4b3263127537ffd7b3c869f45149c419d327c8f9c9c16b811"
+      }
+    ],
+    "0.5": [
+      {
+        "seed": 5101,
+        "signature_digest_sha256": "9d5e288acd4b5adf8e06aafb203d51a6b1c50063cce8e416a22f02baabaad5e7"
+      },
+      {
+        "seed": 5102,
+        "signature_digest_sha256": "7d9c3d0e6c8037e6dfeeadb2f2d5274e818e478f1141906b1f7a365177ac075b"
+      },
+      {
+        "seed": 5103,
+        "signature_digest_sha256": "d88ce68c985ace4b0ae57efba9a336c8efb766fead15ce8e9c8a1c7a5c381850"
+      },
+      {
+        "seed": 5104,
+        "signature_digest_sha256": "0f3a4cc356c4c8cee4c06ff9179a7b7789f7cbb9b88e356cca150d1799b7a988"
+      },
+      {
+        "seed": 5105,
+        "signature_digest_sha256": "6b264d87d946b83480dbe32a751517fc7bcf24efe5cbfd5ad76c01eb064a3f4c"
+      },
+      {
+        "seed": 5106,
+        "signature_digest_sha256": "c46b1651dad9b296fa29a01a27078f8c928b5b992645d6332fe3dde43b3fca94"
+      },
+      {
+        "seed": 5107,
+        "signature_digest_sha256": "01660c67b16c513b116f4d7f4e369bd76ad8e758a4e5ac282ceca416fdf40e4e"
+      },
+      {
+        "seed": 5108,
+        "signature_digest_sha256": "a078a6141afaffb9c5a61dec69ec9c9104703397c4c8c3e34e9d7f5a37555bab"
+      },
+      {
+        "seed": 5109,
+        "signature_digest_sha256": "ad1cb429d66ac4066252193d0bc3b36112846d59c7d43a9c5d9f21acf673b8a0"
+      },
+      {
+        "seed": 5110,
+        "signature_digest_sha256": "980f3f8c69973f816b29812e9d2e5736d28ef3584f8e49f5b431510dc12aea57"
+      }
+    ]
+  },
+  "v0.4": {
+    "classes": {
+      "CO_EXCEEDED": {
+        "n_positive_per_seed": [
+          92,
+          103,
+          116,
+          103,
+          100,
+          109,
+          122,
+          106,
+          107,
+          110
+        ],
+        "held_out_leave_one_seed_out": {
+          "per_seed": [
+            0.2143,
+            0.1595,
+            0.1537,
+            0.1824,
+            0.2811,
+            0.152,
+            0.1224,
+            0.1167,
+            0.1258,
+            0.0401
+          ],
+          "mean": 0.1548,
+          "sd": 0.0639,
+          "t_interval_95": [
+            0.1091,
+            0.2005
+          ],
+          "min": 0.0401,
+          "max": 0.2811,
+          "rules": [
+            {
+              "held_out_seed": 5101,
+              "field": "max_applied_amount",
+              "cut": 29405.14,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1567
+            },
+            {
+              "held_out_seed": 5102,
+              "field": "max_applied_amount",
+              "cut": 29355.1,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1643
+            },
+            {
+              "held_out_seed": 5103,
+              "field": "max_applied_amount",
+              "cut": 28200.38,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1688
+            },
+            {
+              "held_out_seed": 5104,
+              "field": "max_applied_amount",
+              "cut": 28200.7,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1655
+            },
+            {
+              "held_out_seed": 5105,
+              "field": "max_applied_amount",
+              "cut": 28200.7,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1554
+            },
+            {
+              "held_out_seed": 5106,
+              "field": "max_applied_amount",
+              "cut": 28200.7,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1689
+            },
+            {
+              "held_out_seed": 5107,
+              "field": "max_applied_amount",
+              "cut": 28200.7,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1724
+            },
+            {
+              "held_out_seed": 5108,
+              "field": "max_applied_amount",
+              "cut": 28200.7,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1727
+            },
+            {
+              "held_out_seed": 5109,
+              "field": "max_applied_amount",
+              "cut": 29355.1,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1681
+            },
+            {
+              "held_out_seed": 5110,
+              "field": "max_applied_amount",
+              "cut": 28200.7,
+              "direction": ">",
+              "fit_tpr_minus_fpr": 0.1816
+            }
+          ],
+          "what": "rule chosen on the other seeds pooled, signed TPR - FPR on the held-out seed"
+        },
+        "held_out_seed_pairs": {
+          "n_pairs": 90,
+          "mean": 0.1405,
+          "min": -0.0238,
+          "max": 0.2898,
+          "what": "rule chosen on one seed, scored on another"
+        },
+        "in_sample": {
+          "per_seed": [
+            0.292,
+            0.224,
+            0.1903,
+            0.2147,
+            0.2933,
+            0.1685,
+            0.1728,
+            0.1777,
+            0.1692,
+            0.1373
+          ],
+          "mean": 0.204,
+          "sd": 0.0527,
+          "t_interval_95": [
+            0.1663,
+            0.2417
+          ],
+          "min": 0.1373,
+          "max": 0.2933,
+          "fields": [
+            "max_applied_amount",
+            "max_applied_amount",
+            "max_applied_amount",
+            "max_applied_amount",
+            "max_applied_amount",
+            "max_applied_amount",
+            "max_applied_amount",
+            "max_applied_amount",
+            "max_applied_amount",
+            "current_due"
+          ],
+          "what": "rule chosen and scored on the same seed; biased upward; the kind of number docs/V04.json reports"
+        }
+      },
+      "WAIVER_MISSING": {
+        "n_positive_per_seed": [
+          104,
+          112,
+          111,
+          122,
+          119,
+          108,
+          111,
+          106,
+          104,
+          103
+        ],
+        "held_out_leave_one_seed_out": {
+          "per_seed": [
+            0.201,
+            0.2012,
+            0.1154,
+            0.1079,
+            0.1476,
+            0.1041,
+            0.147,
+            0.1119,
+            0.0391,
+            0.109
+          ],
+          "mean": 0.1284,
+          "sd": 0.0484,
+          "t_interval_95": [
+            0.0938,
+            0.163
+          ],
+          "min": 0.0391,
+          "max": 0.2012,
+          "rules": [
+            {
+              "held_out_seed": 5101,
+              "field": "waiver_amount",
+              "cut": 129943.27,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1356
+            },
+            {
+              "held_out_seed": 5102,
+              "field": "waiver_amount",
+              "cut": 128887.86,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1348
+            },
+            {
+              "held_out_seed": 5103,
+              "field": "waiver_amount",
+              "cut": 128887.86,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1445
+            },
+            {
+              "held_out_seed": 5104,
+              "field": "waiver_amount",
+              "cut": 129943.27,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1461
+            },
+            {
+              "held_out_seed": 5105,
+              "field": "waiver_amount",
+              "cut": 128887.86,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1407
+            },
+            {
+              "held_out_seed": 5106,
+              "field": "waiver_amount",
+              "cut": 129943.27,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1461
+            },
+            {
+              "held_out_seed": 5107,
+              "field": "waiver_amount",
+              "cut": 135852.14,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1402
+            },
+            {
+              "held_out_seed": 5108,
+              "field": "waiver_amount",
+              "cut": 119069.65,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.143
+            },
+            {
+              "held_out_seed": 5109,
+              "field": "waiver_amount",
+              "cut": 119069.65,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1506
+            },
+            {
+              "held_out_seed": 5110,
+              "field": "waiver_amount",
+              "cut": 129943.27,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.1456
+            }
+          ],
+          "what": "rule chosen on the other seeds pooled, signed TPR - FPR on the held-out seed"
+        },
+        "held_out_seed_pairs": {
+          "n_pairs": 90,
+          "mean": 0.0982,
+          "min": -0.0826,
+          "max": 0.1998,
+          "what": "rule chosen on one seed, scored on another"
+        },
+        "in_sample": {
+          "per_seed": [
+            0.2155,
+            0.2464,
+            0.1942,
+            0.2042,
+            0.1708,
+            0.1337,
+            0.191,
+            0.1528,
+            0.1373,
+            0.1668
+          ],
+          "mean": 0.1813,
+          "sd": 0.0358,
+          "t_interval_95": [
+            0.1557,
+            0.2068
+          ],
+          "min": 0.1337,
+          "max": 0.2464,
+          "fields": [
+            "waiver_amount",
+            "waiver_amount",
+            "max_approved_amount",
+            "waiver_amount",
+            "waiver_amount",
+            "waiver_amount",
+            "waiver_amount",
+            "waiver_amount",
+            "max_applied_amount",
+            "waiver_amount"
+          ],
+          "what": "rule chosen and scored on the same seed; biased upward; the kind of number docs/V04.json reports"
+        }
+      }
+    },
+    "presence_cues": {
+      "co_applied_is_not_zero": {
+        "class": "CO_EXCEEDED",
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mean": 0.0,
+        "sd": 0.0,
+        "t_interval_95": [
+          0.0,
+          0.0
+        ],
+        "min": 0.0,
+        "max": 0.0
+      },
+      "co_applied_differs_from_approved": {
+        "class": "CO_EXCEEDED",
+        "per_seed": [
+          0.0551,
+          0.0557,
+          0.0464,
+          0.0535,
+          0.0478,
+          0.0415,
+          0.0592,
+          0.066,
+          0.0571,
+          0.0584
+        ],
+        "mean": 0.0541,
+        "sd": 0.0071,
+        "t_interval_95": [
+          0.049,
+          0.0592
+        ],
+        "min": 0.0415,
+        "max": 0.066
+      },
+      "more_than_one_change_order": {
+        "class": "CO_EXCEEDED",
+        "per_seed": [
+          0.0469,
+          -0.0414,
+          -0.0206,
+          -0.0711,
+          0.0422,
+          0.0353,
+          -0.031,
+          0.0008,
+          0.1129,
+          -0.0114
+        ],
+        "mean": 0.0063,
+        "sd": 0.0536,
+        "t_interval_95": [
+          -0.0321,
+          0.0446
+        ],
+        "min": -0.0711,
+        "max": 0.1129
+      },
+      "waiver_differs_from_amount_due": {
+        "class": "WAIVER_MISSING",
+        "per_seed": [
+          0.0993,
+          0.1104,
+          0.0967,
+          0.0957,
+          0.1033,
+          0.0987,
+          0.099,
+          0.104,
+          0.1183,
+          0.0914
+        ],
+        "mean": 0.1017,
+        "sd": 0.0078,
+        "t_interval_95": [
+          0.0961,
+          0.1073
+        ],
+        "min": 0.0914,
+        "max": 0.1183
+      }
+    }
+  },
+  "v0.5": {
+    "classes": {
+      "CO_EXCEEDED": {
+        "n_positive_per_seed": [
+          92,
+          103,
+          116,
+          103,
+          100,
+          109,
+          122,
+          106,
+          107,
+          110
+        ],
+        "held_out_leave_one_seed_out": {
+          "per_seed": [
+            0.0767,
+            0.1,
+            0.0129,
+            0.124,
+            0.0778,
+            -0.0057,
+            0.0424,
+            0.0774,
+            0.0986,
+            0.0733
+          ],
+          "mean": 0.0677,
+          "sd": 0.0402,
+          "t_interval_95": [
+            0.039,
+            0.0965
+          ],
+          "min": -0.0057,
+          "max": 0.124,
+          "rules": [
+            {
+              "held_out_seed": 5101,
+              "field": "current_due",
+              "cut": 112718.06,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0777
+            },
+            {
+              "held_out_seed": 5102,
+              "field": "current_due",
+              "cut": 112438.81,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0756
+            },
+            {
+              "held_out_seed": 5103,
+              "field": "current_due",
+              "cut": 112203.89,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.085
+            },
+            {
+              "held_out_seed": 5104,
+              "field": "waiver_amount",
+              "cut": 114488.84,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0734
+            },
+            {
+              "held_out_seed": 5105,
+              "field": "waiver_amount",
+              "cut": 113835.26,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0778
+            },
+            {
+              "held_out_seed": 5106,
+              "field": "waiver_amount",
+              "cut": 114488.84,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0878
+            },
+            {
+              "held_out_seed": 5107,
+              "field": "waiver_amount",
+              "cut": 114488.84,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.083
+            },
+            {
+              "held_out_seed": 5108,
+              "field": "waiver_amount",
+              "cut": 113835.26,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0777
+            },
+            {
+              "held_out_seed": 5109,
+              "field": "waiver_amount",
+              "cut": 114488.84,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.076
+            },
+            {
+              "held_out_seed": 5110,
+              "field": "waiver_amount",
+              "cut": 106133.24,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.073
+            }
+          ],
+          "what": "rule chosen on the other seeds pooled, signed TPR - FPR on the held-out seed"
+        },
+        "held_out_seed_pairs": {
+          "n_pairs": 90,
+          "mean": 0.0256,
+          "min": -0.1028,
+          "max": 0.1282,
+          "what": "rule chosen on one seed, scored on another"
+        },
+        "in_sample": {
+          "per_seed": [
+            0.1548,
+            0.1389,
+            0.1068,
+            0.1437,
+            0.1922,
+            0.1131,
+            0.108,
+            0.1051,
+            0.144,
+            0.1403
+          ],
+          "mean": 0.1347,
+          "sd": 0.0274,
+          "t_interval_95": [
+            0.1151,
+            0.1543
+          ],
+          "min": 0.1051,
+          "max": 0.1922,
+          "fields": [
+            "max_applied_amount",
+            "waiver_amount",
+            "applied_cents_digit_pair",
+            "current_due",
+            "max_applied_amount",
+            "applied_cents_digit_pair",
+            "applied_cents_digit_pair",
+            "waiver_amount",
+            "waiver_cents_digit_pair",
+            "waiver_amount"
+          ],
+          "what": "rule chosen and scored on the same seed; biased upward; the kind of number docs/V04.json reports"
+        }
+      },
+      "WAIVER_MISSING": {
+        "n_positive_per_seed": [
+          104,
+          112,
+          111,
+          122,
+          119,
+          108,
+          111,
+          106,
+          104,
+          103
+        ],
+        "held_out_leave_one_seed_out": {
+          "per_seed": [
+            0.0852,
+            0.1162,
+            0.0153,
+            0.0555,
+            0.058,
+            0.0262,
+            0.093,
+            0.0527,
+            -0.0343,
+            0.0532
+          ],
+          "mean": 0.0521,
+          "sd": 0.0427,
+          "t_interval_95": [
+            0.0216,
+            0.0827
+          ],
+          "min": -0.0343,
+          "max": 0.1162,
+          "rules": [
+            {
+              "held_out_seed": 5101,
+              "field": "waiver_amount",
+              "cut": 145045.26,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0607
+            },
+            {
+              "held_out_seed": 5102,
+              "field": "waiver_amount",
+              "cut": 145236.92,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0573
+            },
+            {
+              "held_out_seed": 5103,
+              "field": "waiver_amount",
+              "cut": 142323.15,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0663
+            },
+            {
+              "held_out_seed": 5104,
+              "field": "waiver_amount",
+              "cut": 142949.85,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0631
+            },
+            {
+              "held_out_seed": 5105,
+              "field": "waiver_amount",
+              "cut": 145236.92,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0638
+            },
+            {
+              "held_out_seed": 5106,
+              "field": "waiver_amount",
+              "cut": 95289.59,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0639
+            },
+            {
+              "held_out_seed": 5107,
+              "field": "waiver_amount",
+              "cut": 144532.6,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0595
+            },
+            {
+              "held_out_seed": 5108,
+              "field": "waiver_amount",
+              "cut": 145236.92,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0645
+            },
+            {
+              "held_out_seed": 5109,
+              "field": "waiver_amount",
+              "cut": 137629.65,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0719
+            },
+            {
+              "held_out_seed": 5110,
+              "field": "waiver_amount",
+              "cut": 145236.92,
+              "direction": "<=",
+              "fit_tpr_minus_fpr": 0.0645
+            }
+          ],
+          "what": "rule chosen on the other seeds pooled, signed TPR - FPR on the held-out seed"
+        },
+        "held_out_seed_pairs": {
+          "n_pairs": 90,
+          "mean": 0.0164,
+          "min": -0.1145,
+          "max": 0.1097,
+          "what": "rule chosen on one seed, scored on another"
+        },
+        "in_sample": {
+          "per_seed": [
+            0.1208,
+            0.179,
+            0.1942,
+            0.1208,
+            0.0933,
+            0.0856,
+            0.1067,
+            0.111,
+            0.1155,
+            0.1355
+          ],
+          "mean": 0.1262,
+          "sd": 0.035,
+          "t_interval_95": [
+            0.1012,
+            0.1512
+          ],
+          "min": 0.0856,
+          "max": 0.1942,
+          "fields": [
+            "waiver_amount",
+            "waiver_amount",
+            "max_approved_amount",
+            "waiver_amount",
+            "waiver_cents_digit_pair",
+            "max_approved_amount",
+            "waiver_amount",
+            "waiver_cents_digit_pair",
+            "current_due",
+            "applied_cents_digit_pair"
+          ],
+          "what": "rule chosen and scored on the same seed; biased upward; the kind of number docs/V04.json reports"
+        }
+      }
+    },
+    "presence_cues": {
+      "co_applied_is_not_zero": {
+        "class": "CO_EXCEEDED",
+        "per_seed": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mean": 0.0,
+        "sd": 0.0,
+        "t_interval_95": [
+          0.0,
+          0.0
+        ],
+        "min": 0.0,
+        "max": 0.0
+      },
+      "co_applied_differs_from_approved": {
+        "class": "CO_EXCEEDED",
+        "per_seed": [
+          0.0551,
+          0.0557,
+          0.0464,
+          0.0535,
+          0.0478,
+          0.0415,
+          0.0592,
+          0.066,
+          0.0571,
+          0.0584
+        ],
+        "mean": 0.0541,
+        "sd": 0.0071,
+        "t_interval_95": [
+          0.049,
+          0.0592
+        ],
+        "min": 0.0415,
+        "max": 0.066
+      },
+      "more_than_one_change_order": {
+        "class": "CO_EXCEEDED",
+        "per_seed": [
+          0.0469,
+          -0.0414,
+          -0.0206,
+          -0.0711,
+          0.0422,
+          0.0353,
+          -0.031,
+          0.0008,
+          0.1129,
+          -0.0114
+        ],
+        "mean": 0.0063,
+        "sd": 0.0536,
+        "t_interval_95": [
+          -0.0321,
+          0.0446
+        ],
+        "min": -0.0711,
+        "max": 0.1129
+      },
+      "waiver_differs_from_amount_due": {
+        "class": "WAIVER_MISSING",
+        "per_seed": [
+          0.0993,
+          0.1104,
+          0.0967,
+          0.0957,
+          0.1033,
+          0.0987,
+          0.099,
+          0.104,
+          0.1183,
+          0.0914
+        ],
+        "mean": 0.1017,
+        "sd": 0.0078,
+        "t_interval_95": [
+          0.0961,
+          0.1073
+        ],
+        "min": 0.0914,
+        "max": 0.1183
+      }
+    }
+  },
+  "paired_v0.4_minus_v0.5_held_out": {
+    "per_class": {
+      "CO_EXCEEDED": {
+        "mean_difference": 0.0871,
+        "t": 3.855,
+        "df": 9,
+        "p_one_sided": 0.001938,
+        "seeds_where_first_is_larger": 9
+      },
+      "WAIVER_MISSING": {
+        "mean_difference": 0.0763,
+        "t": 11.2103,
+        "df": 9,
+        "p_one_sided": 1e-06,
+        "seeds_where_first_is_larger": 10
+      }
+    },
+    "p_holm": {
+      "WAIVER_MISSING": 2e-06,
+      "CO_EXCEEDED": 0.001938
+    },
+    "test": "paired t over seeds, one-sided (v0.4 larger)"
+  },
+  "reading": {
+    "v0.4": {
+      "bound": 0.1,
+      "held_out_interval_upper_end": {
+        "CO_EXCEEDED": 0.2005,
+        "WAIVER_MISSING": 0.163
+      },
+      "presence_cue_interval_largest_abs_end": {
+        "co_applied_is_not_zero": 0.0,
+        "co_applied_differs_from_approved": 0.0592,
+        "more_than_one_change_order": 0.0446,
+        "waiver_differs_from_amount_due": 0.1073
+      },
+      "bounded": false,
+      "reading": "not bounded"
+    },
+    "v0.5": {
+      "bound": 0.1,
+      "held_out_interval_upper_end": {
+        "CO_EXCEEDED": 0.0965,
+        "WAIVER_MISSING": 0.0827
+      },
+      "presence_cue_interval_largest_abs_end": {
+        "co_applied_is_not_zero": 0.0,
+        "co_applied_differs_from_approved": 0.0592,
+        "more_than_one_change_order": 0.0446,
+        "waiver_differs_from_amount_due": 0.1073
+      },
+      "bounded": false,
+      "reading": "reduced, not bounded"
+    },
+    "rule": "docs/DECISIONS.md R15 B: 'bounded' needs every held-out interval upper end and every presence-cue interval end within the bound; the bound was stated before the seeds were generated"
+  }
+}
