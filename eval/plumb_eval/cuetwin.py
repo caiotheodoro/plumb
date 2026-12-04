@@ -37,10 +37,12 @@ PRESENCE_J_BOUND = 0.15
 
 def generate(seed: int = 777, n: int = 1000,
              position_seed: int = F.POSITION_SEED,
-             cue_seed: int = CUE_SEED) -> list[Task]:
+             cue_seed: int = CUE_SEED,
+             cue_version: str = CUE_TWIN_VERSION) -> list[Task]:
     from plumb_forge.generate import benchmark_tasks
-    tasks = benchmark_tasks(seed, n, position_seed, cue_seed=cue_seed)
-    assert tasks_version(tasks) == CUE_TWIN_VERSION
+    tasks = benchmark_tasks(seed, n, position_seed, cue_seed=cue_seed,
+                            cue_version=cue_version)
+    assert tasks_version(tasks) == cue_version
     return tasks
 
 

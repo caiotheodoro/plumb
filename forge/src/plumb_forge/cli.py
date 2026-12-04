@@ -65,10 +65,14 @@ def pilot(seed: int, n: int, out: str, max_difficulty: float) -> None:
                    "v0.4): every form carries applied change orders and a "
                    "waiver coverage that is not the amount due; gold "
                    "retainage is rounded half-up in decimal.")
+@click.option("--cue-version", default="0.4",
+              type=click.Choice(["0.4", "0.5"]),
+              help="with --cue-seed: 0.4 (default) or 0.5, the narrow-band "
+                   "cue twin (docs/DECISIONS.md R15).")
 @click.option("--partition", default="benchmark")
 def benchmark(seed: int, n: int, out: str, train: str,
               allow_missing_train: bool, position_seed: int | None,
-              cue_seed: int | None, partition: str) -> None:
+              cue_seed: int | None, cue_version: str, partition: str) -> None:
     """Generate the held-out golden benchmark (seed 777), disjoint from
     train. The check runs BEFORE anything is written and refuses on any exact
     or near-duplicate overlap (CONTRACTS.md §4-§5). A missing train file is
@@ -80,7 +84,8 @@ def benchmark(seed: int, n: int, out: str, train: str,
             f"train file {train!r} not found: the contamination check cannot "
             "run. Pass --train, or --allow-missing-train to write an "
             "UNCHECKED benchmark. Nothing was written.")
-    tasks = benchmark_tasks(seed, n, position_seed, partition, cue_seed)
+    tasks = benchmark_tasks(seed, n, position_seed, partition, cue_seed,
+                            cue_version)
     n_flag = sum(1 for t in tasks if t.expected.verdict == "FLAG")
     if have_train:
         rep = contamination.report(_load(train), tasks)

@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -52,6 +52,11 @@ bench-gen-v03: rebuild
 # Cue twin of v0.3 (v0.4, docs/DECISIONS.md R13): cue seed 404.
 bench-gen-v04: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --position-seed 303 --cue-seed 404 --out data/benchmark.v0.4.jsonl
+
+# Narrow-band cue twin (v0.5, docs/DECISIONS.md R15): the v0.4 streams and
+# draws, 5% gaps.
+bench-gen-v05: rebuild
+	cd forge && $(PY) python -m plumb_forge.cli benchmark --seed 777 --n 1000 --position-seed 303 --cue-seed 404 --cue-version 0.5 --out data/benchmark.v0.5.jsonl
 
 bench: bench-gen
 	cd model && $(PY) python -m plumb_model.benchmark_eval --tasks-file ../$(BENCH)
@@ -133,6 +138,32 @@ lm-row:
 	cd eval && uv run python scripts/lm_zero_shot.py aggregate
 lm-row-check:
 	cd eval && uv run python scripts/lm_zero_shot.py aggregate --check
+
+# Answer-independent controls for the model rows (post hoc) and the
+# prompt / model-family pilot (docs/DECISIONS.md R15 A, D) ->
+# docs/LM_CONTROLS.json. Re-parses committed raw completions; no model.
+# `lm-pilot-prompts` writes the pilot prompt files for `lm_generate.py`.
+lm-pilot-prompts:
+	cd eval && uv run python scripts/lm_pilot.py prepare --data-dir ../forge/data --out-dir $(LM_DIR)/pilot
+lm-controls:
+	cd eval && uv run python scripts/lm_controls.py report --data-dir ../forge/data
+lm-controls-check:
+	cd eval && uv run python scripts/lm_controls.py report --data-dir ../forge/data --check
+
+# Multi-seed held-out leak audit of v0.4 and v0.5 (docs/DECISIONS.md R15 B)
+# -> docs/LEAK_SEEDS.json, from the per-seed feature tables under
+# docs/artifacts/leak_seeds/. `-generate` writes missing tables (about 110
+# CPU-seconds each, 20 tables); `-check` rebuilds the report and regenerates
+# the first 20 forms of every table; `-verify-tables` regenerates all 20,000
+# forms.
+leak-audit-generate:
+	cd eval && uv run python scripts/leak_audit.py generate
+leak-audit:
+	cd eval && uv run python scripts/leak_audit.py report
+leak-audit-check:
+	cd eval && uv run python scripts/leak_audit.py report --check
+leak-audit-verify-tables:
+	cd eval && uv run python scripts/leak_audit.py verify-tables
 
 eval:
 	@if [ -f $(BENCH) ]; then T=../$(BENCH); else echo "note: $(BENCH) missing; using $(BENCH_FALLBACK)"; T=../$(BENCH_FALLBACK); fi; \

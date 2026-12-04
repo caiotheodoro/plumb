@@ -1918,3 +1918,323 @@ thread-count comparison are generated in `docs/LM_ZERO_SHOT.json` and copied
 into the README status block; they are not transcribed here. The interim R14
 entry above remains the historical record of the run while it was still a
 prefix and is not edited.
+
+## 2026-12-04 — Refinement R15 — protocol freeze: answer-independent controls for the model rows, a multi-seed held-out leak audit, benchmark v0.5, and a prompt / model-family pilot
+
+Written and committed before any v0.5 form of seed 777 or of an audit
+seed was generated, before any audit seed of this entry was generated in
+any version, and before any model was called on a seed-777 form under
+`text-v2` or with the Phi-4-mini file. Nothing in R1 to R14 is edited.
+The R12 row, its artifact `docs/LM_ZERO_SHOT.json` and its reading stand
+as written.
+
+**Why.** An outside review of the R12 row and of v0.4 found three things
+the repository's own artifacts did not show.
+
+1. The R12 row has no answer-independent control. The model's modal
+   answer, emitted for every form, is a constant; a constant that names
+   three taxonomy ids scores about as well as or better than the model on
+   severity-weighted recall and verdict accuracy, and completions
+   shuffled across forms score about the same on v0.2. `lmrow.COMPARATORS`
+   has no such row, so the artifact cannot say whether the model's score
+   depends on the form.
+2. The v0.4 leak bound (`cuetwin.PRESENCE_J_BOUND = 0.15`) was set after
+   the audit was seen, on one generator seed, in sample. On two other
+   seeds the best one-field threshold for WAIVER_MISSING was 0.29 and
+   0.23, and a threshold fitted on one seed kept 0.20 to 0.28 on another.
+   Cause, found by reading `generate._cue_context`: a clean applied
+   amount is 70-99% of the approved one and an injected one 101-115%; a
+   clean waiver is up to 25% above the amount due and an injected one
+   80-99% of it. The class moves the printed amount by tens of percent.
+3. Every model row is one prompt and one model family.
+
+This entry freezes four pieces of work. Each states what would count as
+what before the numbers exist.
+
+### A. Answer-independent controls (post hoc for R10/R12 rows; predeclared for the pilot)
+
+New module `eval/plumb_eval/controls.py`, artifact `docs/LM_CONTROLS.json`
+(`make lm-controls`, `make lm-controls-check`). For every model row and
+benchmark version, on the row's analysed sample:
+
+- **`constant_modal`**: the model's most frequent parsed answer (multiset
+  of taxonomy ids; ties broken by sorted order; an unparsed completion
+  counts as its own answer), emitted for every form. Uses no gold.
+- **`constant_train_k`, k = 1, 2, 3**: the k taxonomy ids with the highest
+  severity-weighted recall on the 1000 forms of the training split (seed
+  4242, position seed 304, `forge/data/train.seed4242.pos304.jsonl`,
+  written by `make trained-baseline-data`). Selected on the training
+  split only, 2026-12-04, before this commit: k=1 `MATH_ERROR`; k=2
+  `MATH_ERROR, TOTAL_MISMATCH`; k=3 `CO_EXCEEDED, MATH_ERROR,
+  TOTAL_MISMATCH`. They are constants in the code from this commit on and
+  `lm_controls.py select-constants` recomputes them from the train file.
+  `flag_all` is the k=9 case and is already a comparator.
+- **Shuffled-completion null**: the row's parsed answers permuted across
+  its forms, 10,000 permutations, numpy `default_rng(11)`. One-sided
+  p = (1 + #{permuted >= observed}) / 10,001 for severity-weighted recall
+  and for verdict accuracy. This asks whether the answers are matched to
+  the forms better than the same answers dealt at random.
+- Paired task bootstrap (10,000 resamples, seed 11, as R10) of model minus
+  `constant_modal` and model minus `constant_train_3`.
+
+These are **post hoc** for every R10 and R12 row: the completions were
+read long ago and the outside review computed versions of two of these
+numbers before this entry. They are printed beside the registered row and
+labelled post hoc; they enter no registered Holm family and replace no
+registered contrast. For the R12 row the permutation p-values of the two
+versions and two metrics (four) get their own Holm adjustment.
+
+*What would count as what.* A row whose severity-weighted recall is not
+above `constant_modal` (paired interval includes or lies below zero) and
+whose shuffled p is above 0.05 after Holm on a version shows no measured
+dependence of its score on the form on that version. A small shuffled p
+with a score below `constant_train_3` means the answers vary with the
+form but a three-id constant chosen without the benchmark still does
+better. Neither outcome changes the R12 reading "below the cue floor";
+they say what kind of below.
+
+### B. Multi-seed held-out leak audit
+
+New module `eval/plumb_eval/leak.py`, script `eval/scripts/leak_audit.py`,
+artifact `docs/LEAK_SEEDS.json`, per-seed feature tables under
+`docs/artifacts/leak_seeds/` (`make leak-audit`, `make leak-audit-check`).
+
+- **Audit seeds**: ten generator seed triples (seed, position seed, cue
+  seed) = (5101+i, 5303+i, 5404+i), i = 0..9, 1000 forms each, partition
+  "benchmark", generated as v0.4 and as v0.5. None has been generated in
+  either version. The design seeds (9101, 9303, 9404) and (9102, 9304,
+  9405), 600 forms each, were used to find the cause and choose the v0.5
+  bands; they are excluded. Seed 777 is not an audit seed.
+- **Classes**: CO_EXCEEDED and WAIVER_MISSING. **Fields**: the seven of
+  `cuetwin._FIELDS`. **Rule family**: `field > c` or `field <= c`.
+- **Held-out statistic (primary)**: leave one seed out. On the nine other
+  seeds pooled, pick the field, cut and direction with the largest
+  TPR - FPR; score that one rule's signed TPR - FPR on the held-out
+  seed. Ten values per class and version. Reported: the ten values, mean,
+  standard deviation, and a two-sided 95% Student-t interval over seeds
+  (9 df). The unit of replication is the generator seed.
+- **Secondary**: every ordered pair (fit on one seed, score on another;
+  90 values, mean and range); in-sample best rule per seed (biased
+  upward, as in `docs/V04.json`); the four presence cues of
+  `cuetwin.PRESENCE_CUES` per seed (no fitting; mean, range and t
+  interval of TPR - FPR).
+- **Paired comparison**: v0.4 minus v0.5 held-out value by seed; paired
+  t test, one-sided (v0.4 larger), Holm over the two classes.
+
+*What would count as what, for v0.5* (the bound is stated now, 0.10):
+
+- **bounded**: for both classes the upper end of the 95% interval of the
+  held-out statistic is at or below 0.10, and every presence cue's
+  interval upper end is at or below 0.10 in absolute value.
+- **reduced, not bounded**: not bounded, but the paired comparison has
+  Holm-adjusted p < 0.05 for at least one class and no class has a larger
+  held-out mean on v0.5 than on v0.4.
+- **not repaired**: anything else.
+
+For v0.4 the same numbers are reported with the same bound; if its
+interval upper end exceeds 0.10 for a class, `docs/V04.json`'s
+"acceptance" for that class is described from then on as an in-sample,
+single-seed figure that the multi-seed audit does not support.
+`docs/V04.json` itself is not edited. The bound will not be moved after
+the audit; whichever of the three words applies is the one printed.
+
+### C. Benchmark v0.5, the narrow-band cue twin
+
+`forge/src/plumb_forge/version.py` and `generate.CUE_BANDS`. Same three
+random streams and the same ten cue draws per form as v0.4, so the task
+ids, injection sets and gold types are those of v0.4. Changed: a clean
+applied amount is 95-100% of the approved one (equal on the same 10% of
+draws) and an injected one 100-105%, at least one cent above; a clean
+waiver is at most 5% above the amount due plus one cent, and an injected
+one at most 5% below, at least one cent below. v0.4 generation is
+byte-identical to before (tested). Why not exact independence: a clean
+applied amount is at or below the approved amount and an injected one
+above it, so the two classes cannot have the same distribution of both
+printed amounts; the band width bounds how far they differ, and the audit
+of part B measures what is left.
+
+v0.5 is a generator version and an audit, not a new benchmark row: no
+floor table, trained baseline or model row is produced for it in this
+entry. v0.4 remains the committed cue twin.
+
+### D. Prompt / model-family pilot
+
+`eval/plumb_eval/pilot.py`, `eval/scripts/lm_pilot.py`, records under
+`docs/artifacts/lm_pilot/`. A pilot, labelled as one wherever it appears.
+
+- **Sample**: the first 60 task ids of the R10 order
+  (`sha256("plumb-r10:" + task_id)`), on v0.3 and v0.4 (seed 777).
+- **Runs**: (1) Phi-4-mini-instruct Q4_K_M
+  (`bartowski/microsoft_Phi-4-mini-instruct-GGUF@7ff82c2aaa4dde30121698a973765f39be5288c0`,
+  file sha256 `01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2`,
+  2,491,874,688 bytes) under `text-v1` on v0.3 and v0.4; (2) the R12
+  Qwen2.5-3B file under `text-v2` on v0.3 and v0.4; (3) the R12 file under
+  `text-v1` on v0.4. Reference: the committed R12 answers under `text-v1`
+  on v0.3 for the same ids. Five new cells.
+- **`text-v2`** (`textpayload.system_prompt_v2`, sha256
+  `07ee42e41d4a9ebe77bdc8fc0e5443d5caed6c28bee2c0ec9af18052fbfd7fe8`):
+  same payload, output format, taxonomy ids and `line` vocabulary; the
+  nine rules written as numbered checks naming the fields to compare.
+  Written before any completion under it existed. Not edited from this
+  commit on.
+- **Decoding, parse rule, runtime, threads**: as R10/R12 (greedy, 256
+  new tokens, context 4096, llama-cpp-python 0.3.38, 4 threads per
+  process). One process per model, run at the same time.
+- **Selection smoke** (train split seed 4242, first 8 forms, committed
+  under `docs/artifacts/lm_selection/`): Phi-4-mini under `text-v1`
+  parsed 8 of 8 (it wraps the object in a code fence; the frozen parse
+  rule takes the first JSON object and is not changed); Qwen2.5-3B under
+  `text-v2` parsed 8 of 8 and answered PASS with no exception on all 8.
+  The second observation is recorded here because it predicts a
+  constant-PASS cell. The prompt is not rewritten in response: a second
+  prompt tuned until the model looks better would not be a sensitivity
+  check.
+- **Stopping rule**: every prompt answered, or no new prompt started
+  after 2026-12-04T04:00:00Z, whichever is first. Prompts are ordered task
+  by task; a run's analysed sample is the longest prefix of the 60 ids
+  answered on all of its versions. A run with fewer than 30 is reported
+  as not reaching the pilot minimum, with its counts and no reading.
+- **Reported per cell**: n, parse rate, flag rate, distinct raw
+  completions, severity-weighted recall and verdict accuracy with task
+  bootstrap intervals, the cue floor and rule program on the same forms,
+  and every control of part A. The five shuffled-recall p-values form one
+  Holm family.
+
+*What would count as what.* A cell "depends on the form" if its Holm
+adjusted shuffled p for severity-weighted recall is below 0.05 and its
+recall is above `constant_modal`. A cell "clears the cue floor" if its
+paired interval against `cues_position_blind` lies above zero. With 60
+forms the intervals are wide; no cell of this pilot becomes a benchmark
+row, a headline number or a claim about the model family, whichever way
+it falls. If no cell depends on the form, the R12 reading is extended to
+"two prompts, two families, pilot size". If one does, the next step is a
+registered full-size run of that cell, not a claim.
+
+**Effort so far (observed).** Selection smoke: 16 calls, CPU and wall
+time per call in the committed records. Design-seed generation: 4 x 600
+forms. GPU 0, USD 0, labels 0.
+
+## 2026-12-04 — Refinement R16 — R15 results: controls, the held-out leak audit, v0.5, and the pilot
+
+R15 was committed and pushed (`5fc5723`) before any audit seed was
+generated and before any pilot call on a seed-777 form. This entry applies
+the readings R15 fixed, with the words R15 fixed. Nothing in R15, in
+`docs/V04.json` or in `docs/LM_ZERO_SHOT.json` is edited. Figures are
+copied from `docs/LM_CONTROLS.json` and `docs/LEAK_SEEDS.json`.
+
+**A. Controls for the registered rows (post hoc).** Qwen2.5-3B, 1000
+forms (R12):
+
+| | v0.2 | v0.3 |
+|---|---|---|
+| model sw-recall | 0.1811 | 0.1991 |
+| `constant_modal` (`TOTAL_MISMATCH`, 68% / 67% of answers) | 0.1492 | 0.1492 |
+| model minus `constant_modal` [95% CI] | +0.032 [0.019, 0.045] | +0.050 [0.036, 0.065] |
+| `constant_train_3` | 0.4395 | 0.4395 |
+| model minus `constant_train_3` [95% CI] | -0.258 [-0.292, -0.225] | -0.240 [-0.276, -0.204] |
+| shuffled sw-recall, p (Holm over four) | 0.3224 (0.9671) | 0.0011 (0.0044) |
+| shuffled verdict accuracy, p (Holm) | 1.0 (1.0) | 1.0 (1.0) |
+
+By the R15 wording: on v0.2 the row is above its modal constant but its
+shuffled p is 0.97 after Holm, so there is no measured dependence of its
+recall on the form by the shuffled test on that version; on v0.3 its
+answers vary with the form (p 0.0044) and a three-id constant chosen on
+the training split scores 0.24 higher. Its verdict accuracy is below the
+shuffled mean on both versions. The R12 reading (below the cue floor on
+both versions) stands as written and is now also "below a constant
+answer chosen without the benchmark". The R10 rows (44 and 31 forms)
+score 0.000 with every shuffled p at 1.0.
+
+**B. Held-out leak audit, ten audit seeds, 1000 forms each.**
+Leave-one-seed-out TPR minus FPR, mean [95% t interval]:
+
+| | v0.4 | v0.5 | v0.4 minus v0.5, paired, Holm p |
+|---|---|---|---|
+| `CO_EXCEEDED` | 0.1548 [0.1091, 0.2005] | 0.0677 [0.0390, 0.0965] | 0.0871, 0.0019 |
+| `WAIVER_MISSING` | 0.1284 [0.0938, 0.1630] | 0.0521 [0.0216, 0.0827] | 0.0763, 0.000002 |
+
+In-sample means (the kind of figure `docs/V04.json` carries) are 0.204 /
+0.181 on v0.4 and 0.135 / 0.126 on v0.5: the in-sample figure overstates
+the held-out one by 0.05 to 0.07. The largest presence-cue interval end is
+0.1073 (`waiver_differs_from_amount_due`), identical on both versions
+because v0.5 does not change which draws make the waiver equal the amount
+due.
+
+Readings under the R15 rule, bound 0.10:
+
+- **v0.4: not bounded.** Both held-out interval upper ends exceed 0.10.
+  From this entry on, the `docs/V04.json` acceptance (`true`, bound 0.15
+  on presence cues, written after a first look) is described as an
+  in-sample, single-seed figure that the multi-seed audit does not
+  support. The README status block says so beside the v0.4 section.
+- **v0.5: reduced, not bounded.** Both held-out intervals end below 0.10
+  and both paired reductions are significant after Holm, but one
+  presence-cue interval ends at 0.1073, above the bound. The word
+  "bounded" is not used for v0.5 anywhere.
+
+Two things the audit shows that the design seeds did not. The two design
+seeds gave v0.5 held-out values near zero (-0.03 to +0.03); the ten audit
+seeds give 0.05 to 0.07, and both intervals exclude zero. The design-seed
+estimate was optimistic and is not quoted. On v0.5 the pooled rule for
+`CO_EXCEEDED` is a threshold on `current_due` or `waiver_amount`, not on a
+change-order field: the residual is a correlation with the size of the
+application, which narrowing the change-order band cannot remove.
+
+**C. v0.5** stays what R15 said: a generator version with this audit
+only. v0.4 remains the committed cue twin; no floor table, trained
+baseline or model row exists for v0.5.
+
+**D. Pilot.** Runs: Qwen `text-v2` complete (120 prompts, 60 ids); Qwen
+`text-v1` on v0.4 complete (60); Phi-4-mini `text-v1` stopped by the
+clock at 99 of 120 prompts, analysed prefix 49 ids (above the minimum of
+30). The last Phi call started before 04:00:00Z and finished at
+04:00:47Z. Phi's cells therefore have 49 forms and the Qwen cells 60.
+
+| cell | n | parse | flag rate | distinct | sw-recall [95% CI] | modal constant | minus cue floor [95% CI] | p shuffled (Holm over five) | depends on the form | clears the cue floor |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Phi-4-mini, text-v1, v0.3 | 49 | 0.92 | 0.53 | 23 | 0.350 [0.204, 0.499] | 0.000 | -0.248 [-0.404, -0.100] | 0.0022 (0.011) | true | false |
+| Phi-4-mini, text-v1, v0.4 | 49 | 0.84 | 0.63 | 31 | 0.284 [0.161, 0.417] | 0.426 | -0.314 [-0.474, -0.160] | 0.598 (1.0) | false | false |
+| Qwen2.5-3B, text-v2, v0.3 | 60 | 1.00 | 0.00 | 1 | 0.000 | 0.000 | -0.621 [-0.740, -0.500] | 1.0 (1.0) | false | false |
+| Qwen2.5-3B, text-v2, v0.4 | 60 | 1.00 | 0.00 | 1 | 0.000 | 0.000 | -0.621 [-0.740, -0.500] | 1.0 (1.0) | false | false |
+| Qwen2.5-3B, text-v1, v0.4 | 60 | 1.00 | 0.72 | 6 | 0.130 [0.051, 0.225] | 0.079 | -0.490 [-0.664, -0.300] | 0.076 (0.304) | false | false |
+| reference: R12 answers, text-v1, v0.3 | 60 | 1.00 | 0.93 | 6 | 0.127 [0.045, 0.220] | 0.079 | -0.494 [-0.667, -0.309] | 0.332 (not in the family) | n/a | n/a |
+
+Readings under the R15 rule:
+
+- One cell depends on the form: Phi-4-mini, `text-v1`, v0.3. So the R12
+  reading is **not** extended to "two prompts, two families, pilot size".
+  The next step R15 names is a registered full-size run of that cell. It
+  is not started here and no claim about Phi-4-mini is made.
+- No cell clears the cue floor; every paired interval lies below zero.
+  Every cell is also below `constant_train_3` in point estimate.
+- Qwen2.5-3B under `text-v2` answered PASS with no exception on all 120
+  prompts, as the selection smoke predicted. That is a prompt-sensitivity
+  finding about this model: with a checklist prompt it stops flagging.
+- The same Phi-4-mini answers lose their dependence on v0.4 (recall
+  below its own modal constant, shuffled p 0.60) and its parse rate
+  falls from 0.92 to 0.84. With 49 forms this is one observation, not a
+  measured effect of the cue twin on models.
+
+**Deviations from R15, all recorded here.** (1) The pilot processes ran
+at nice 10 and the audit generation at nice 15 on a VM shared with other
+jobs (load average 16 to 31); R15 did not state a priority. Wall time per
+call is therefore not a property of the models. Decoding, threads and
+runtime are as registered, so answers are unaffected by priority. (2) Phi
+did not finish; the rule for that case was fixed in R15 and is applied.
+(3) The five-cell Holm family mixes cells of 49 and 60 forms.
+
+**What was tried and dropped.** A v0.5 that made the single fields
+label-independent is impossible while the injected amount must exceed the
+approved one (R15 C); the band was narrowed instead. Generating audit
+tables without rendering the form was not possible through the public
+generator interface; the tables cost about 107 CPU-seconds per 1000
+forms.
+
+**Effort (observed, from the committed records and the generation
+logs).** Pilot: 279 calls, 45,910.6 CPU-seconds, 22,906.3 summed
+wall-seconds (Phi 99 calls, 25,297.0 CPU-s; Qwen `text-v2` 120 calls,
+13,661.9 CPU-s; Qwen `text-v1` 60 calls, 6,951.7 CPU-s), between
+00:34:41Z and 04:00:47Z. Audit tables: 20 tables, 20,000 forms, 2,143.9
+CPU-seconds, 12,622.7 summed wall-seconds under contention. Selection
+smoke: 16 calls. GPU 0, USD 0, labels 0, no network call beyond the two
+public model files already on the VM.

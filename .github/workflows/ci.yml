@@ -43,4 +43,6 @@ jobs:
       - run: make trained-baseline-check
       - run: make lm-row-check
       - run: make v04-check
+      - run: make lm-controls-check
+      - run: make leak-audit-check
       - run: make status-check
