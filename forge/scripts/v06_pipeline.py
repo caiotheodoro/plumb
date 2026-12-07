@@ -421,6 +421,7 @@ def prepare_model_frame(outdir: Path) -> dict:
         if t.seed in model_seeds:
             by_seed.setdefault(t.seed, []).append(t)
     frame_rows = []
+    meta_by_id = {t.task_id: m for t, m in zip(tasks, metas)}
     image_root = outdir / "model_images"
     for seed, rows in sorted(by_seed.items()):
         chosen = sorted(rows, key=lambda t: task_order_key(t.task_id))[:MODEL_N_PER_SEED]
@@ -435,10 +436,16 @@ def prepare_model_frame(outdir: Path) -> dict:
                 if not path.exists() or sha_file(path) != hashlib.sha256(png).hexdigest():
                     path.write_bytes(png)
                 paths.append(str(path))
+            combined = hashlib.sha256("".join(packet.raw_sha256).encode()).hexdigest()
+            original = meta_by_id[t.task_id]["combined_image_sha256"]
+            if combined != original:
+                raise RuntimeError(f"render nondeterminism for {t.task_id}: {combined} != {original}")
             frame_rows.append({"task_id": t.task_id, "seed": seed,
                                "image_paths": paths,
                                "image_sha256": packet.raw_sha256,
-                               "combined_image_sha256": hashlib.sha256("".join(packet.raw_sha256).encode()).hexdigest(),
+                               "combined_image_sha256": combined,
+                               "generation_image_sha256": original,
+                               "render_determinism_verified": True,
                                "selection_key": task_order_key(t.task_id)})
     # Seed-major frozen order; within seed the hash order above.
     frame_path = outdir / "model_frame.jsonl"
