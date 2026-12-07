@@ -11,6 +11,14 @@ import numpy as np
 from .schema import ExceptionType, Task
 from .v06_spec import DIRECT_EVIDENCE_EXEMPTIONS, LEAK_BOUND, NUISANCE_FIELDS
 
+
+# Fields that are direct evidence for a particular class are not nuisance
+# covariates for that class. They remain in the probe for other classes.
+CLASS_DIRECT_FIELD_EXEMPTIONS = {
+    ExceptionType.WAIVER_MISSING.value: {"current_due_bucket", "waiver_amount_bucket", "waiver_present"},
+    ExceptionType.PRIOR_PAYMENT_ERROR.value: {"prior_payment_ratio_bucket", "current_due_bucket"},
+}
+
 CLASSES = [
     ExceptionType.MATH_ERROR, ExceptionType.OVERPAYMENT, ExceptionType.CO_EXCEEDED,
     ExceptionType.TOTAL_MISMATCH, ExceptionType.RETAINAGE_ERROR,
@@ -203,8 +211,8 @@ def exact_signflip_positive(values: list[float]) -> dict:
     signs = 1.0 - 2.0 * ((bits >> np.arange(n, dtype=np.uint64)) & 1).astype(float)
     means = signs @ v / n
     count = int((means >= obs - 1e-15).sum())
-    return {"observed_mean": float(obs), "p": (count + 1) / (total + 1),
-            "assignments": total, "exact_under": "sign symmetry/exchangeability"}
+    return {"observed_mean": float(obs), "p": count / total,
+            "assignments": total, "exact_under": "sign symmetry/exchangeability", "finite_correction": "none; full enumeration includes the observed assignment"}
 
 
 def holm_adjust(pvals: dict[str, float]) -> dict[str, float]:
@@ -235,17 +243,21 @@ def audit_leak(tasks: list[Task], metas: list[dict], exact_signflips: bool = Tru
         reweighted_single_vals = []
         reweighted_multi_vals = []
         single_rules = []
+        exempt = CLASS_DIRECT_FIELD_EXEMPTIONS.get(cls.value, set())
+        use_cols = [j for j, f in enumerate(fields) if f not in exempt]
+        xc = x[:, use_cols]
+        fieldsc = [f for f in fields if f not in exempt]
         for hold in seeds:
             test = seed_index[hold]
             train = np.array([i for s in seeds if s != hold for i in seed_index[s]], dtype=int)
-            rule = best_single_train(x[train], y[train], fields)
-            pred = apply_single(x[test], fields, rule)
+            rule = best_single_train(xc[train], y[train], fieldsc)
+            pred = apply_single(xc[test], fieldsc, rule)
             single_vals.append(signed_gap(y[test], pred))
             single_rules.append({"held_out_seed": hold, **rule, "heldout_signed_tpr_minus_fpr": single_vals[-1]})
-            tree = build_tree(x[train], y[train], max_depth=3, min_leaf=max(20, len(train) // 200))
-            predm = tree_predict(tree, x[test])
+            tree = build_tree(xc[train], y[train], max_depth=3, min_leaf=max(20, len(train) // 200))
+            predm = tree_predict(tree, xc[test])
             multi_vals.append(signed_gap(y[test], predm))
-            prop = tree_predict_proba(tree, x[test])
+            prop = tree_predict_proba(tree, xc[test])
             # Frozen balancing-failure fallback sensitivity: inverse-propensity
             # reweighted probe gaps. This does not erase the unweighted verdict.
             reweighted_single_vals.append(weighted_signed_gap(y[test], pred, prop))
@@ -255,9 +267,10 @@ def audit_leak(tasks: list[Task], metas: list[dict], exact_signflips: bool = Tru
             mean = float(arr.mean())
             sd = float(arr.std(ddof=1)) if len(arr) > 1 else 0.0
             sem = sd / math.sqrt(len(arr)) if arr.size else 0.0
-            # Student-t critical is intentionally recorded as approximate;
-            # exact distribution-free intervals do not exist for this audit.
-            upper = mean + 2.72 * sem
+            # Conservative Bonferroni Student-t critical for 18 one-sided
+            # class/probe upper statements at df=19. The exact inverse is
+            # about 3.08; 3.10 is deliberately slightly conservative.
+            upper = mean + 3.10 * sem
             return {"values": vals, "mean": mean, "sd": sd, "min": float(arr.min()),
                     "max": float(arr.max()), "approx_student_t_upper_bonferroni": upper,
                     "upper_pass": upper <= LEAK_BOUND}
@@ -273,6 +286,8 @@ def audit_leak(tasks: list[Task], metas: list[dict], exact_signflips: bool = Tru
         all_sign_p_single[cls.value] = sp
         all_sign_p_multi[cls.value] = mp
         result_classes[cls.value] = {
+            "direct_field_exemptions": sorted(exempt),
+            "probe_fields": fieldsc,
             "single_field": {**ss, "rules": single_rules, "signflip_p": sp},
             "multi_field_depth3_tree": {**ms, "signflip_p": mp},
             "inverse_probability_reweighted_fallback": {
@@ -288,11 +303,12 @@ def audit_leak(tasks: list[Task], metas: list[dict], exact_signflips: bool = Tru
         "seeds": seeds,
         "nuisance_fields": NUISANCE_FIELDS,
         "direct_evidence_exemptions": DIRECT_EVIDENCE_EXEMPTIONS,
+        "class_direct_field_exemptions": {k: sorted(v) for k, v in CLASS_DIRECT_FIELD_EXEMPTIONS.items()},
         "classes": result_classes,
         "holm_signflip_single": holm_adjust({k: v for k, v in all_sign_p_single.items() if v is not None}),
         "holm_signflip_multi": holm_adjust({k: v for k, v in all_sign_p_multi.items() if v is not None}),
         "bound": LEAK_BOUND,
-        "boundedness_rule": "Bonferroni-family approximate Student-t simultaneous upper <=0.10 for every class, both probes",
+        "boundedness_rule": "approximate Student-t simultaneous upper <=0.10 for every class, both probes; conservative critical 3.10 for 18 one-sided statements at df=19",
         "verdict": "BOUNDED" if bounded else "NOT_BOUNDED",
         "approximation_limitation": "Student-t intervals are approximate; exact sign-flip analyses assume sign symmetry/exchangeability and are sensitivity analyses, not distribution-free proof.",
     }

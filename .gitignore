@@ -36,3 +36,5 @@ artifacts/v06/models/
 artifacts/v06/llama.cpp/
 artifacts/v06/model_images/
 artifacts/v06/dry-run/
+!artifacts/v06/model_frame.jsonl
+!artifacts/v06/score_rows_*.jsonl

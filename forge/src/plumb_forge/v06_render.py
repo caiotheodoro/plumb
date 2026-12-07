@@ -36,6 +36,7 @@ from .v06_spec import (
 CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,+-/%():_$#&=<>"
 _FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
 _TEMPLATE_CACHE: dict[tuple[bool, str], np.ndarray] = {}
+_CELL_CACHE: dict[tuple[bool, str], Image.Image] = {}
 
 
 def font(bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -129,16 +130,25 @@ def layout_seed_for(task: Task) -> int:
     return int(h[:16], 16)
 
 
+def _cell_image(ch: str, bold: bool) -> Image.Image:
+    """Cached grayscale rendering of one fixed character cell."""
+    key = (bold, ch)
+    if key not in _CELL_CACHE:
+        cell = Image.new("L", (CHAR_PITCH, LINE_PITCH), 255)
+        d = ImageDraw.Draw(cell)
+        d.text((0, 0), ch, fill=0, font=font(bold))
+        _CELL_CACHE[key] = cell
+    return _CELL_CACHE[key]
+
+
 def _draw_mono_text(img: Image.Image, lines: list[str], x0: int, y0: int,
                     bold: bool) -> None:
-    d = ImageDraw.Draw(img)
-    f = font(bold)
-    # Draw one character per fixed cell. This is visually ordinary monospace
-    # text, and it makes the absence of kerning/ligature side channels explicit.
+    # Paste cached per-character cells. This is pixel-identical to drawing one
+    # character at each fixed grid origin, but avoids repeated font rasterization.
     for row, line in enumerate(lines):
         y = y0 + row * LINE_PITCH
         for col, ch in enumerate(line):
-            d.text((x0 + col * CHAR_PITCH, y), ch, fill="black", font=f)
+            img.paste(_cell_image(ch, bold), (x0 + col * CHAR_PITCH, y))
 
 
 def render_packet(task: Task) -> RenderedPacket:
@@ -167,7 +177,7 @@ def render_packet(task: Task) -> RenderedPacket:
             d.point((x, y), fill=(g, g, g))
         # No blur: scan noise is mild speckle only; illegibility is not difficulty.
         buf = io.BytesIO()
-        img.save(buf, format="PNG", optimize=False)
+        img.save(buf, format="PNG", optimize=False, compress_level=1)
         data = buf.getvalue()
         pngs.append(data)
         hashes.append(hashlib.sha256(img.tobytes()).hexdigest())

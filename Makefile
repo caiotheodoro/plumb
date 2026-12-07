@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -201,3 +201,10 @@ v06-train-constant:
 	forge/.venv/bin/python forge/scripts/v06_pipeline.py train-constant --n 1000
 v06-prepare-model:
 	forge/.venv/bin/python forge/scripts/v06_pipeline.py prepare-model
+
+v06-frame-comparator:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py frame-comparator
+v06-terminal-verdict:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py terminal-verdict
+v06-report:
+	forge/.venv/bin/python forge/scripts/v06_report.py

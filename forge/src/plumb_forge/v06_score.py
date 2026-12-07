@@ -142,3 +142,39 @@ def modal_constant_from_predictions(predictions: list[Verdict | None]) -> dict:
         counter[key] += 1
     best = sorted(counter.items(), key=lambda z: (-z[1], len(z[0]), z[0]))[0]
     return {"ids": list(best[0]), "count": best[1], "algorithm": "modal exact sorted type tuple; tie fewer ids then lexicographic"}
+
+
+def stability_audit_rows(primary_records: list[dict], repeat_records: list[dict], n: int = 40) -> dict:
+    """Frozen deterministic-output repeat audit over the first answered prompts.
+
+    Inputs are raw run-record dictionaries. No completion is repaired. Exact
+    raw disagreement and parsed-verdict disagreement are both reported; the
+    audit is descriptive if fewer than ``n`` answered pairs exist.
+    """
+    rep = {r["task_id"]: r for r in repeat_records}
+    pairs = []
+    for r in primary_records:
+        if len(pairs) >= n:
+            break
+        q = rep.get(r["task_id"])
+        if q is None or r.get("transport_failed") or q.get("transport_failed"):
+            continue
+        raw_same = r.get("raw_completion", "") == q.get("raw_completion", "")
+        p1 = parse_completion(r.get("raw_completion", ""))
+        p2 = parse_completion(q.get("raw_completion", ""))
+        types1 = tuple(sorted(e.type.value for e in p1.exceptions)) if p1 else None
+        types2 = tuple(sorted(e.type.value for e in p2.exceptions)) if p2 else None
+        pairs.append({"task_id": r["task_id"], "raw_same": raw_same,
+                      "parsed_type_tuple_same": types1 == types2,
+                      "primary_types": list(types1) if types1 else [],
+                      "repeat_types": list(types2) if types2 else []})
+    answered = len(pairs)
+    raw_diff = sum(not x["raw_same"] for x in pairs)
+    type_diff = sum(not x["parsed_type_tuple_same"] for x in pairs)
+    return {"schema": "plumb.v06_stability/1", "requested_n": n, "answered_pairs": answered,
+            "raw_disagreements": raw_diff, "parsed_type_disagreements": type_diff,
+            "raw_disagreement_rate": raw_diff / answered if answered else None,
+            "parsed_type_disagreement_rate": type_diff / answered if answered else None,
+            "underpowered": answered < n,
+            "detection_note": "40 independent pairs detect a 10% flip rate with probability at least about 0.985 under independence; fewer pairs are descriptive only.",
+            "rows": pairs}

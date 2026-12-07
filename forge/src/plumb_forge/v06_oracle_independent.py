@@ -73,10 +73,10 @@ def invalid_inputs(payapp, ctx) -> list[str]:
     chk("ctx.waiver_amount", ctx.waiver_amount)
     chk("ctx.prior_payment_certified", ctx.prior_payment_certified)
     for k, v in ctx.prior_cumulative.items():
-        chk("prior:" + k, v)
+        chk("ctx.prior_cumulative." + k, v)
     for i, co in enumerate(ctx.change_orders):
-        chk(f"co{i}.approved", co.approved_amount)
-        chk(f"co{i}.applied", co.applied_amount)
+        chk(f"co{i}.approved_amount", co.approved_amount)
+        chk(f"co{i}.applied_amount", co.applied_amount)
     return bad
 
 

@@ -151,7 +151,7 @@ def main() -> None:
             response = None
             for attempt in range(3):
                 try:
-                    response, payload_json = request_one(args.endpoint, [Path(p) for p in row["image_paths"]])
+                    response, payload_json = request_one(args.endpoint, [(Path(p) if Path(p).is_absolute() else ROOT / p) for p in row["image_paths"]])
                     rec["request_payload_sha256"] = hashlib.sha256(payload_json.encode()).hexdigest()
                     break
                 except Exception as e:  # transport failure is a row, never deletion

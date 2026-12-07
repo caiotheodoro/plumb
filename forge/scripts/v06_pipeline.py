@@ -40,7 +40,7 @@ from plumb_forge.v06_comparator import single_page_g702_decimal_predict, templat
 from plumb_forge.v06_render import render_packet  # noqa: E402
 from plumb_forge.v06_score import (  # noqa: E402
     control_prediction, modal_constant_from_predictions, parse_completion,
-    score_one, select_train_constant, summarize_rows, verdict_for)
+    score_one, select_train_constant, stability_audit_rows, summarize_rows, verdict_for)
 from plumb_forge.v06_analysis import discordance, exact_power_mcnemar, hierarchical_bootstrap_diff, holm4, verdict_from_evidence  # noqa: E402
 from plumb_forge.score import verdict_correct  # noqa: E402
 
@@ -286,6 +286,24 @@ def generate_audit(n: int, procs: int, legibility: bool, outdir: Path) -> None:
     for quad, tasks, metas, cpu in results:
         cpu_total += cpu
         manifests.append(write_seed_frame(outdir, quad, tasks, metas))
+    all_images = []
+    all_signatures = []
+    structural_keys = []
+    for _quad, tasks, metas, _cpu in results:
+        all_images.extend(m["combined_image_sha256"] for m in metas)
+        all_signatures.extend(t["signature"] for t in tasks)
+        for t, m in zip(tasks, metas):
+            structural_keys.append("|".join([
+                str(m["line_count"]), str(m["change_order_count"]),
+                str(round(m["application_size"], 0)), str(round(m["current_due"], 0)),
+                ",".join(m["injected_types"])]))
+    duplicate_integrity = {
+        "exact_image_hash_collisions_across_seeds": len(all_images) - len(set(all_images)),
+        "exact_normalized_signature_collisions_across_seeds": len(all_signatures) - len(set(all_signatures)),
+        "structural_near_duplicate_definition": "coarse collision key: line count, CO count, whole-dollar application size/current due, injected type multiset; collisions are reported as a limitation, not proof of duplication",
+        "structural_near_duplicate_key_collisions_across_seeds": len(structural_keys) - len(set(structural_keys)),
+        "total_tasks": len(all_signatures),
+    }
     write_json(outdir / "generation_ledger.json", {
         "schema": "plumb.generation_ledger/1", "created_at_utc": utcnow(),
         "n_per_seed": n, "seeds": len(jobs), "legibility_gate": legibility,
@@ -294,6 +312,7 @@ def generate_audit(n: int, procs: int, legibility: bool, outdir: Path) -> None:
         "gpu_seconds": 0.0,
         "paid_api_usd": 0.0,
         "manifests": [m["seed_quadruple"] for m in manifests],
+        "duplicate_integrity": duplicate_integrity,
     })
 
 
@@ -435,7 +454,7 @@ def prepare_model_frame(outdir: Path) -> dict:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 if not path.exists() or sha_file(path) != hashlib.sha256(png).hexdigest():
                     path.write_bytes(png)
-                paths.append(str(path))
+                paths.append(str(path.relative_to(ROOT)))
             combined = hashlib.sha256("".join(packet.raw_sha256).encode()).hexdigest()
             original = meta_by_id[t.task_id]["combined_image_sha256"]
             if combined != original:
@@ -539,7 +558,7 @@ def score_model(outdir: Path, run_file: Path) -> dict:
     comp_predictions = {}
     for fr in frame:
         t = tasks_by_id[fr["task_id"]]
-        pngs = [Path(x).read_bytes() for x in fr["image_paths"]]
+        pngs = [(Path(x) if Path(x).is_absolute() else ROOT / x).read_bytes() for x in fr["image_paths"]]
         pred, info = template_ocr_decimal_predict(pngs)
         comp_predictions[fr["task_id"]] = pred
         row = score_one(t, pred)
@@ -731,7 +750,7 @@ def frame_comparator(outdir: Path) -> dict:
     started_cpu = time.process_time()
     for fr in frame:
         t = tasks_by_id[fr["task_id"]]
-        pngs = [Path(x).read_bytes() for x in fr["image_paths"]]
+        pngs = [(Path(x) if Path(x).is_absolute() else ROOT / x).read_bytes() for x in fr["image_paths"]]
         pred, info = template_ocr_decimal_predict(pngs)
         row = score_one(t, pred)
         row.update({"task_id": t.task_id, "seed": t.seed, "arm": "template_ocr_decimal",
@@ -800,8 +819,14 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         "resource_feasibility": feasibility,
         "instrument_finding_if_resource_lane_not_run": "PROGRAMMATICALLY_SOLVED" if frame_comp["programmatic_ceiling"]["meets"] else "PROGRAMMATIC_CEILING_NOT_MET",
         "frame_comparator": frame_comp,
-        "oracle_validation_digest": sha_file(outdir / "oracle_validation.json") if (outdir / "oracle_validation.json").exists() else None,
-        "leak_audit_digest": sha_file(outdir / "leak_audit.json") if (outdir / "leak_audit.json").exists() else None,
+        "artifact_sha256": {
+            "freeze": sha_file(outdir / "freeze.json") if (outdir / "freeze.json").exists() else None,
+            "generation_ledger": sha_file(outdir / "generation_ledger.json") if (outdir / "generation_ledger.json").exists() else None,
+            "oracle_validation": sha_file(outdir / "oracle_validation.json") if (outdir / "oracle_validation.json").exists() else None,
+            "leak_audit": sha_file(outdir / "leak_audit.json") if (outdir / "leak_audit.json").exists() else None,
+            "model_frame": sha_file(outdir / "model_frame.jsonl") if (outdir / "model_frame.jsonl").exists() else None,
+            "frame_comparator": sha_file(outdir / "frame_comparator.json") if (outdir / "frame_comparator.json").exists() else None,
+        },
         "claims_allowed": [
             "The scan-multidoc instrument as generated is programmatically solved by the mandatory image-only decimal comparator." if verdict == "PROGRAMMATICALLY_SOLVED" else "The lane terminated before benchmark inference."
         ],
@@ -849,6 +874,10 @@ def main() -> None:
     p.add_argument("--outdir", type=Path, default=ART)
     p.add_argument("--resource-infeasible", action="store_true")
     p.add_argument("--incomplete", action="store_true")
+    p = sub.add_parser("stability")
+    p.add_argument("--outdir", type=Path, default=ART)
+    p.add_argument("--primary-run", type=Path, required=True)
+    p.add_argument("--repeat-run", type=Path, required=True)
     p = sub.add_parser("score-model")
     p.add_argument("--outdir", type=Path, default=ART)
     p.add_argument("--run-file", type=Path, required=True)
@@ -884,6 +913,11 @@ def main() -> None:
     elif args.cmd == "terminal-verdict":
         obj = terminal_verdict(args.outdir, args.resource_infeasible, args.incomplete)
         print(json.dumps({"verdict": obj["verdict"], "zero_information_model_lane": obj["zero_information_model_lane"]}, indent=2))
+    elif args.cmd == "stability":
+        obj = stability_audit_rows(list(read_jsonl(args.primary_run)), list(read_jsonl(args.repeat_run)), 40)
+        obj.update(base_artifact("plumb.v06_stability/1"))
+        write_json(args.outdir / "stability_audit.json", obj)
+        print(json.dumps({"answered_pairs": obj["answered_pairs"], "raw_disagreements": obj["raw_disagreements"], "underpowered": obj["underpowered"]}, indent=2))
     elif args.cmd == "score-model":
         obj = score_model(args.outdir, args.run_file)
         print(json.dumps({"verdict": obj["verdict"], "model_summary": obj["model_summary"]}, indent=2))
