@@ -92,19 +92,34 @@ def signed_gap(y: np.ndarray, pred: np.ndarray) -> float:
 
 
 def best_single_train(x: np.ndarray, y: np.ndarray, fields: list[str]) -> dict:
+    """Best signed single-threshold probe.
+
+    Features are contiguous integer encodings, so exact cumulative bincounts
+    replace an outer loop over rows. Complementing a binary probe negates its
+    signed gap, so both directions are covered by one pass.
+    """
     best = {"score": -1e9, "field": None, "threshold": None, "direction": 1}
-    nfeat = x.shape[1]
-    for j in range(nfeat):
-        vals = np.unique(x[:, j])
-        if len(vals) > 24:
-            qs = np.quantile(vals, np.linspace(0.05, 0.95, 19))
-            vals = np.unique(qs)
-        for c in vals:
-            for direction in (1, -1):
-                pred = (x[:, j] > c).astype(int) if direction == 1 else (x[:, j] <= c).astype(int)
-                sc = signed_gap(y, pred)
-                if sc > best["score"]:
-                    best = {"score": sc, "field": fields[j], "threshold": float(c), "direction": direction}
+    npos = int((y == 1).sum()); nneg = int((y == 0).sum())
+    if not npos or not nneg:
+        return best
+    for j in range(x.shape[1]):
+        codes = x[:, j].astype(int)
+        k = int(codes.max()) + 1
+        tot = np.bincount(codes, minlength=k).astype(float)
+        pos = np.bincount(codes, weights=y, minlength=k).astype(float)
+        present = np.flatnonzero(tot)
+        if len(present) <= 1:
+            continue
+        # Candidate c values are the original sorted unique encoded values.
+        cp = np.cumsum(pos); ct = np.cumsum(tot)
+        for c in present:
+            high_pos = npos - cp[c]
+            high_neg = nneg - (ct[c] - cp[c])
+            gap_high = high_pos / npos - high_neg / nneg
+            if gap_high > best["score"]:
+                best = {"score": float(gap_high), "field": fields[j], "threshold": float(c), "direction": 1}
+            if -gap_high > best["score"]:
+                best = {"score": float(-gap_high), "field": fields[j], "threshold": float(c), "direction": -1}
     return best
 
 
@@ -143,20 +158,30 @@ def build_tree(x: np.ndarray, y: np.ndarray, depth: int = 0, max_depth: int = 3,
     parent = _gini(y) * len(y)
     best = None
     for j in range(x.shape[1]):
-        vals = np.unique(x[:, j])
-        if len(vals) <= 1:
+        codes = x[:, j].astype(int)
+        present = np.unique(codes)
+        if len(present) <= 1:
             continue
+        vals = present
         if len(vals) > 16:
             vals = np.unique(np.quantile(vals, np.linspace(0.05, 0.95, 15)))
-        for c in vals[:-1]:
-            left = x[:, j] <= c
-            nl, nr = int(left.sum()), int((~left).sum())
+        k = int(codes.max()) + 1
+        tot = np.bincount(codes, minlength=k).astype(float)
+        pos = np.bincount(codes, weights=y, minlength=k).astype(float)
+        cp = np.cumsum(pos); ct = np.cumsum(tot)
+        for cf in vals[:-1]:
+            c = int(cf)
+            nl = int(ct[c]); nr = len(y) - nl
             if nl < min_leaf or nr < min_leaf:
                 continue
-            impurity = _gini(y[left]) * nl + _gini(y[~left]) * nr
+            pl = cp[c]; pr = float(y.sum() - pl)
+            gl = (pl / nl) * (1 - pl / nl) if nl else 0.0
+            gr = (pr / nr) * (1 - pr / nr) if nr else 0.0
+            impurity = gl * nl + gr * nr
             gain = parent - impurity
             if best is None or gain > best[0]:
-                best = (gain, j, float(c), left)
+                left = x[:, j] <= float(cf)
+                best = (gain, j, float(cf), left)
     if best is None or best[0] <= 1e-12:
         return node
     _, j, c, left = best
