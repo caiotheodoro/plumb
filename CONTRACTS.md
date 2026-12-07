@@ -153,7 +153,9 @@ is compared with the cent-exact `cumulative/contract_amount` ratio in either
 direction; absolute tolerance is 0.0005 and equality is not an exception.
 Money comparisons retain the half-cent tolerance. Retainage is exact decimal
 half-up. Non-finite, missing, or negative-where-forbidden numeric input is
-schema-invalid. `PRIOR_PAYMENT_ERROR` includes both current-due arithmetic
+schema-invalid. Signed corrections are valid evidence for `this_period`,
+`balance`, and `current_due`; contract, cumulative, percent, prior, retainage,
+waiver, and change-order amounts remain non-negative. `PRIOR_PAYMENT_ERROR` includes both current-due arithmetic
 and claimed prior payments unsupported by the prior-payment evidence total.
 The full machine-readable freeze is `artifacts/v06/freeze.json` and the
 implementation contract constants are `forge/src/plumb_forge/v06_spec.py`.

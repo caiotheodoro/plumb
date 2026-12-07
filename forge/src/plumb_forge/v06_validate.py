@@ -9,7 +9,9 @@ import math
 from collections import Counter
 
 from .schema import ExceptionType, Task
+from .v06_generate import make_valid_v06_base
 from .v06_oracle import verify_v06
+from .verify import retainage_due
 from .v06_oracle_independent import verify_v06_independent
 from .v06_render import layout_check, legibility_check, render_packet
 
@@ -252,8 +254,9 @@ def validate_oracle_frame(tasks: list[Task], seeds: list[int] | None = None,
             legibility_rows.append({"task_id": t.task_id, "ok": leg["ok"],
                                     "min_agreement": min(p["agreement"] for p in leg["pages"])})
     mutation_pass = all(x["pass"] for x in mutation_summary.values())
+    adversarial_pass = all(x["pass"] for x in adversarial_cases())
     gate = (not disagreements and not invalid_schema and mutation_pass and not layout_failures
-            and all(r["ok"] for r in legibility_rows))
+            and adversarial_pass and all(r["ok"] for r in legibility_rows))
     return {
         "schema": "plumb.oracle_validation_v06/1",
         "independent_implementation": "plumb_forge.v06_oracle_independent",
@@ -270,6 +273,7 @@ def validate_oracle_frame(tasks: list[Task], seeds: list[int] | None = None,
         "layout_failures": layout_failures[:100],
         "legibility_rows": legibility_rows,
         "correlated_misreading_limitation": "Both implementations read the same frozen contract; agreement and mutations reduce but cannot eliminate correlated contract-misreading risk. Hand-written adversarial cases are required in the validation artifact.",
+        "adversarial_cases_pass": adversarial_pass,
         "gate_pass": gate,
     }
 
@@ -283,13 +287,48 @@ def source_hash(relative: str) -> str:
 
 
 def adversarial_cases() -> list[dict]:
-    # Kept as data-producing code rather than prose so the gate is executable.
-    # These cases are intentionally simple contract-reading traps: tolerance
-    # equality is not a percent exception; negative current due is finite and
-    # schema-valid; a supported prior payment is not an exception even when it
-    # differs from summed line priors because retainage affects cash paid.
-    return [
-        {"name": "percent_boundary_equality_not_exception", "rule": "PERCENT_INCONSISTENT", "expect": "no exception at exactly +/-0.0005"},
-        {"name": "negative_current_due_schema_valid", "rule": "input validation", "expect": "not schema-invalid solely for sign"},
-        {"name": "cash_prior_not_line_prior_identity", "rule": "PRIOR_PAYMENT_ERROR", "expect": "certified total is the support comparison, not sum of line priors"},
-    ]
+    """Executable hand-written contract traps, not prose annotations."""
+    import random
+    rows = []
+
+    payapp, ctx = make_valid_v06_base(random.Random(8801), 0.5)
+    line = payapp.lines[0]
+    original_contract = line.contract_amount
+    line.contract_amount = 2000.0
+    ctx.contract_sum = round(ctx.contract_sum + line.contract_amount - original_contract, 2)
+    line.cumulative = 1001.0
+    ctx.prior_cumulative[line.description] = 0.0
+    line.this_period = line.cumulative
+    line.balance = 999.0
+    # Exact ratio 1001/2000 = 0.5005. Printed 0.500 is exactly one half-step
+    # below it; boundary equality is not an exception.
+    line.percent_complete = 0.500
+    payapp.completed_stored = round(sum(x.cumulative for x in payapp.lines), 2)
+    payapp.less_retainage = retainage_due(payapp.completed_stored, ctx.retainage_pct, "decimal")
+    payapp.current_due = round(payapp.completed_stored - payapp.less_retainage - payapp.prior_payments, 2)
+    res = verify_v06(payapp, ctx)
+    seen = [e.type.value for e in res.verdict.exceptions]
+    rows.append({"name": "percent_boundary_equality_not_exception", "rule": "PERCENT_INCONSISTENT",
+                 "expect": "no exception at exactly -0.0005", "observed_types": seen,
+                 "pass": "PERCENT_INCONSISTENT" not in seen and res.valid})
+
+    payapp2, ctx2 = make_valid_v06_base(random.Random(8802), 0.5)
+    # Certified cash prior may exceed earned less retainage, producing negative
+    # current due. Negative due is finite arithmetic, not a schema violation.
+    ctx2.prior_payment_certified = round(payapp2.completed_stored - payapp2.less_retainage + 1.0, 2)
+    payapp2.prior_payments = ctx2.prior_payment_certified
+    payapp2.current_due = round(payapp2.completed_stored - payapp2.less_retainage - payapp2.prior_payments, 2)
+    res2 = verify_v06(payapp2, ctx2)
+    rows.append({"name": "negative_current_due_schema_valid", "rule": "input validation",
+                 "expect": "not schema-invalid solely for sign", "current_due": payapp2.current_due,
+                 "invalid_reasons": res2.invalid_reasons,
+                 "pass": payapp2.current_due < 0 and res2.valid})
+
+    payapp3, ctx3 = make_valid_v06_base(random.Random(8803), 0.5)
+    res3 = verify_v06(payapp3, ctx3)
+    seen3 = [e.type.value for e in res3.verdict.exceptions]
+    rows.append({"name": "cash_prior_not_line_prior_identity", "rule": "PRIOR_PAYMENT_ERROR",
+                 "expect": "certified total is the support comparison, not sum of line priors",
+                 "observed_types": seen3,
+                 "pass": "PRIOR_PAYMENT_ERROR" not in seen3 and res3.valid})
+    return rows

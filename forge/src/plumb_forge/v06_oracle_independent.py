@@ -63,7 +63,7 @@ def invalid_inputs(payapp, ctx) -> list[str]:
             bad.append("negative:" + name)
     for i, ln in enumerate(payapp.lines):
         for f in ("contract_amount", "percent_complete", "this_period", "cumulative", "balance"):
-            chk(f"line{i}.{f}", getattr(ln, f))
+            chk(f"line{i}.{f}", getattr(ln, f), allow_negative=(f in {"this_period", "balance"}))
     chk("payapp.completed_stored", payapp.completed_stored)
     chk("payapp.less_retainage", payapp.less_retainage)
     chk("payapp.prior_payments", payapp.prior_payments)

@@ -168,7 +168,7 @@ def freeze(out: Path) -> dict:
             "percent_rounding_semantics": "printed three-decimal percent compared with cent-exact cumulative/contract; boundary equality is not an exception; no retainage rounding involved",
             "money_tolerance": 0.005,
             "retainage_rounding": "Decimal exact product of printed figures, ROUND_HALF_UP to cents",
-            "schema_invalid": "non-finite, missing, negative-where-forbidden, or unit-inconsistent numeric fields",
+            "schema_invalid": "non-finite, missing, unit-inconsistent, or negative-where-forbidden numeric fields; signed evidence is allowed for this_period, balance and current_due",
         },
         "rendering": {
             "page_width": PAGE_WIDTH, "page_height": PAGE_HEIGHT,
@@ -312,6 +312,7 @@ def load_frame(outdir: Path, seeds: list[int] | None = None):
 
 
 def validate(outdir: Path, legibility_sample: int) -> dict:
+    wall0 = time.time(); cpu0 = time.process_time()
     tasks, metas = load_frame(outdir)
     # Frozen mutation/task order is hash order within seed.
     by_seed = {}
@@ -324,14 +325,19 @@ def validate(outdir: Path, legibility_sample: int) -> dict:
                                 legibility_sample=legibility_sample)
     obj.update(base_artifact("plumb.oracle_validation_v06/1"))
     obj["hand_written_adversarial_cases"] = adversarial_cases()
+    obj["wall_seconds"] = time.time() - wall0
+    obj["cpu_seconds"] = time.process_time() - cpu0
     obj["agreement_exact_clopper_pearson_note"] = "with zero disagreements the upper bound is 1-(0.025)^(1/N) one-sided 97.5%; compute from frame_size in artifact"
     write_json(outdir / "oracle_validation.json", obj)
     return obj
 
 
 def leak(outdir: Path, exact: bool) -> dict:
+    wall0 = time.time(); cpu0 = time.process_time()
     tasks, metas = load_frame(outdir)
     obj = audit_leak(tasks, metas, exact_signflips=exact)
+    obj["wall_seconds"] = time.time() - wall0
+    obj["cpu_seconds"] = time.process_time() - cpu0
     obj.update(base_artifact("plumb.leak_audit_v06/1"))
     write_json(outdir / "leak_audit.json", obj)
     return obj
@@ -377,13 +383,15 @@ def comparator(outdir: Path, n: int, seeds: list[int] | None) -> dict:
 
 
 def train_constant(outdir: Path, n: int) -> dict:
+    wall0 = time.time(); cpu0 = time.process_time()
     q = TRAIN_QUADRUPLE
     tasks, metas, _ = generate_v06_tasks(*q, n=n, partition="train", legibility=False)
     sel = select_train_constant(tasks)
     obj = base_artifact("plumb.controls_v06/1")
     obj.update({"arm": "constant_train_best", "selection": sel,
                 "train_file_digest": tasks_digest(tasks), "train_seed_quadruple": q,
-                "selection_code_sha256": sha_file(ROOT / "forge" / "src" / "plumb_forge" / "v06_score.py")})
+                "selection_code_sha256": sha_file(ROOT / "forge" / "src" / "plumb_forge" / "v06_score.py"),
+                "wall_seconds": time.time() - wall0, "cpu_seconds": time.process_time() - cpu0})
     write_json(outdir / "constant_train_best.json", obj)
     return obj
 
@@ -405,6 +413,7 @@ def dry_run(outdir: Path, n: int) -> dict:
 
 def prepare_model_frame(outdir: Path) -> dict:
     """Materialize the frozen 10x40 model frame and page images from the audit frame."""
+    wall0 = time.time(); cpu0 = time.process_time()
     tasks, metas = load_frame(outdir)
     model_seeds = {q[0] for q in MODEL_QUADRUPLES}
     by_seed = {}
@@ -436,6 +445,7 @@ def prepare_model_frame(outdir: Path) -> dict:
     write_jsonl(frame_path, frame_rows)
     obj = base_artifact("plumb.task_manifest/1")
     obj.update({"role": "model_frame", "n": len(frame_rows), "frame_jsonl": str(frame_path),
+                "wall_seconds": time.time() - wall0, "cpu_seconds": time.process_time() - cpu0,
                 "frame_sha256": sha_file(frame_path),
                 "selection": "first 40 sha256('plumb-v06:'+task_id) per seed, seed-major order",
                 "seeds": sorted(model_seeds)})
@@ -648,6 +658,57 @@ def score_model(outdir: Path, run_file: Path) -> dict:
     write_json(outdir / "verdict.json", obj)
     return obj
 
+def effort_ledger(outdir: Path) -> dict:
+    """Artifact-derived effort ledger. Unknown effort is null, never invented."""
+    entries = []
+    def add(stage, path, wall_key="wall_seconds", cpu_key="cpu_seconds"):
+        p = outdir / path
+        if not p.exists():
+            entries.append({"stage": stage, "status": "missing", "wall_seconds": None, "cpu_seconds": None})
+            return
+        try:
+            x = json.loads(p.read_text())
+            entries.append({"stage": stage, "status": "measured", "artifact": str(p),
+                            "wall_seconds": x.get(wall_key), "cpu_seconds": x.get(cpu_key),
+                            "gpu_seconds": x.get("gpu_seconds", 0.0), "paid_api_usd": x.get("paid_api_usd", 0.0)})
+        except Exception as e:
+            entries.append({"stage": stage, "status": "unreadable", "error": repr(e),
+                            "wall_seconds": None, "cpu_seconds": None})
+    add("audit_generation", "generation_ledger.json")
+    add("oracle_validation", "oracle_validation.json")
+    add("leak_audit", "leak_audit.json")
+    add("train_constant", "constant_train_best.json")
+    add("prepare_model_frame", "model_frame_manifest.json")
+    add("frame_comparator", "frame_comparator.json")
+    # Transport smoke uses a different exact/estimated structure.
+    smokep = outdir / "transport_smoke.json"
+    if smokep.exists():
+        x = json.loads(smokep.read_text())
+        row = (x.get("rows") or [{}])[0]
+        entries.append({"stage": "train_transport_smoke", "status": "measured_wall_estimated_cpu",
+                        "artifact": str(smokep), "wall_seconds": row.get("wall_seconds"),
+                        "cpu_seconds": row.get("server_cpu_seconds_estimated"),
+                        "gpu_seconds": 0.0, "paid_api_usd": 0.0})
+    measured_cpu = sum(e["cpu_seconds"] or 0.0 for e in entries)
+    measured_wall = sum(e["wall_seconds"] or 0.0 for e in entries)
+    return {
+        "schema": "plumb.effort_ledger/1",
+        "entries": entries,
+        "measured_cpu_seconds": measured_cpu,
+        "measured_cpu_hours": measured_cpu / 3600.0,
+        "measured_wall_seconds_summed": measured_wall,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "human_labels": 0,
+        "unmetered_or_incomplete": [
+            "design/implementation/test wall and CPU effort before the measurement pipeline",
+            "llama.cpp compile CPU effort (the first build was not wrapped in a CPU meter; provenance and hashes are exact)",
+            "network download CPU effort (negligible but unmetered)",
+        ],
+        "note": "Null means unmetered. Summed wall is not elapsed time and parallel generation CPU is summed across workers.",
+    }
+
+
 def frame_comparator(outdir: Path) -> dict:
     """Run comparator and single-page ablation on exactly the frozen model frame.
 
@@ -707,6 +768,10 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
     frame_comp = json.loads((outdir / "frame_comparator.json").read_text())
     oracle = json.loads((outdir / "oracle_validation.json").read_text()) if (outdir / "oracle_validation.json").exists() else {}
     leak_obj = json.loads((outdir / "leak_audit.json").read_text()) if (outdir / "leak_audit.json").exists() else {}
+    freeze_obj = json.loads((outdir / "freeze.json").read_text()) if (outdir / "freeze.json").exists() else {}
+    feasibility = freeze_obj.get("token_context_feasibility") or {}
+    if feasibility.get("within_cpu_cap") is False or feasibility.get("fits_context") is False:
+        resource_infeasible = True
     evidence = {
         "resource_infeasible": resource_infeasible,
         "incomplete": incomplete,
@@ -725,6 +790,8 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         "zero_information_model_lane": verdict == "PROGRAMMATICALLY_SOLVED",
         "no_benchmark_model_inference_performed": True,
         "evidence": evidence,
+        "resource_feasibility": feasibility,
+        "instrument_finding_if_resource_lane_not_run": "PROGRAMMATICALLY_SOLVED" if frame_comp["programmatic_ceiling"]["meets"] else "PROGRAMMATIC_CEILING_NOT_MET",
         "frame_comparator": frame_comp,
         "oracle_validation_digest": sha_file(outdir / "oracle_validation.json") if (outdir / "oracle_validation.json").exists() else None,
         "leak_audit_digest": sha_file(outdir / "leak_audit.json") if (outdir / "leak_audit.json").exists() else None,
@@ -737,6 +804,7 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
             "frontier-model comparison",
             "proof no deterministic parser can solve any scan task",
         ],
+        "cost_compute_ledger": effort_ledger(outdir),
         "negative_result_preservation": "The terminal negative/instrument result is reported without a decorative model row.",
     })
     write_json(outdir / "verdict.json", obj)

@@ -1,9 +1,9 @@
 {
   "balancing_fallback": "inverse_probability_weighted_audit_PLUS_BALANCING_FAILED_no_positive_claim_unless_reweighted_bounded",
   "benchmark_version": "0.6",
-  "code_commit": "5cf2e898ba59b6ef42acd2e23aced72252761f08",
-  "code_tree_sha256": "1e408c6841ed4a465efa13dfd06313654530aabb5af50da880aba32a55c02b59",
-  "created_at_utc": "2026-12-07T15:39:21.370879+00:00",
+  "code_commit": "75f78601e12fa5a8d7bb44d04f18333946e690dd",
+  "code_tree_sha256": "d58a2f5cd4d334169a367bc99611a189ff89d77dfb6c2cad622dd6b28ea060a7",
+  "created_at_utc": "2026-12-07T15:46:29.958371+00:00",
   "decoding": {
     "context_tokens": 8192,
     "max_tokens": 384,
@@ -67,7 +67,7 @@
     "percent_rounding_semantics": "printed three-decimal percent compared with cent-exact cumulative/contract; boundary equality is not an exception; no retainage rounding involved",
     "percent_tolerance": 0.0005,
     "retainage_rounding": "Decimal exact product of printed figures, ROUND_HALF_UP to cents",
-    "schema_invalid": "non-finite, missing, negative-where-forbidden, or unit-inconsistent numeric fields"
+    "schema_invalid": "non-finite, missing, unit-inconsistent, or negative-where-forbidden numeric fields; signed evidence is allowed for this_period, balance and current_due"
   },
   "paper_token_budget": {
     "context_tokens": 8192,
@@ -128,7 +128,7 @@
     "pages_per_task": 5,
     "rotation_resample": "PIL nearest neighbour"
   },
-  "repo_commit": "5cf2e898ba59b6ef42acd2e23aced72252761f08",
+  "repo_commit": "75f78601e12fa5a8d7bb44d04f18333946e690dd",
   "resource_caps": {
     "cpu_hours": 30.0,
     "cpu_threads": 4,

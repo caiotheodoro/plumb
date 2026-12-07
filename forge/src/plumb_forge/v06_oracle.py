@@ -74,7 +74,11 @@ def validate_v06_inputs(payapp: PayApplication, ctx: ContractContext) -> list[st
     invalid: list[str] = []
     for i, line in enumerate(payapp.lines):
         for field in ("contract_amount", "percent_complete", "this_period", "cumulative", "balance"):
-            _finite(f"line{i}.{field}", getattr(line, field), invalid)
+            # Corrections can make this-period negative and overpayment makes
+            # balance negative; both are schema-valid evidence, not malformed
+            # numbers. Contract/cumulative/percent remain non-negative.
+            _finite(f"line{i}.{field}", getattr(line, field), invalid,
+                    nonnegative=(field not in {"this_period", "balance"}))
         if float(line.percent_complete) < 0:
             invalid.append(f"negative:line{i}.percent_complete")
     for field in ("completed_stored", "less_retainage", "prior_payments", "current_due"):

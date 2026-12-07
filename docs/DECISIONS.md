@@ -2313,6 +2313,17 @@ was regenerated with the exact runtime and smoke fields, and this final freeze
 supersedes the initial one before registered measurement. The deviation is in
 the freeze artifact rather than hidden.
 
+**Oracle-schema correction before registered generation.** Implementation review
+found that the first validation draft treated a negative SOV `balance` as
+malformed input. That made the injected `OVERPAYMENT` class unreachable because
+`balance = contract-cumulative` is necessarily negative on an overpaid line.
+Before any registered frame artifact completed, generation was stopped and both
+independent oracle implementations were corrected: `this_period`, `balance` and
+`current_due` are signed evidence; contract, cumulative, percent, prior,
+retainage, waiver and change-order amounts remain non-negative. The corrected
+contract is re-frozen before generation restart. The interrupted pre-correction
+process wrote no seed frame and is not measurement evidence.
+
 **Train-split transport smoke and resource consequence.** The pinned runtime
 accepted the five train-split page images and completed the first transport in
 324.78058 server-log seconds with 5,273 total tokens, so the context fit. A
