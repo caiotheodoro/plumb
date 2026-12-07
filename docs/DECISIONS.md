@@ -2372,3 +2372,15 @@ or scoring rules:
    correctness, not the registered measurement question.
 
 This entry is recorded before the first completed registered audit artifact.
+
+## R28B. v0.6 pre-registered balancing fallback implementation correction
+
+The first leak-audit artifact exposed a harness omission: the amended design's
+inverse-probability/reweighting fallback had been computed but not translated
+into the required explicit `BALANCING_FAILED` artifact or effective
+`BOUNDED_REWEIGHTED` interpretation. This was corrected after the unweighted
+leak outcome existed but before any model output; the correction does not
+change generation, the oracle, task selection, comparator predictions, or any
+score. It applies only the fallback rule frozen before generation. The raw
+unweighted `NOT_BOUNDED` result remains preserved in `leak_audit.json`; it is
+not erased or relabeled as a pass.

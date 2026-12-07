@@ -379,7 +379,34 @@ def leak(outdir: Path, exact: bool) -> dict:
     obj["wall_seconds"] = time.time() - wall0
     obj["cpu_seconds"] = (time.process_time() - cpu0) + (children_cpu_seconds() - child0)
     obj.update(base_artifact("plumb.leak_audit_v06/1"))
+    # Frozen fallback semantics from the amended design: an unweighted failure
+    # is never erased. It is explicitly BALANCING_FAILED; only if every frozen
+    # inverse-probability-reweighted probe is bounded may the audit continue as
+    # BOUNDED_REWEIGHTED. Otherwise the instrument remains LEAK_NOT_BOUNDED.
+    unweighted_verdict = obj["verdict"]
+    reweighted = {}
+    for cls, row in obj["classes"].items():
+        reweighted[cls] = row["inverse_probability_reweighted_fallback"]["both_upper_pass"]
+    reweighted_pass = bool(reweighted) and all(reweighted.values())
+    obj["unweighted_verdict"] = unweighted_verdict
+    obj["reweighted_boundedness_by_class"] = reweighted
+    obj["reweighted_boundedness_pass"] = reweighted_pass
+    obj["balancing_failed"] = unweighted_verdict != "BOUNDED"
+    obj["verdict"] = ("BOUNDED_REWEIGHTED" if obj["balancing_failed"] and reweighted_pass else unweighted_verdict)
     write_json(outdir / "leak_audit.json", obj)
+    if obj["balancing_failed"]:
+        bf = base_artifact("plumb.balancing_failed_v06/1")
+        bf.update({
+            "verdict": "BALANCING_FAILED",
+            "unweighted_leak_verdict": unweighted_verdict,
+            "reweighted_boundedness_pass": reweighted_pass,
+            "effective_leak_verdict": obj["verdict"],
+            "failing_unweighted_classes": [c for c, row in obj["classes"].items()
+                                            if not (row["single_field"]["upper_pass"] and row["multi_field_depth3_tree"]["upper_pass"])],
+            "interpretation": "The unweighted nuisance distribution failed the frozen bound. Inverse-probability reweighting is the pre-registered fallback, not evidence that the unweighted frame passed.",
+            "leak_audit_sha256": sha_file(outdir / "leak_audit.json"),
+        })
+        write_json(outdir / "balancing_failed.json", bf)
     return obj
 
 
@@ -831,6 +858,8 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         "incomplete": incomplete,
         "oracle_gate_pass": oracle.get("gate_pass", False),
         "leak_verdict": leak_obj.get("verdict", "MISSING"),
+        "leak_unweighted_verdict": leak_obj.get("unweighted_verdict"),
+        "balancing_failed": leak_obj.get("balancing_failed"),
         "template_implemented": True,
         "template_solved": frame_comp["programmatic_ceiling"]["meets"],
         "track_leaks": False,
