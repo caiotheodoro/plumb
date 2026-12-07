@@ -44,6 +44,7 @@ from plumb_forge.v06_score import (  # noqa: E402
     scan_context_only_predict, score_one, select_train_constant,
     stability_audit_rows, summarize_rows, verdict_for)
 from plumb_forge.v06_analysis import discordance, exact_power_mcnemar, hierarchical_bootstrap_diff, holm4, verdict_from_evidence  # noqa: E402
+from plumb_forge.v06_provenance import exact_source_provenance  # noqa: E402
 from plumb_forge.score import verdict_correct  # noqa: E402
 
 ART = ROOT / "artifacts" / "v06"
@@ -981,7 +982,15 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         control_summaries[name] = summarize_rows(rows)
         write_jsonl(outdir / f"score_rows_{name}.jsonl", rows)
 
+    control_wall0 = time.time()
+    control_cpu0 = time.process_time() + children_cpu_seconds()
     deterministic_control_details = execute_scan_deterministic_controls(outdir)
+    deterministic_control_cost = {
+        "cpu_seconds": (time.process_time() + children_cpu_seconds()) - control_cpu0,
+        "wall_seconds": time.time() - control_wall0,
+        "measurement_method": "time.process_time() plus resource.getrusage(RUSAGE_CHILDREN) delta around execute_scan_deterministic_controls; no child process is spawned by this control path",
+        "measurement_scope": "execution, scoring, JSONL writing, and sha256 hashing of context_only, rule_program_text_v1, and oracle_gold on the frozen n=400 frame",
+    }
     for arm, detail in deterministic_control_details.items():
         control_summaries[arm] = detail["summary"]
 
@@ -1027,8 +1036,21 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
     ev_path = outdir / "evidence" / "evidence_verification.json"
     if ev_path.exists():
         evidence_verification = json.loads(ev_path.read_text())
+    corrective_evidence = dict(evidence)
+    legacy_leak_verdict = corrective_evidence.pop("leak_verdict", None)
+    if legacy_leak_verdict is not None:
+        corrective_evidence["original_artifact_effective_verdict"] = {
+            "value": legacy_leak_verdict,
+            "status": "DOWNGRADED_NOT_VALIDATION",
+            "source": "immutable first-pass evidence.leak_verdict copied from artifacts/v06/leak_audit.json/verdict.json",
+            "interpretation": "original machine-readable label preserved by reference only; circular post-treatment inverse-propensity reweighting is not boundedness validation",
+        }
     corrective_effort = {
-        "deterministic_control_execution": "UNMETERED_SMALL_CPU; rows are exact but this corrective terminal writer was not wrapped in a separate CPU meter",
+        "deterministic_control_execution": {
+            "status": "MEASURED_REGENERATED",
+            **deterministic_control_cost,
+            "prior_corrective_execution_cost": "IRRECOVERABLY_UNMETERED_NOT_ZERO; the first corrective run was not wrapped in a CPU meter and its cost cannot be reconstructed honestly. This object meters the exact regenerated execution instead of claiming the prior cost was zero.",
+        },
         "evidence_verification": {
             "status": "MEASURED" if evidence_verification else "NOT_RUN",
             "cpu_seconds": evidence_verification.get("cpu_seconds"),
@@ -1041,6 +1063,30 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         "gpu_seconds": 0.0,
     }
     obj = base_artifact("plumb.v06_verdict/1")
+    control_output_paths = [
+        f"artifacts/v06/score_rows_{name}.jsonl"
+        for name in (*control_defs, "context_only", "rule_program_text_v1", "oracle_gold")
+    ]
+    command_flags = []
+    if resource_infeasible:
+        command_flags.append("--resource-infeasible")
+    if incomplete:
+        command_flags.append("--incomplete")
+    creation_command = (
+        "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict "
+        + " ".join([*command_flags, "--output-name", output_name])
+    )
+    source_provenance = exact_source_provenance(
+        creation_command=creation_command,
+        reproduction_commands=[
+            "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract",
+            creation_command,
+        ],
+        regenerated_output_paths=[f"artifacts/v06/{output_name}", *control_output_paths],
+        observed_working_tree_file_bytes_sha256=obj["code_tree_sha256"],
+    )
+    obj["code_tree_sha256"] = source_provenance["git_tree_sha256"]
+    obj["source_provenance"] = source_provenance
     obj.update({
         "verdict": verdict,
         "terminal_outcome": {
@@ -1081,7 +1127,7 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         "prevalence_reweighted_secondary_metrics": prevalence_weighted,
         "zero_information_model_lane": True,
         "no_benchmark_model_inference_performed": True,
-        "evidence": evidence,
+        "evidence": corrective_evidence,
         "resource_feasibility": feasibility,
         "instrument_finding_if_resource_lane_not_run": instrument_finding,
         "frame_comparator": frame_comp,
