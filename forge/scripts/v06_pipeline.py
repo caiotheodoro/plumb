@@ -8,6 +8,7 @@ any benchmark model inference. All generated raw evidence is local-only.
 from __future__ import annotations
 
 import argparse
+import resource
 import hashlib
 import json
 import multiprocessing as mp
@@ -79,6 +80,11 @@ def json_default(o):
     except Exception:
         pass
     raise TypeError(f"not json serializable: {type(o)!r}")
+
+
+def children_cpu_seconds() -> float:
+    ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return ru.ru_utime + ru.ru_stime
 
 
 def write_json(path: Path, obj) -> None:
@@ -332,7 +338,7 @@ def load_frame(outdir: Path, seeds: list[int] | None = None):
 
 
 def validate(outdir: Path, legibility_sample: int) -> dict:
-    wall0 = time.time(); cpu0 = time.process_time()
+    wall0 = time.time(); cpu0 = time.process_time(); child0 = children_cpu_seconds()
     tasks, metas = load_frame(outdir)
     # Frozen mutation/task order is hash order within seed.
     by_seed = {}
@@ -360,18 +366,18 @@ def validate(outdir: Path, legibility_sample: int) -> dict:
     obj.update(base_artifact("plumb.oracle_validation_v06/1"))
     obj["hand_written_adversarial_cases"] = adversarial_cases()
     obj["wall_seconds"] = time.time() - wall0
-    obj["cpu_seconds"] = time.process_time() - cpu0
+    obj["cpu_seconds"] = (time.process_time() - cpu0) + (children_cpu_seconds() - child0)
     obj["agreement_exact_clopper_pearson_note"] = "with zero disagreements the upper bound is 1-(0.025)^(1/N) one-sided 97.5%; compute from frame_size in artifact"
     write_json(outdir / "oracle_validation.json", obj)
     return obj
 
 
 def leak(outdir: Path, exact: bool) -> dict:
-    wall0 = time.time(); cpu0 = time.process_time()
+    wall0 = time.time(); cpu0 = time.process_time(); child0 = children_cpu_seconds()
     tasks, metas = load_frame(outdir)
     obj = audit_leak(tasks, metas, exact_signflips=exact)
     obj["wall_seconds"] = time.time() - wall0
-    obj["cpu_seconds"] = time.process_time() - cpu0
+    obj["cpu_seconds"] = (time.process_time() - cpu0) + (children_cpu_seconds() - child0)
     obj.update(base_artifact("plumb.leak_audit_v06/1"))
     write_json(outdir / "leak_audit.json", obj)
     return obj
@@ -750,6 +756,23 @@ def effort_ledger(outdir: Path) -> dict:
     }
 
 
+def _frame_comparator_one(args):
+    """Decode/score one frame row in a worker; process order is restored by map."""
+    fr, task = args
+    cpu0 = time.process_time()
+    pngs = [(Path(x) if Path(x).is_absolute() else ROOT / x).read_bytes() for x in fr["image_paths"]]
+    pred, info = template_ocr_decimal_predict(pngs)
+    row = score_one(task, pred)
+    row.update({"task_id": task.task_id, "seed": task.seed, "arm": "template_ocr_decimal",
+                "parse_errors": info["parse_errors"],
+                "ocr_mean_char_score": info["ocr"]["mean_char_score"]})
+    pred1, info1 = single_page_g702_decimal_predict(pngs[0])
+    row1 = score_one(task, pred1)
+    row1.update({"task_id": task.task_id, "seed": task.seed, "arm": "single_page_g702_decimal",
+                 "parse_errors": info1["parse_errors"]})
+    return row, row1, time.process_time() - cpu0
+
+
 def frame_comparator(outdir: Path) -> dict:
     """Run comparator and single-page ablation on exactly the frozen model frame.
 
@@ -759,24 +782,14 @@ def frame_comparator(outdir: Path) -> dict:
     """
     frame = list(read_jsonl(outdir / "model_frame.jsonl"))
     tasks_by_id = _load_tasks_by_id(outdir)
-    comp_rows = []
-    single_rows = []
     started_wall = time.time()
-    started_cpu = time.process_time()
-    for fr in frame:
-        t = tasks_by_id[fr["task_id"]]
-        pngs = [(Path(x) if Path(x).is_absolute() else ROOT / x).read_bytes() for x in fr["image_paths"]]
-        pred, info = template_ocr_decimal_predict(pngs)
-        row = score_one(t, pred)
-        row.update({"task_id": t.task_id, "seed": t.seed, "arm": "template_ocr_decimal",
-                    "parse_errors": info["parse_errors"],
-                    "ocr_mean_char_score": info["ocr"]["mean_char_score"]})
-        comp_rows.append(row)
-        pred1, info1 = single_page_g702_decimal_predict(pngs[0])
-        row1 = score_one(t, pred1)
-        row1.update({"task_id": t.task_id, "seed": t.seed, "arm": "single_page_g702_decimal",
-                     "parse_errors": info1["parse_errors"]})
-        single_rows.append(row1)
+    import multiprocessing as mp
+    payloads = [(fr, tasks_by_id[fr["task_id"]]) for fr in frame]
+    with mp.Pool(min(4, max(1, len(payloads)))) as pool:
+        results = pool.map(_frame_comparator_one, payloads, chunksize=1)
+    comp_rows = [r[0] for r in results]
+    single_rows = [r[1] for r in results]
+    child_cpu = sum(r[2] for r in results)
     comp_summary = summarize_rows(comp_rows)
     single_summary = summarize_rows(single_rows)
     obj = base_artifact("plumb.controls_v06/1")
@@ -790,7 +803,7 @@ def frame_comparator(outdir: Path) -> dict:
             "sw_recall_at_least": 0.99, "precision_at_least": 0.99,
             "meets": comp_summary["severity_weighted_recall"] >= 0.99 and comp_summary["precision"] >= 0.99,
         },
-        "cpu_seconds": time.process_time() - started_cpu,
+        "cpu_seconds": child_cpu,
         "wall_seconds": time.time() - started_wall,
         "source_sha256": sha_file(ROOT / "forge" / "src" / "plumb_forge" / "v06_comparator.py"),
     })
@@ -887,7 +900,7 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         "verdict": verdict,
         "control_summaries": control_summaries,
         "prevalence_reweighted_secondary_metrics": prevalence_weighted,
-        "zero_information_model_lane": verdict == "PROGRAMMATICALLY_SOLVED",
+        "zero_information_model_lane": True,
         "no_benchmark_model_inference_performed": True,
         "evidence": evidence,
         "resource_feasibility": feasibility,
