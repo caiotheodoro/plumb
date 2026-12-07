@@ -6,7 +6,9 @@
     "rendered_model_frame_images": "2,000 PNGs are deterministic renderer outputs, not committed. evidence_verification.json records full regeneration and exact PNG-byte plus decoded-pixel verification. This avoids committing 100 MB of derivative images while retaining exact verification. The two exact DejaVu font files and license text are committed because rendering depends on their bytes; they are small and license-redistributable."
   },
   "benchmark_version": "0.6",
-  "code_commit_at_creation": "9308a89b233f8d63683d2462989186a7d4d01986",
+  "code_commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_commit_at_creation": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
   "corrected_stop_rules": {
     "context_stop": "Stop before benchmark calls as RESOURCE_INFEASIBLE if measured prompt+images+reserved output do not fit the frozen context; no silent resizing.",
     "generation_retry": "A page failing oracle or quantitative legibility acceptance is regenerated only within the frozen 40-attempt budget; exhaustion is generation failure, not silent acceptance.",
@@ -20,9 +22,11 @@
     "transport_failure": "Three retries inside one run record; persistent failure is an error row and scores as a parse miss; rows are never deleted."
   },
   "corrected_stop_rules_sha256": "b8fe928b8db3f7161f764ffd67ef205a3406f34cb3ef9c1da44fd72270df88c2",
-  "created_at_utc": "2026-12-07T17:34:10.242861+00:00",
+  "corrective_artifact_source_provenance_policy": "Corrective artifacts cite an exact post-commit git tree and explicitly separate regenerated output paths from source-input cleanliness. The archival companions do not claim to reconstruct unrecorded pre-commit execution trees.",
+  "created_at_utc": "2026-12-07T19:56:50.517322+00:00",
   "deviations": [
-    "R28C corrective artifact: supplements and references immutable first-pass artifacts; it does not rewrite frozen evidence or measurement bytes."
+    "R28C corrective artifact: supplements and references immutable first-pass artifacts; it does not rewrite frozen evidence or measurement bytes.",
+    "R28C2 provenance correction: generated after the cited source commit; the output artifact is committed only in a successor artifact commit."
   ],
   "evidence_manifest_sha256": "db526956ce5e2f7a38fe56aabf8e53b3a4fbdae787e45ff1b09b9971ebd77831",
   "evidence_verification_sha256": "5d4ba781acf7b28d71cff3c1ac37922ba4eec9e5ccdd1211bb77c198a6a3a747",
@@ -41,7 +45,7 @@
   },
   "original_artifact_sha256": {
     "balancing_failed.json": "31ac1e5a6a00667bd55339ac8ab31c4f1f63fba356ce91dd16b4835fbbed6980",
-    "corrective_verdict.json": "e81a7650f83a5b946140ab3f318611cb91785da875f9424403bbf904f0c921a6",
+    "corrective_verdict.json": "bb3912436163ad019da915837317abb654a43ef789251664f5f01eea4afbcc89",
     "frame_comparator.json": "750b34b79e27fdaa76d6b3de24d242f722c59da608fe25b565d92797cd7e2a2c",
     "freeze.json": "384211d935ebb882922eb28030a6abd085716536491ad8e598a0c7a51951e088",
     "generation_ledger.json": "08eac44cc0d190366a9f50a71cc848a5cfa4e938df44a2debff1435ea93e830e",
@@ -50,10 +54,53 @@
     "model_frame_manifest.json": "75d145784cf7d6e54b39bdf4a3059fd9d4449a7ba3c209464220848e3e92c92a",
     "oracle_validation.json": "eb10dc005d1ffb4dc8d0575b4afb9013e1902ebf6ea1f5463f1b255db01a2078",
     "runtime_build.json": "5738cf2d42594d4503b85cc7be3cd2333f5aca9a6777aee411ae1c466cda5e8a",
+    "runtime_build_provenance_companion.json": "7e5192d2231f7acca4fce6ccc03a1706502584e5fdf4d28d359e5e5899fd0b33",
     "transport_smoke.json": "865851af8c9ad0b43df615548a33036e545acd6419f62d841dc8260b737ca0a7",
+    "transport_smoke_provenance_companion.json": "a78d859a89a569351122f8e173cbf1c047d51f0588d9f505c708d2ea017e7d81",
     "verdict.json": "321d50976c8a0e25bdb6e27b2d9d31b0b44749652877ff92af10f4216c7e005c"
   },
   "original_freeze_stop_hash_scope_defect": "freeze.json stop_rules_sha256 hashed only RESOURCE_CAPS, not the full retry/ordering/crash/no-edit/frame-stop rules. The frozen artifact is preserved; this field supplies the corrected hash by reference.",
   "protocol_version": "v06-scan-r1",
-  "schema": "plumb.v06_provenance_correction/1"
+  "schema": "plumb.v06_provenance_correction/1",
+  "schema_deficient_original_provenance_companions": {
+    "artifacts/v06/runtime_build.json": {
+      "companion": "artifacts/v06/runtime_build_provenance_companion.json",
+      "companion_sha256": "7e5192d2231f7acca4fce6ccc03a1706502584e5fdf4d28d359e5e5899fd0b33",
+      "original_bytes_rewritten": false,
+      "original_sha256": "5738cf2d42594d4503b85cc7be3cd2333f5aca9a6777aee411ae1c466cda5e8a"
+    },
+    "artifacts/v06/transport_smoke.json": {
+      "companion": "artifacts/v06/transport_smoke_provenance_companion.json",
+      "companion_sha256": "a78d859a89a569351122f8e173cbf1c047d51f0588d9f505c708d2ea017e7d81",
+      "original_bytes_rewritten": false,
+      "original_sha256": "865851af8c9ad0b43df615548a33036e545acd6419f62d841dc8260b737ca0a7"
+    }
+  },
+  "source_provenance": {
+    "artifact_output_note": "The artifact was generated after the cited source commit. Output artifacts may be committed in a successor commit; this provenance identifies the exact post-commit source/input tree and does not claim that the output artifact was already present in that tree.",
+    "commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+    "creation_command": "cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py",
+    "git_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+    "git_tree_sha256_method": "git rev-parse HEAD^{tree}",
+    "non_output_tracked_differences_at_creation": [],
+    "observed_working_tree_file_bytes_sha256": "fb516659a458eb1136dcf0e61079b458042d934ae25f503038f328237857a5fb",
+    "observed_working_tree_file_bytes_sha256_algorithm": "SHA-256 over sorted `git ls-files` path names and working-tree bytes as `path NUL bytes NUL`; audit hint only, not a git object identity",
+    "post_commit_source_tree": true,
+    "regenerated_output_paths_excluded_from_source_diff": [
+      "artifacts/v06/corrective_verdict.json",
+      "artifacts/v06/leak_boundedness_correction.json",
+      "artifacts/v06/provenance_correction.json",
+      "artifacts/v06/runtime_build_provenance_companion.json",
+      "artifacts/v06/transport_smoke_provenance_companion.json"
+    ],
+    "reproduction_commands": [
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict --resource-infeasible --output-name corrective_verdict.json",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py"
+    ],
+    "source_inputs_match_commit": true,
+    "tracked_differences_vs_head_at_creation": [
+      "artifacts/v06/corrective_verdict.json"
+    ]
+  }
 }

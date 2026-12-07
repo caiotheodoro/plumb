@@ -1,10 +1,13 @@
 {
   "balancing_failed_preserved": "BALANCING_FAILED",
   "benchmark_version": "0.6",
-  "code_commit_at_creation": "9308a89b233f8d63683d2462989186a7d4d01986",
-  "created_at_utc": "2026-12-07T17:34:10.239796+00:00",
+  "code_commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_commit_at_creation": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+  "created_at_utc": "2026-12-07T19:56:50.516827+00:00",
   "deviations": [
-    "R28C corrective artifact: supplements and references immutable first-pass artifacts; it does not rewrite frozen evidence or measurement bytes."
+    "R28C corrective artifact: supplements and references immutable first-pass artifacts; it does not rewrite frozen evidence or measurement bytes.",
+    "R28C2 provenance correction: generated after the cited source commit; the output artifact is committed only in a successor artifact commit."
   ],
   "diagnostic_not_validation_reasons": [
     "the same depth-3 discrimination tree supplies both propensity weights and the detector being reweighted",
@@ -21,5 +24,32 @@
   "protocol_version": "v06-scan-r1",
   "raw_unweighted_verdict_preserved": "NOT_BOUNDED",
   "schema": "plumb.v06_leak_boundedness_correction/1",
+  "source_provenance": {
+    "artifact_output_note": "The artifact was generated after the cited source commit. Output artifacts may be committed in a successor commit; this provenance identifies the exact post-commit source/input tree and does not claim that the output artifact was already present in that tree.",
+    "commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+    "creation_command": "cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py",
+    "git_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+    "git_tree_sha256_method": "git rev-parse HEAD^{tree}",
+    "non_output_tracked_differences_at_creation": [],
+    "observed_working_tree_file_bytes_sha256": "fb516659a458eb1136dcf0e61079b458042d934ae25f503038f328237857a5fb",
+    "observed_working_tree_file_bytes_sha256_algorithm": "SHA-256 over sorted `git ls-files` path names and working-tree bytes as `path NUL bytes NUL`; audit hint only, not a git object identity",
+    "post_commit_source_tree": true,
+    "regenerated_output_paths_excluded_from_source_diff": [
+      "artifacts/v06/corrective_verdict.json",
+      "artifacts/v06/leak_boundedness_correction.json",
+      "artifacts/v06/provenance_correction.json",
+      "artifacts/v06/runtime_build_provenance_companion.json",
+      "artifacts/v06/transport_smoke_provenance_companion.json"
+    ],
+    "reproduction_commands": [
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict --resource-infeasible --output-name corrective_verdict.json",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py"
+    ],
+    "source_inputs_match_commit": true,
+    "tracked_differences_vs_head_at_creation": [
+      "artifacts/v06/corrective_verdict.json"
+    ]
+  },
   "why_not_retrospectively_repaired": "A noncircular generation-time control would require a newly frozen protocol and regenerated frame. Retroactive reweighting or regeneration cannot establish boundedness of the already measured frozen frame without replacing the evidence. No benchmark inference exists, so this correction is scientific-status clarification, not outcome repair."
 }

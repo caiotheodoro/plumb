@@ -19,8 +19,8 @@
     "proof no deterministic parser can solve any scan task",
     "any positive model-skill claim or claim that nuisance leakage was bounded on this frozen frame"
   ],
-  "code_commit": "9308a89b233f8d63683d2462989186a7d4d01986",
-  "code_tree_sha256": "f0f36f031f48caf7b4523deeea428df44390fed0b0cd8b6f29aad26d0e55644d",
+  "code_commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
   "control_statuses": {
     "always_pass": {
       "rows_path": "artifacts/v06/score_rows_always_pass.jsonl",
@@ -260,7 +260,14 @@
   "corrective_effort_accounting": {
     "benchmark_model_inference": "0 calls; no model evidence exists",
     "corrective_implementation_documentation": "UNMETERED_NOT_ZERO",
-    "deterministic_control_execution": "UNMETERED_SMALL_CPU; rows are exact but this corrective terminal writer was not wrapped in a separate CPU meter",
+    "deterministic_control_execution": {
+      "cpu_seconds": 4.212826946,
+      "measurement_method": "time.process_time() plus resource.getrusage(RUSAGE_CHILDREN) delta around execute_scan_deterministic_controls; no child process is spawned by this control path",
+      "measurement_scope": "execution, scoring, JSONL writing, and sha256 hashing of context_only, rule_program_text_v1, and oracle_gold on the frozen n=400 frame",
+      "prior_corrective_execution_cost": "IRRECOVERABLY_UNMETERED_NOT_ZERO; the first corrective run was not wrapped in a CPU meter and its cost cannot be reconstructed honestly. This object meters the exact regenerated execution instead of claiming the prior cost was zero.",
+      "status": "MEASURED_REGENERATED",
+      "wall_seconds": 4.213073253631592
+    },
     "evidence_verification": {
       "cpu_seconds": 49.76571851,
       "regenerated_pngs_checked": 2000,
@@ -350,7 +357,7 @@
       "network download CPU effort (negligible but unmetered)"
     ]
   },
-  "created_at_utc": "2026-12-07T17:34:09.768963+00:00",
+  "created_at_utc": "2026-12-07T19:56:47.037268+00:00",
   "deterministic_control_details": {
     "context_only": {
       "execution_note": "Structured metadata-only ablation: change-order applied/approved and current-due/waiver fields; no image pixels or gold labels.",
@@ -496,8 +503,13 @@
     "balancing_failed": true,
     "incomplete": false,
     "leak_unweighted_verdict": "NOT_BOUNDED",
-    "leak_verdict": "BOUNDED_REWEIGHTED",
     "oracle_gate_pass": true,
+    "original_artifact_effective_verdict": {
+      "interpretation": "original machine-readable label preserved by reference only; circular post-treatment inverse-propensity reweighting is not boundedness validation",
+      "source": "immutable first-pass evidence.leak_verdict copied from artifacts/v06/leak_audit.json/verdict.json",
+      "status": "DOWNGRADED_NOT_VALIDATION",
+      "value": "BOUNDED_REWEIGHTED"
+    },
     "quality_gates_pass": false,
     "resource_infeasible": true,
     "template_implemented": true,
@@ -1704,6 +1716,33 @@
     "within_cpu_cap": false
   },
   "schema": "plumb.v06_verdict/1",
+  "source_provenance": {
+    "artifact_output_note": "The artifact was generated after the cited source commit. Output artifacts may be committed in a successor commit; this provenance identifies the exact post-commit source/input tree and does not claim that the output artifact was already present in that tree.",
+    "commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+    "creation_command": "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict --resource-infeasible --output-name corrective_verdict.json",
+    "git_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+    "git_tree_sha256_method": "git rev-parse HEAD^{tree}",
+    "non_output_tracked_differences_at_creation": [],
+    "observed_working_tree_file_bytes_sha256": "448251960e4fb674a6c9cdd02e3c08f79aa66abb54eb66c68a5d9b5f0ef9ac7d",
+    "observed_working_tree_file_bytes_sha256_algorithm": "SHA-256 over sorted `git ls-files` path names and working-tree bytes as `path NUL bytes NUL`; audit hint only, not a git object identity",
+    "post_commit_source_tree": true,
+    "regenerated_output_paths_excluded_from_source_diff": [
+      "artifacts/v06/corrective_verdict.json",
+      "artifacts/v06/score_rows_always_pass.jsonl",
+      "artifacts/v06/score_rows_constant_train_best.jsonl",
+      "artifacts/v06/score_rows_context_only.jsonl",
+      "artifacts/v06/score_rows_flag_all.jsonl",
+      "artifacts/v06/score_rows_flag_high.jsonl",
+      "artifacts/v06/score_rows_oracle_gold.jsonl",
+      "artifacts/v06/score_rows_rule_program_text_v1.jsonl"
+    ],
+    "reproduction_commands": [
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict --resource-infeasible --output-name corrective_verdict.json"
+    ],
+    "source_inputs_match_commit": true,
+    "tracked_differences_vs_head_at_creation": []
+  },
   "terminal_outcome": {
     "benchmark_model_evidence_status": "ABSENT_RESOURCE_INFEASIBLE",
     "instrument_finding": "PROGRAMMATICALLY_SOLVED",

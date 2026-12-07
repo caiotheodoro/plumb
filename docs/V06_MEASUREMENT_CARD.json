@@ -139,7 +139,7 @@
       "network download CPU effort (negligible but unmetered)"
     ]
   },
-  "created_at_utc": "2026-12-07T17:34:10Z",
+  "created_at_utc": "2026-12-07T19:57:08Z",
   "endpoint_statuses": {
     "form_dependence_shuffled": "NOT_RUN_RESOURCE_INFEASIBLE",
     "hierarchical_bootstrap": "NOT_RUN_RESOURCE_INFEASIBLE",
@@ -263,7 +263,7 @@
     "wall_seconds": 935.7858912944794
   },
   "input_artifact_sha256": {
-    "corrective_verdict": "e81a7650f83a5b946140ab3f318611cb91785da875f9424403bbf904f0c921a6",
+    "corrective_verdict": "bb3912436163ad019da915837317abb654a43ef789251664f5f01eea4afbcc89",
     "freeze": "384211d935ebb882922eb28030a6abd085716536491ad8e598a0c7a51951e088",
     "verdict": "321d50976c8a0e25bdb6e27b2d9d31b0b44749652877ff92af10f4216c7e005c"
   },
