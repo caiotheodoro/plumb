@@ -1,0 +1,4 @@
+{
+  "verdict": "BOUNDED_REWEIGHTED",
+  "wrote": "/home/ubuntu/repos/plumb/artifacts/v06/leak_audit.json"
+}

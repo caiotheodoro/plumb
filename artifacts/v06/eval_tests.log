@@ -1,0 +1,21 @@
+........................................................................ [ 76%]
+......................                                                   [100%]
+=============================== warnings summary ===============================
+tests/test_harness.py::test_score_tiny_table
+  /home/ubuntu/repos/plumb/eval/tests/test_harness.py:85: UserWarning: /tmp/pytest-of-ubuntu/pytest-2869/test_score_tiny_table0/tasks.jsonl: 3/4 tasks carry gold whose exception types differ from the oracle's; kept as stored
+    tasks = load_tasks(str(task_path))
+
+tests/test_harness.py::test_score_cli_smoke
+  /home/ubuntu/repos/plumb/eval/plumb_eval/cli.py:22: UserWarning: /tmp/pytest-of-ubuntu/pytest-2869/test_score_cli_smoke0/tasks.jsonl: 3/4 tasks carry gold whose exception types differ from the oracle's; kept as stored
+    tasks = load_tasks(tasks_path)
+
+tests/test_harness.py::test_mock_noisy_degrades
+  /home/ubuntu/repos/plumb/eval/tests/test_harness.py:159: UserWarning: /tmp/pytest-of-ubuntu/pytest-2869/test_mock_noisy_degrades0/tasks.jsonl: 8/8 tasks carry gold whose exception types differ from the oracle's; kept as stored
+    loaded = load_tasks(str(task_path))
+
+tests/test_harness.py::test_prefers_extended_forge_summarize
+  /home/ubuntu/repos/plumb/eval/tests/test_harness.py:177: UserWarning: /tmp/pytest-of-ubuntu/pytest-2869/test_prefers_extended_forge_su0/tasks.jsonl: 3/4 tasks carry gold whose exception types differ from the oracle's; kept as stored
+    tasks = load_tasks(str(task_path))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+94 passed, 4 warnings in 139.97s (0:02:19)

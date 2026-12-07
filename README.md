@@ -271,13 +271,6 @@ P4 RLVR, P5 self-play/judges and the P6 full head-to-head are not done.
   checked against statute. Fifty states is the requirement, not the coverage.
 - Scanned/hand-stamped form variance → OCR-noise augmentation.
 - Financial-data security → synthetic-only; liability → human sign-off.
-## v0.6 scan-multidoc lane (R28, pre-measurement)
+## v0.6 scan-multidoc lane (R28)
 
-`artifacts/v06/freeze.json` freezes the PLUMB-V06-SCAN protocol before any
-benchmark model completion. The lane is a five-page scan/multidocument child
-of v0.5 with mandatory oracle validation, single-field and multi-field leak
-audits, quantitative legibility gates, and the deterministic
-`template_ocr_decimal` comparator sequenced before any model row. No v0.6
-model result exists yet. If the comparator meets the frozen ceiling the
-terminal reading is `PROGRAMMATICALLY_SOLVED`, not evidence that a model was
-necessary.
+`artifacts/v06/freeze.json` froze PLUMB-V06-SCAN before benchmark inference. The terminal measurement is `RESOURCE_INFEASIBLE`: the pinned local runtime fit the 8192-token context but projected to about 127.30 CPU-hours for 400 scan calls against a 30 CPU-hour cap, so no benchmark completion was requested. Instrument-gate details are generated in `docs/V06_SCAN.md` and `docs/V06_MEASUREMENT_CARD.json`. This is not evidence about real-world pay applications, frontier models, or Qwen2.5-VL capability.

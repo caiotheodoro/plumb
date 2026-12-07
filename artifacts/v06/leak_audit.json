@@ -1,0 +1,2855 @@
+{
+  "approximation_limitation": "Student-t intervals are approximate; exact sign-flip analyses assume sign symmetry/exchangeability and are sensitivity analyses, not distribution-free proof.",
+  "balancing_failed": true,
+  "benchmark_version": "0.6",
+  "bound": 0.1,
+  "boundedness_rule": "approximate Student-t simultaneous upper <=0.10 for every class, both probes; conservative critical 3.10 for 18 one-sided statements at df=19",
+  "class_direct_field_exemptions": {
+    "PRIOR_PAYMENT_ERROR": [
+      "current_due_bucket",
+      "prior_payment_ratio_bucket"
+    ],
+    "WAIVER_MISSING": [
+      "current_due_bucket",
+      "waiver_amount_bucket",
+      "waiver_present"
+    ]
+  },
+  "classes": {
+    "CO_EXCEEDED": {
+      "direct_field_exemptions": [],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "sd": 0.0,
+          "upper_pass": true,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.021349896728412705,
+          "max": 0.05553526470269987,
+          "mean": -0.005090157260972128,
+          "min": -0.08114603203618176,
+          "sd": 0.03814306970905096,
+          "upper_pass": true,
+          "values": [
+            -0.03707578907998477,
+            -0.08114603203618176,
+            0.02987911901618956,
+            -0.03612505231856811,
+            0.009750818691732444,
+            0.052994474346868214,
+            -0.04909333110080616,
+            0.028009264088833974,
+            0.016308525331842794,
+            0.037010790955427586,
+            0.00044921319450252906,
+            -0.0006529224872516837,
+            0.01612113256802461,
+            0.05553526470269987,
+            0.004180491161546285,
+            -0.01142229719447474,
+            0.0019185312312457459,
+            -0.05757956660894603,
+            -0.050149213434263706,
+            -0.030716566247879218
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "sd": 0.0,
+        "signflip_p": 1.0,
+        "upper_pass": true,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "current_due_bucket",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.0774508568430287,
+        "max": 0.10399588135123361,
+        "mean": 0.0628987984420068,
+        "min": 0.021175884404583956,
+        "rules": [
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.05212260857422146,
+            "score": 0.06362255927112959,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.021175884404583956,
+            "score": 0.0651371916038972,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.08782711935429166,
+            "score": 0.06169985775248943,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.04696085164835173,
+            "score": 0.06384230359717702,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.06327852516193322,
+            "score": 0.063035700472445,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.09442188544462293,
+            "score": 0.06134847253268305,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.03756286879727533,
+            "score": 0.064368199267121,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.08881009666117934,
+            "score": 0.061696305764678994,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.07078507078507079,
+            "score": 0.06260411709537994,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.08066021882818619,
+            "score": 0.06197263083485405,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.06138286800307713,
+            "score": 0.06302168295461996,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.05373839778059386,
+            "score": 0.06341866840453636,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.06003438958486862,
+            "score": 0.0631529845857699,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.10399588135123361,
+            "score": 0.0608321448729886,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.06609122450706617,
+            "score": 0.0627837968394176,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.06893939393939397,
+            "score": 0.06264708127647545,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.05936398558472933,
+            "score": 0.0631948271652234,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.043588096767287476,
+            "score": 0.06432989071795747,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.0357142857142857,
+            "score": 0.06445043884103951,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.061522315947883266,
+            "score": 0.06311962279337235,
+            "threshold": 4.0
+          }
+        ],
+        "sd": 0.020993155998214115,
+        "signflip_p": 9.5367431640625e-07,
+        "upper_pass": true,
+        "values": [
+          0.05212260857422146,
+          0.021175884404583956,
+          0.08782711935429166,
+          0.04696085164835173,
+          0.06327852516193322,
+          0.09442188544462293,
+          0.03756286879727533,
+          0.08881009666117934,
+          0.07078507078507079,
+          0.08066021882818619,
+          0.06138286800307713,
+          0.05373839778059386,
+          0.06003438958486862,
+          0.10399588135123361,
+          0.06609122450706617,
+          0.06893939393939397,
+          0.05936398558472933,
+          0.043588096767287476,
+          0.0357142857142857,
+          0.061522315947883266
+        ]
+      }
+    },
+    "DOUBLE_COUNT": {
+      "direct_field_exemptions": [],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.010737229558614045,
+          "max": 0.02568441446696685,
+          "mean": -0.0013690656436284644,
+          "min": -0.04785508511343392,
+          "sd": 0.01746483808251214,
+          "upper_pass": true,
+          "values": [
+            -0.016584807738534296,
+            0.007780796226272202,
+            0.02568441446696685,
+            0.008838958977235939,
+            -0.002832761712044076,
+            0.012181315920466281,
+            -0.04785508511343392,
+            0.005292658267746202,
+            0.00333103059634058,
+            0.0020497756100286355,
+            -0.012465906671071919,
+            -0.009955876004904551,
+            0.0013627413151766216,
+            0.005877007929473321,
+            -0.039252296088201896,
+            0.00718638375837,
+            0.004182433888770782,
+            0.002460960691626376,
+            0.018740406110847613,
+            -0.0034034633037000397
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.027259633129860322,
+          "max": 0.06905667413209081,
+          "mean": 0.0030972060607618243,
+          "min": -0.06452502648095963,
+          "sd": 0.034857309308313066,
+          "upper_pass": true,
+          "values": [
+            0.050742525177031345,
+            0.06905667413209081,
+            0.03488588932921907,
+            0.0001784811699224037,
+            -0.005901244581899612,
+            0.023728903169089613,
+            -0.06452502648095963,
+            0.0014436918300225476,
+            -0.020436337298193524,
+            0.005426956069369784,
+            -0.0016113711795571473,
+            0.024501648468582854,
+            -0.021297650723892808,
+            0.042006927375697056,
+            -0.04028043464260403,
+            -0.03383475158871349,
+            -0.04577247395689997,
+            -0.0044230627614520734,
+            0.04203454666728723,
+            0.006020231041096058
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.23867129215346733,
+        "max": 0.3220790988375086,
+        "mean": 0.20249383729421036,
+        "min": 0.09752747252747254,
+        "sd": 0.052190482785953965,
+        "signflip_p": 9.5367431640625e-07,
+        "upper_pass": false,
+        "values": [
+          0.15317159807101716,
+          0.1939785211956466,
+          0.2681246146592681,
+          0.19888855166350952,
+          0.11986504009769487,
+          0.26890283140283144,
+          0.09752747252747254,
+          0.1958561700714167,
+          0.23524106357959151,
+          0.19111111111111112,
+          0.1613793551319934,
+          0.16618404118404118,
+          0.21457423324409375,
+          0.18472810043745777,
+          0.3220790988375086,
+          0.19719453193492872,
+          0.23295736167023295,
+          0.17845872778608204,
+          0.23871297242083758,
+          0.23094134885747097
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "current_due_bucket",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.5463513575956979,
+        "max": 0.5812328485595812,
+        "mean": 0.5088170896492582,
+        "min": 0.40152815934065933,
+        "rules": [
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.5578633184918412,
+            "score": 0.5068694659630282,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.574861767522318,
+            "score": 0.5054485504577719,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.5812328485595812,
+            "score": 0.505776374163471,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.5051438498812152,
+            "score": 0.5093749420553648,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.48162556180836197,
+            "score": 0.5102999037705307,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.529520592020592,
+            "score": 0.5079796485625749,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.40152815934065933,
+            "score": 0.5148958288169587,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.5533964457731274,
+            "score": 0.5066468051980159,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.5012501284378532,
+            "score": 0.5095497571784835,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.48888888888888893,
+            "score": 0.5101606181220499,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.539976837570759,
+            "score": 0.5074802163275345,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.5160875160875161,
+            "score": 0.5087323673861848,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.48475881828002443,
+            "score": 0.5102659941929736,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.5732237910635322,
+            "score": 0.5061029651540571,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.4743356088921838,
+            "score": 0.5110443623144736,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.43016094641252933,
+            "score": 0.5133205081352668,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.4185979037464186,
+            "score": 0.5133513798029927,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.462215578807507,
+            "score": 0.5117129286054405,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.5790602655771195,
+            "score": 0.5052267369784545,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.5226129658231358,
+            "score": 0.5082089726672343,
+            "threshold": 4.0
+          }
+        ],
+        "sd": 0.054147854589632616,
+        "signflip_p": 9.5367431640625e-07,
+        "upper_pass": false,
+        "values": [
+          0.5578633184918412,
+          0.574861767522318,
+          0.5812328485595812,
+          0.5051438498812152,
+          0.48162556180836197,
+          0.529520592020592,
+          0.40152815934065933,
+          0.5533964457731274,
+          0.5012501284378532,
+          0.48888888888888893,
+          0.539976837570759,
+          0.5160875160875161,
+          0.48475881828002443,
+          0.5732237910635322,
+          0.4743356088921838,
+          0.43016094641252933,
+          0.4185979037464186,
+          0.462215578807507,
+          0.5790602655771195,
+          0.5226129658231358
+        ]
+      }
+    },
+    "MATH_ERROR": {
+      "direct_field_exemptions": [],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "sd": 0.0,
+          "upper_pass": true,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.026221324130952486,
+          "max": 0.07360283054074146,
+          "mean": -0.015229388604697736,
+          "min": -0.1488624491136027,
+          "sd": 0.0597978138017614,
+          "upper_pass": true,
+          "values": [
+            0.006587987865470102,
+            0.025033612280934814,
+            -0.03186175950156922,
+            -0.040282352847355596,
+            0.0181524898296217,
+            -0.023054614793797223,
+            0.052126313037725525,
+            0.07360283054074146,
+            0.06935649893665441,
+            -0.0441304082535795,
+            -0.004575884240335615,
+            -0.024157328844998216,
+            0.023852367302352406,
+            -0.018224038727298497,
+            -0.06350963729523595,
+            -0.13267319734273708,
+            -0.07649553024010902,
+            -0.1488624491136027,
+            0.046998322824618355,
+            -0.012470993511454864
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "sd": 0.0,
+        "signflip_p": 1.0,
+        "upper_pass": true,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "current_due_bucket",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.07678597622269405,
+        "max": 0.10857142857142854,
+        "mean": 0.05678762240377945,
+        "min": 0.00040355125100888234,
+        "rules": [
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.06147904267443338,
+            "score": 0.05657097478161366,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.08636754587155959,
+            "score": 0.0550660909973153,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.0604228428772039,
+            "score": 0.05658428825643946,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.04088798278400729,
+            "score": 0.05760171271519077,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.06458174421561147,
+            "score": 0.056222946900694626,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.048203959309442435,
+            "score": 0.05719731787589444,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.08598593970433077,
+            "score": 0.055582251899498725,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.10494228859129362,
+            "score": 0.054514525798022184,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.10857142857142854,
+            "score": 0.05385244296202085,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.0391052259681931,
+            "score": 0.0577170447901193,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.060120756588673996,
+            "score": 0.056620896502720286,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.044059349869747466,
+            "score": 0.05741071052731517,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.06325757575757573,
+            "score": 0.05637040743918065,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.05220508607490948,
+            "score": 0.057074045959561115,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.04303349975084381,
+            "score": 0.05758232275033859,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.00040355125100888234,
+            "score": 0.059827344128155935,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.007722007722007818,
+            "score": 0.059335136799507304,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.01950406424868223,
+            "score": 0.058532057865189224,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.0875951854581184,
+            "score": 0.05512971784940912,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.05730337078651693,
+            "score": 0.056701621667830104,
+            "threshold": 4.0
+          }
+        ],
+        "sd": 0.028850115211087463,
+        "signflip_p": 9.5367431640625e-07,
+        "upper_pass": true,
+        "values": [
+          0.06147904267443338,
+          0.08636754587155959,
+          0.0604228428772039,
+          0.04088798278400729,
+          0.06458174421561147,
+          0.048203959309442435,
+          0.08598593970433077,
+          0.10494228859129362,
+          0.10857142857142854,
+          0.0391052259681931,
+          0.060120756588673996,
+          0.044059349869747466,
+          0.06325757575757573,
+          0.05220508607490948,
+          0.04303349975084381,
+          0.00040355125100888234,
+          0.007722007722007818,
+          0.01950406424868223,
+          0.0875951854581184,
+          0.05730337078651693
+        ]
+      }
+    },
+    "OVERPAYMENT": {
+      "direct_field_exemptions": [],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.01564478790090201,
+          "max": 0.036075565666378595,
+          "mean": 0.004496307760418588,
+          "min": -0.021839052037980988,
+          "sd": 0.016083070606404733,
+          "upper_pass": true,
+          "values": [
+            -0.0009169600603803132,
+            -0.005978803176909901,
+            0.015106903002208783,
+            -0.00602962242121078,
+            0.01733278174408496,
+            -0.0021764343274250225,
+            -0.020747103730602734,
+            0.005401493818317695,
+            0.021688679953945057,
+            -0.007268503707235113,
+            0.01249755783335297,
+            -0.01588803462670205,
+            -0.0001586501076861757,
+            0.03458885050559308,
+            0.010963881306959862,
+            0.011821052133350315,
+            0.036075565666378595,
+            -0.0032557466813733643,
+            0.008708300121686892,
+            -0.021839052037980988
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.051167662623764,
+          "max": 0.1223869047605442,
+          "mean": 0.02258936305017456,
+          "min": -0.04345940402907092,
+          "sd": 0.04122775517928983,
+          "upper_pass": true,
+          "values": [
+            0.060827233979032766,
+            0.0030126833493682448,
+            0.011877843541760746,
+            -0.005094111042486832,
+            0.01575046539999743,
+            -0.017929595109046903,
+            0.010344546229446389,
+            -0.007423707382834571,
+            0.06947863021973431,
+            0.04746643815678453,
+            0.04262149219906766,
+            -0.04345940402907092,
+            0.020948702165106928,
+            0.1223869047605442,
+            0.055591388154372354,
+            0.018228059538140273,
+            0.08296117150028401,
+            0.012968589789683294,
+            -0.028056727623223573,
+            -0.020713342793169137
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.2264682920457719,
+        "max": 0.269596049132582,
+        "mean": 0.1963857750916219,
+        "min": 0.0989411285578533,
+        "sd": 0.04339777602823829,
+        "signflip_p": 9.5367431640625e-07,
+        "upper_pass": false,
+        "values": [
+          0.15555555555555556,
+          0.21833494478652485,
+          0.225804735301942,
+          0.1792649929787307,
+          0.2167292637675913,
+          0.19769279924662833,
+          0.19300578278671227,
+          0.13216243148978576,
+          0.20149697041701317,
+          0.19140573824184462,
+          0.18169577442477525,
+          0.12512768130745658,
+          0.20087148055927984,
+          0.269596049132582,
+          0.19440926834883987,
+          0.23031986209538402,
+          0.25707687305911503,
+          0.210082476137522,
+          0.24814169363730126,
+          0.0989411285578533
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "current_due_bucket",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.5640680272371462,
+        "max": 0.6393145076189269,
+        "mean": 0.5263269428093104,
+        "min": 0.43503575076608786,
+        "rules": [
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.5322222222222222,
+            "score": 0.5270224578314713,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.5193119943005444,
+            "score": 0.5277460408440571,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.5133812184091514,
+            "score": 0.5280336074256871,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.4504686554554692,
+            "score": 0.5311332832277208,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.5093443142223629,
+            "score": 0.5281652182045395,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.4633235798607607,
+            "score": 0.5305686806693711,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.5400151956439154,
+            "score": 0.5266100088372415,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.4807340973260255,
+            "score": 0.5298534140356601,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.6000752445447705,
+            "score": 0.5230172832809676,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.5432551639809599,
+            "score": 0.526442557982809,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.5285137222288226,
+            "score": 0.5271881816681941,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.43503575076608786,
+            "score": 0.5325078435473751,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.4969354529783566,
+            "score": 0.528689054479952,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.6393145076189269,
+            "score": 0.5211418878474765,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.6001088423983003,
+            "score": 0.5232452157715237,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.5512832790653132,
+            "score": 0.5261157142843781,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.60218163880761,
+            "score": 0.5234217898199487,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.5497791369351003,
+            "score": 0.5260091950852018,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.47120958850517475,
+            "score": 0.5299876510249939,
+            "threshold": 4.0
+          },
+          {
+            "direction": -1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.5000452509163311,
+            "score": 0.5287262597042737,
+            "threshold": 4.0
+          }
+        ],
+        "sd": 0.05444621311303207,
+        "signflip_p": 9.5367431640625e-07,
+        "upper_pass": false,
+        "values": [
+          0.5322222222222222,
+          0.5193119943005444,
+          0.5133812184091514,
+          0.4504686554554692,
+          0.5093443142223629,
+          0.4633235798607607,
+          0.5400151956439154,
+          0.4807340973260255,
+          0.6000752445447705,
+          0.5432551639809599,
+          0.5285137222288226,
+          0.43503575076608786,
+          0.4969354529783566,
+          0.6393145076189269,
+          0.6001088423983003,
+          0.5512832790653132,
+          0.60218163880761,
+          0.5497791369351003,
+          0.47120958850517475,
+          0.5000452509163311
+        ]
+      }
+    },
+    "PERCENT_INCONSISTENT": {
+      "direct_field_exemptions": [],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "sd": 0.0,
+          "upper_pass": true,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.024519205554411894,
+          "max": 0.053874367552952496,
+          "mean": -0.006605410871270511,
+          "min": -0.07842648543501896,
+          "sd": 0.04490113425898864,
+          "upper_pass": true,
+          "values": [
+            0.013261236048628056,
+            -0.06167079726927083,
+            0.0018599478885192866,
+            0.021070498371316027,
+            0.02791197188667538,
+            -0.02637184461964026,
+            -0.024696899987233567,
+            -0.03752156368185888,
+            -0.0600253703080339,
+            -0.07705743037748558,
+            0.05386367961623795,
+            -0.021695531390259593,
+            -0.056449528953311345,
+            0.051530690910405075,
+            0.05319346361736177,
+            -0.07842648543501896,
+            0.002552782437947654,
+            0.053874367552952496,
+            0.009961360772516525,
+            0.02272723549414246
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "sd": 0.0,
+        "signflip_p": 1.0,
+        "upper_pass": true,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "current_due_bucket",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.06973150316966284,
+        "max": 0.09944621517690089,
+        "mean": 0.04844179635503728,
+        "min": -0.0011047282368537026,
+        "rules": [
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.06445352400408588,
+            "score": 0.04728304603786371,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.011712208767701404,
+            "score": 0.05011684616947765,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.046975546975546956,
+            "score": 0.048178364414172115,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.05924190620910896,
+            "score": 0.04759350295332021,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.068763248831199,
+            "score": 0.04695014563435618,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.0202159960029209,
+            "score": 0.04965921051124733,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.01334427073894262,
+            "score": 0.0500270334127183,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.0315417545545974,
+            "score": 0.049198041657765756,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.018006806242359508,
+            "score": 0.04951202105278063,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": -0.0011047282368537026,
+            "score": 0.05091197549164239,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.09944621517690089,
+            "score": 0.04527429273633887,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.05570690254375055,
+            "score": 0.04774118958820839,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.026666666666666727,
+            "score": 0.04922792030475209,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.0920416984490211,
+            "score": 0.04562121117707085,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.08400832616860499,
+            "score": 0.0463823305007538,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.006730533038565412,
+            "score": 0.05033353648864136,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.04946338758861035,
+            "score": 0.04803412522238126,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.07756186679953503,
+            "score": 0.04660812058841557,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.06517090769059275,
+            "score": 0.047234994489337656,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.0788888888888889,
+            "score": 0.04650719595839736,
+            "threshold": 4.0
+          }
+        ],
+        "sd": 0.030713052682931143,
+        "signflip_p": 1.9073486328125e-06,
+        "upper_pass": true,
+        "values": [
+          0.06445352400408588,
+          0.011712208767701404,
+          0.046975546975546956,
+          0.05924190620910896,
+          0.068763248831199,
+          0.0202159960029209,
+          0.01334427073894262,
+          0.0315417545545974,
+          0.018006806242359508,
+          -0.0011047282368537026,
+          0.09944621517690089,
+          0.05570690254375055,
+          0.026666666666666727,
+          0.0920416984490211,
+          0.08400832616860499,
+          0.006730533038565412,
+          0.04946338758861035,
+          0.07756186679953503,
+          0.06517090769059275,
+          0.0788888888888889
+        ]
+      }
+    },
+    "PRIOR_PAYMENT_ERROR": {
+      "direct_field_exemptions": [
+        "current_due_bucket",
+        "prior_payment_ratio_bucket"
+      ],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "sd": 0.0,
+          "upper_pass": true,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.04785030272560668,
+          "max": 0.175822562829259,
+          "mean": -0.0012840036708873348,
+          "min": -0.10189723837182307,
+          "sd": 0.07088235427733121,
+          "upper_pass": true,
+          "values": [
+            -0.028458316497220193,
+            -0.07199629648970973,
+            0.003967743868091067,
+            0.1070025323908762,
+            -0.08682715334302349,
+            0.0024910043257988512,
+            -0.016058805118619013,
+            -0.008084348532880425,
+            0.0885192622611446,
+            0.028800198605002714,
+            -0.061589057642348344,
+            0.02760587811251014,
+            0.175822562829259,
+            0.02033722470931476,
+            -0.10189723837182307,
+            -0.06372164719106421,
+            -0.07911033899990338,
+            0.06456371016186924,
+            -0.027380466392650904,
+            0.0003334778976294972
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "sd": 0.0,
+        "signflip_p": 1.0,
+        "upper_pass": true,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.11394807838958787,
+        "max": 0.22699865219550264,
+        "mean": 0.07061480045242986,
+        "min": -0.026906131234655017,
+        "rules": [
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.05895357406042745,
+            "score": 0.07223521754028739,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.015418672011806245,
+            "score": 0.07432399071582824,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.07842664092664087,
+            "score": 0.07114844800009285,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.1625089696509222,
+            "score": 0.06678305011097113,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.010214504596527063,
+            "score": 0.07483400899145032,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.07808872567641711,
+            "score": 0.07118391008533498,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.06332154242543342,
+            "score": 0.07193974287828342,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.05240403511070357,
+            "score": 0.07248890122086571,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.14442549005243266,
+            "score": 0.06769248148558493,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.0925120320708378,
+            "score": 0.07048153920171596,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.018098455598455576,
+            "score": 0.07445767813963211,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.09884780526982362,
+            "score": 0.07006453979660349,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.22699865219550264,
+            "score": 0.06306863800844703,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.10298840944002241,
+            "score": 0.06954632370812208,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": -0.026906131234655017,
+            "score": 0.07634409468122572,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.005940358797671408,
+            "score": 0.07518474563743699,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": -0.009050183266211098,
+            "score": 0.07543410387839322,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.12448489010989017,
+            "score": 0.0688139822791557,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.04751346214760854,
+            "score": 0.07269303905723062,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.06710610340834067,
+            "score": 0.07175102308243775,
+            "threshold": 5.0
+          }
+        ],
+        "sd": 0.06251364848734012,
+        "signflip_p": 2.384185791015625e-05,
+        "upper_pass": false,
+        "values": [
+          0.05895357406042745,
+          0.015418672011806245,
+          0.07842664092664087,
+          0.1625089696509222,
+          0.010214504596527063,
+          0.07808872567641711,
+          0.06332154242543342,
+          0.05240403511070357,
+          0.14442549005243266,
+          0.0925120320708378,
+          0.018098455598455576,
+          0.09884780526982362,
+          0.22699865219550264,
+          0.10298840944002241,
+          -0.026906131234655017,
+          0.005940358797671408,
+          -0.009050183266211098,
+          0.12448489010989017,
+          0.04751346214760854,
+          0.06710610340834067
+        ]
+      }
+    },
+    "RETAINAGE_ERROR": {
+      "direct_field_exemptions": [],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "sd": 0.0,
+          "upper_pass": true,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.031550199509091416,
+          "max": 0.10249967733348997,
+          "mean": -0.004119257782183655,
+          "min": -0.08526540554165263,
+          "sd": 0.051457633047623595,
+          "upper_pass": true,
+          "values": [
+            -0.02402031665470694,
+            -0.053907278714775186,
+            0.08569972156900718,
+            -0.011455751798300162,
+            0.10249967733348997,
+            -0.01788782450812665,
+            -0.03417897701384953,
+            -0.08526540554165263,
+            -0.03261041534801434,
+            0.043922208310976374,
+            -0.08232931047314962,
+            0.011202160370490155,
+            -0.0387383198052792,
+            0.016284193072563125,
+            -0.030138028367203806,
+            0.07500571903145359,
+            -0.03546310367088712,
+            0.019432587030855486,
+            0.021347597541889418,
+            -0.011784288008453214
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "sd": 0.0,
+        "signflip_p": 1.0,
+        "upper_pass": true,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "current_due_bucket",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.09370801902512033,
+        "max": 0.1428834808259587,
+        "mean": 0.0650424238703255,
+        "min": 0.0,
+        "rules": [
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.0445890209669737,
+            "score": 0.06870778659552657,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.015418672011806245,
+            "score": 0.07004855493821815,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.14125646427887384,
+            "score": 0.06413753774913056,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.06295367182060108,
+            "score": 0.06773693097735006,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.1256599681796532,
+            "score": 0.06433149445568409,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.048458683465676944,
+            "score": 0.06841445179035927,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.052660321422998924,
+            "score": 0.06830733534337058,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.011631288165164344,
+            "score": 0.0700870941521885,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.05341523669626769,
+            "score": 0.06828585262222325,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.08839694069718285,
+            "score": 0.06628117008328116,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.0,
+            "score": 0.07093222024310797,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.08203054206926819,
+            "score": 0.06663908768760374,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "waiver_amount_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.043876801571934076,
+            "score": 0.06883477426709639,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.10352536922212796,
+            "score": 0.06569094654392776,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.05023495306171566,
+            "score": 0.06837166420476365,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.1428834808259587,
+            "score": 0.06392053256582925,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.01742312048087813,
+            "score": 0.07031115616474959,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.08855115888755039,
+            "score": 0.06635330317680321,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.08145164939590022,
+            "score": 0.06680380171238998,
+            "threshold": 5.0
+          },
+          {
+            "direction": -1,
+            "field": "current_due_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.046431134185977774,
+            "score": 0.06856075619549168,
+            "threshold": 5.0
+          }
+        ],
+        "sd": 0.04135368992361926,
+        "signflip_p": 1.9073486328125e-06,
+        "upper_pass": true,
+        "values": [
+          0.0445890209669737,
+          0.015418672011806245,
+          0.14125646427887384,
+          0.06295367182060108,
+          0.1256599681796532,
+          0.048458683465676944,
+          0.052660321422998924,
+          0.011631288165164344,
+          0.05341523669626769,
+          0.08839694069718285,
+          0.0,
+          0.08203054206926819,
+          0.043876801571934076,
+          0.10352536922212796,
+          0.05023495306171566,
+          0.1428834808259587,
+          0.01742312048087813,
+          0.08855115888755039,
+          0.08145164939590022,
+          0.046431134185977774
+        ]
+      }
+    },
+    "TOTAL_MISMATCH": {
+      "direct_field_exemptions": [],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "sd": 0.0,
+          "upper_pass": true,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.03729788540717254,
+          "max": 0.11162456298024392,
+          "mean": -0.006869362747126984,
+          "min": -0.16791542236704127,
+          "sd": 0.06371675435620378,
+          "upper_pass": true,
+          "values": [
+            0.08171161698459795,
+            -0.06471166452592703,
+            -0.08275833748787143,
+            0.042122327244201174,
+            -0.039416048420620964,
+            0.00569613319886586,
+            0.0098353872197805,
+            -0.0012070075157220028,
+            0.028826235405390976,
+            0.11162456298024392,
+            -0.06960268087603239,
+            0.0010170951999197708,
+            0.021893287912781223,
+            0.019371304790014254,
+            0.007689891544518046,
+            0.0619380182844832,
+            0.003930307044971215,
+            -0.16791542236704127,
+            -0.05819330263635569,
+            -0.049238958922737
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "sd": 0.0,
+        "signflip_p": 1.0,
+        "upper_pass": true,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "waiver_present",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile",
+        "current_due_bucket",
+        "waiver_amount_bucket"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.08062715668954834,
+        "max": 0.12414881248961962,
+        "mean": 0.05899703135605301,
+        "min": -0.022856229521297844,
+        "rules": [
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.1049125299889826,
+            "score": 0.057021122932762736,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.030996877686773172,
+            "score": 0.060897873742730146,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.0379423531641907,
+            "score": 0.06073423515321874,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.07192564403504409,
+            "score": 0.05898608818012574,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.028297715549005065,
+            "score": 0.06120106706371353,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.06773695054945061,
+            "score": 0.059074498282360666,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.05423901940755871,
+            "score": 0.05977513616443342,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.07069219440353469,
+            "score": 0.05891828167555757,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.07943862683923852,
+            "score": 0.05843703403042266,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.12414881248961962,
+            "score": 0.05600705357277225,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.0500701389203132,
+            "score": 0.0599288355523514,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.05250599156471414,
+            "score": 0.05988131408670172,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.06420159554261118,
+            "score": 0.05924869969835811,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.07069219440353469,
+            "score": 0.05891828167555757,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.06614280611747902,
+            "score": 0.05914840542443789,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.0903963820164938,
+            "score": 0.057882352941176496,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.057789401038829014,
+            "score": 0.059460686423117526,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": -0.022856229521297844,
+            "score": 0.0634908576616321,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.025568802131097468,
+            "score": 0.06125065505231009,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.05509882079388806,
+            "score": 0.05977948867664262,
+            "threshold": 4.0
+          }
+        ],
+        "sd": 0.031204148779055398,
+        "signflip_p": 1.9073486328125e-06,
+        "upper_pass": true,
+        "values": [
+          0.1049125299889826,
+          0.030996877686773172,
+          0.0379423531641907,
+          0.07192564403504409,
+          0.028297715549005065,
+          0.06773695054945061,
+          0.05423901940755871,
+          0.07069219440353469,
+          0.07943862683923852,
+          0.12414881248961962,
+          0.0500701389203132,
+          0.05250599156471414,
+          0.06420159554261118,
+          0.07069219440353469,
+          0.06614280611747902,
+          0.0903963820164938,
+          0.057789401038829014,
+          -0.022856229521297844,
+          0.025568802131097468,
+          0.05509882079388806
+        ]
+      }
+    },
+    "WAIVER_MISSING": {
+      "direct_field_exemptions": [
+        "current_due_bucket",
+        "waiver_amount_bucket",
+        "waiver_present"
+      ],
+      "inverse_probability_reweighted_fallback": {
+        "both_upper_pass": true,
+        "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+        "multi_field_depth3_tree": {
+          "approx_student_t_upper_bonferroni": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "min": 0.0,
+          "sd": 0.0,
+          "upper_pass": true,
+          "values": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "single_field": {
+          "approx_student_t_upper_bonferroni": 0.02365066585103202,
+          "max": 0.05687089668943501,
+          "mean": -0.002643233471639872,
+          "min": -0.05516226161065274,
+          "sd": 0.037932223405825825,
+          "upper_pass": true,
+          "values": [
+            -0.021853352947183047,
+            -0.038483273632267334,
+            -0.03225032251490745,
+            0.02981500136499582,
+            -0.05427226656581052,
+            -0.05516226161065274,
+            -0.03572677057142448,
+            0.045905846822353435,
+            0.05677901262547702,
+            -0.012981362239993133,
+            -0.004630815013357825,
+            0.031120716069034104,
+            0.004193789548550653,
+            -0.011484241643623605,
+            -0.03337872703671996,
+            0.05687089668943501,
+            -0.018356712971184352,
+            0.03487762035341413,
+            -0.04031569181577421,
+            0.046468245656841045
+          ]
+        }
+      },
+      "multi_field_depth3_tree": {
+        "approx_student_t_upper_bonferroni": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "sd": 0.0,
+        "signflip_p": 1.0,
+        "upper_pass": true,
+        "values": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "probe_fields": [
+        "application_size_decile",
+        "line_count",
+        "change_order_count",
+        "state",
+        "template_id",
+        "prior_payment_ratio_bucket",
+        "cents_digit_pair_bucket",
+        "first_line_position_bucket",
+        "difficulty_decile"
+      ],
+      "single_field": {
+        "approx_student_t_upper_bonferroni": 0.07462248691172738,
+        "max": 0.09282496782496774,
+        "mean": 0.059159020392448226,
+        "min": 0.027773443594944602,
+        "rules": [
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 6853393,
+            "heldout_signed_tpr_minus_fpr": 0.04166666666666663,
+            "score": 0.05975150076783464,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 35148258,
+            "heldout_signed_tpr_minus_fpr": 0.03884011705240753,
+            "score": 0.059867066898275034,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 145808082,
+            "heldout_signed_tpr_minus_fpr": 0.03563218390804601,
+            "score": 0.06031362691704245,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 232139348,
+            "heldout_signed_tpr_minus_fpr": 0.06772304661709472,
+            "score": 0.058546560234234435,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 421017026,
+            "heldout_signed_tpr_minus_fpr": 0.030045203318136426,
+            "score": 0.060433497275554804,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 512547138,
+            "heldout_signed_tpr_minus_fpr": 0.027773443594944602,
+            "score": 0.06055893044475347,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 613999658,
+            "heldout_signed_tpr_minus_fpr": 0.03599669976175246,
+            "score": 0.06016332988574524,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 671234637,
+            "heldout_signed_tpr_minus_fpr": 0.09282496782496774,
+            "score": 0.057150677173656406,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 747416323,
+            "heldout_signed_tpr_minus_fpr": 0.08179103126838327,
+            "score": 0.05780671739931853,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 999927520,
+            "heldout_signed_tpr_minus_fpr": 0.055471860003392215,
+            "score": 0.059092933590401464,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1020441617,
+            "heldout_signed_tpr_minus_fpr": 0.06351104560076393,
+            "score": 0.0586934608494053,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1135072901,
+            "heldout_signed_tpr_minus_fpr": 0.08967857700109227,
+            "score": 0.057276473130421834,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1186696959,
+            "heldout_signed_tpr_minus_fpr": 0.05842826347737462,
+            "score": 0.058851492453002474,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1268769688,
+            "heldout_signed_tpr_minus_fpr": 0.05528322440087141,
+            "score": 0.059242934667328884,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1709995329,
+            "heldout_signed_tpr_minus_fpr": 0.05276705276705285,
+            "score": 0.05919925768110834,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1711398987,
+            "heldout_signed_tpr_minus_fpr": 0.09075224292615602,
+            "score": 0.05703903069361593,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1739524578,
+            "heldout_signed_tpr_minus_fpr": 0.04637385086823287,
+            "score": 0.05957722490689665,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1750880678,
+            "heldout_signed_tpr_minus_fpr": 0.08444545464385067,
+            "score": 0.05765386250168669,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1815210022,
+            "heldout_signed_tpr_minus_fpr": 0.04313265169534286,
+            "score": 0.0597190997552739,
+            "threshold": 4.0
+          },
+          {
+            "direction": 1,
+            "field": "prior_payment_ratio_bucket",
+            "held_out_seed": 1823123796,
+            "heldout_signed_tpr_minus_fpr": 0.0910428244524355,
+            "score": 0.05721486580926638,
+            "threshold": 4.0
+          }
+        ],
+        "sd": 0.022307975680580808,
+        "signflip_p": 9.5367431640625e-07,
+        "upper_pass": true,
+        "values": [
+          0.04166666666666663,
+          0.03884011705240753,
+          0.03563218390804601,
+          0.06772304661709472,
+          0.030045203318136426,
+          0.027773443594944602,
+          0.03599669976175246,
+          0.09282496782496774,
+          0.08179103126838327,
+          0.055471860003392215,
+          0.06351104560076393,
+          0.08967857700109227,
+          0.05842826347737462,
+          0.05528322440087141,
+          0.05276705276705285,
+          0.09075224292615602,
+          0.04637385086823287,
+          0.08444545464385067,
+          0.04313265169534286,
+          0.0910428244524355
+        ]
+      }
+    }
+  },
+  "code_commit": "744fb91cfb93d6cd7b25ce5596503224d7c69344",
+  "code_tree_sha256": "c6e8b240bbc41bbb2b05584667f0423b86f228d2cee7fd9099c779cd00345431",
+  "cpu_seconds": 26.911921026,
+  "created_at_utc": "2026-12-07T16:17:25.681648+00:00",
+  "deviations": [],
+  "direct_evidence_exemptions": [
+    "line.cumulative vs line.contract_amount",
+    "line.percent_complete vs cumulative/contract_amount",
+    "change_order.applied_amount vs approved_amount",
+    "payapp.current_due vs waiver_amount",
+    "payapp.prior_payments vs prior-payment evidence total"
+  ],
+  "holm_signflip_multi": {
+    "CO_EXCEEDED": 1.0,
+    "DOUBLE_COUNT": 8.58306884765625e-06,
+    "MATH_ERROR": 1.0,
+    "OVERPAYMENT": 8.58306884765625e-06,
+    "PERCENT_INCONSISTENT": 1.0,
+    "PRIOR_PAYMENT_ERROR": 1.0,
+    "RETAINAGE_ERROR": 1.0,
+    "TOTAL_MISMATCH": 1.0,
+    "WAIVER_MISSING": 1.0
+  },
+  "holm_signflip_single": {
+    "CO_EXCEEDED": 8.58306884765625e-06,
+    "DOUBLE_COUNT": 8.58306884765625e-06,
+    "MATH_ERROR": 8.58306884765625e-06,
+    "OVERPAYMENT": 8.58306884765625e-06,
+    "PERCENT_INCONSISTENT": 8.58306884765625e-06,
+    "PRIOR_PAYMENT_ERROR": 2.384185791015625e-05,
+    "RETAINAGE_ERROR": 8.58306884765625e-06,
+    "TOTAL_MISMATCH": 8.58306884765625e-06,
+    "WAIVER_MISSING": 8.58306884765625e-06
+  },
+  "n_tasks": 20000,
+  "nuisance_fields": [
+    "application_size_decile",
+    "line_count",
+    "change_order_count",
+    "state",
+    "template_id",
+    "waiver_present",
+    "prior_payment_ratio_bucket",
+    "cents_digit_pair_bucket",
+    "first_line_position_bucket",
+    "difficulty_decile",
+    "current_due_bucket",
+    "waiver_amount_bucket"
+  ],
+  "protocol_version": "v06-scan-r1",
+  "reweighted_boundedness_by_class": {
+    "CO_EXCEEDED": true,
+    "DOUBLE_COUNT": true,
+    "MATH_ERROR": true,
+    "OVERPAYMENT": true,
+    "PERCENT_INCONSISTENT": true,
+    "PRIOR_PAYMENT_ERROR": true,
+    "RETAINAGE_ERROR": true,
+    "TOTAL_MISMATCH": true,
+    "WAIVER_MISSING": true
+  },
+  "reweighted_boundedness_pass": true,
+  "schema": "plumb.leak_audit_v06/1",
+  "seeds": [
+    6853393,
+    35148258,
+    145808082,
+    232139348,
+    421017026,
+    512547138,
+    613999658,
+    671234637,
+    747416323,
+    999927520,
+    1020441617,
+    1135072901,
+    1186696959,
+    1268769688,
+    1709995329,
+    1711398987,
+    1739524578,
+    1750880678,
+    1815210022,
+    1823123796
+  ],
+  "unweighted_verdict": "NOT_BOUNDED",
+  "verdict": "BOUNDED_REWEIGHTED",
+  "wall_seconds": 9.596298217773438
+}
