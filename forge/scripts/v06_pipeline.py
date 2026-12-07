@@ -30,6 +30,8 @@ from plumb_forge.v06_spec import (  # noqa: E402
     NUISANCE_FIELDS, NUISANCE_TOLERANCES, PAPER_TOKEN_BUDGET, POWER_ASSUMPTIONS,
     PRE_REGISTERED_READINGS, PROMPT, PROTOCOL_VERSION, RESOURCE_CAPS, RUNTIME,
     SHUFFLE_PERMUTATIONS, SHUFFLE_SEED, STABILITY_REPEAT_N, TRAIN_QUADRUPLE,
+    PAGE_WIDTH, PAGE_HEIGHT, PAGES_PER_TASK, FONT_PATH, FONT_BOLD_PATH, FONT_SIZE,
+    CHAR_PITCH, LINE_PITCH, MAX_ROTATION_DEG, LEGIBILITY_MIN_CHAR_AGREEMENT,
 )
 from plumb_forge.v06_generate import generate_v06_tasks, tasks_digest  # noqa: E402
 from plumb_forge.v06_validate import adversarial_cases, validate_oracle_frame  # noqa: E402
@@ -168,9 +170,57 @@ def freeze(out: Path) -> dict:
             "retainage_rounding": "Decimal exact product of printed figures, ROUND_HALF_UP to cents",
             "schema_invalid": "non-finite, missing, negative-where-forbidden, or unit-inconsistent numeric fields",
         },
+        "rendering": {
+            "page_width": PAGE_WIDTH, "page_height": PAGE_HEIGHT,
+            "pages_per_task": PAGES_PER_TASK, "font_path": FONT_PATH,
+            "font_bold_path": FONT_BOLD_PATH,
+            "font_sha256": sha_file(Path(FONT_PATH)) if Path(FONT_PATH).exists() else None,
+            "font_bold_sha256": sha_file(Path(FONT_BOLD_PATH)) if Path(FONT_BOLD_PATH).exists() else None,
+            "font_size": FONT_SIZE, "char_pitch": CHAR_PITCH, "line_pitch": LINE_PITCH,
+            "max_rotation_deg": MAX_ROTATION_DEG, "rotation_resample": "PIL nearest neighbour",
+            "noise": "30-100 light-gray single-pixel speckles per page; no blur",
+            "legibility_min_char_agreement": LEGIBILITY_MIN_CHAR_AGREEMENT,
+            "legibility_decode_mode": "guided_layout_replay_generation_gate; comparator remains image-only/blind",
+        },
         "system": {"platform": platform.platform(), "python": sys.version,
                    "cpu": platform.processor(), "machine": platform.machine()},
     })
+    build_path = ART / "runtime_build.json"
+    if build_path.exists():
+        build = json.loads(build_path.read_text())
+        obj["runtime"].update({
+            "binary_sha256": build["binary_sha256"], "binary_path": build["binary_path"],
+            "compiler": build["compiler"], "cmake": build["cmake"],
+            "configure": build["configure"], "build": build["build"],
+            "build_type": build["build_type"],
+        })
+        obj["runtime_build_artifact_sha256"] = sha_file(build_path)
+    smoke_path = ART / "transport_smoke.json"
+    if smoke_path.exists():
+        smoke = json.loads(smoke_path.read_text())
+        obj["transport_smoke"] = {
+            "artifact_sha256": sha_file(smoke_path), "n": smoke["n"],
+            "transport_ok": smoke["transport_ok"],
+            "projected_cpu_hours_400": smoke["projected_cpu_hours_400"],
+            "rows": smoke["rows"],
+            "no_benchmark_outputs_read": smoke["no_benchmark_outputs_read"],
+        }
+        obj["token_context_feasibility"] = {
+            "paper_feasible": obj["paper_token_budget"]["paper_feasible"],
+            "smoke_transport_ok": smoke["transport_ok"],
+            "max_prompt_tokens_observed": max((((r.get("usage") or {}).get("prompt_tokens") or r.get("server_log_total_tokens") or 0)) for r in smoke["rows"]),
+            "max_total_tokens_observed": max((((r.get("usage") or {}).get("total_tokens") or r.get("server_log_total_tokens") or 0)) for r in smoke["rows"]),
+            "context_tokens": DECODING["context_tokens"],
+            "fits_context": all(((((r.get("usage") or {}).get("total_tokens") or r.get("server_log_total_tokens") or 0)) <= DECODING["context_tokens"]) for r in smoke["rows"]),
+            "projected_cpu_hours_400": smoke["projected_cpu_hours_400"],
+            "within_cpu_cap": smoke["projected_cpu_hours_400"] is not None and smoke["projected_cpu_hours_400"] <= RESOURCE_CAPS["cpu_hours"],
+        }
+    else:
+        obj["transport_smoke"] = None
+        obj["token_context_feasibility"] = {"status": "MISSING_BEFORE_THIS_FREEZE"}
+    obj["deviations"] = [
+        "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased."
+    ]
     write_json(out, obj)
     return obj
 
@@ -598,6 +648,101 @@ def score_model(outdir: Path, run_file: Path) -> dict:
     write_json(outdir / "verdict.json", obj)
     return obj
 
+def frame_comparator(outdir: Path) -> dict:
+    """Run comparator and single-page ablation on exactly the frozen model frame.
+
+    This stage is deliberately separate from model scoring: it is mandatory
+    before benchmark inference, and a programmatic ceiling stops the model lane
+    rather than decorating it with a zero-information model row.
+    """
+    frame = list(read_jsonl(outdir / "model_frame.jsonl"))
+    tasks_by_id = _load_tasks_by_id(outdir)
+    comp_rows = []
+    single_rows = []
+    started_wall = time.time()
+    started_cpu = time.process_time()
+    for fr in frame:
+        t = tasks_by_id[fr["task_id"]]
+        pngs = [Path(x).read_bytes() for x in fr["image_paths"]]
+        pred, info = template_ocr_decimal_predict(pngs)
+        row = score_one(t, pred)
+        row.update({"task_id": t.task_id, "seed": t.seed, "arm": "template_ocr_decimal",
+                    "parse_errors": info["parse_errors"],
+                    "ocr_mean_char_score": info["ocr"]["mean_char_score"]})
+        comp_rows.append(row)
+        pred1, info1 = single_page_g702_decimal_predict(pngs[0])
+        row1 = score_one(t, pred1)
+        row1.update({"task_id": t.task_id, "seed": t.seed, "arm": "single_page_g702_decimal",
+                     "parse_errors": info1["parse_errors"]})
+        single_rows.append(row1)
+    comp_summary = summarize_rows(comp_rows)
+    single_summary = summarize_rows(single_rows)
+    obj = base_artifact("plumb.controls_v06/1")
+    obj.update({
+        "role": "exact_model_frame_preinference_comparator",
+        "sequencing": "run after model frame freeze and before any benchmark inference",
+        "n": len(frame),
+        "template_ocr_decimal": comp_summary,
+        "single_page_g702_decimal": single_summary,
+        "programmatic_ceiling": {
+            "sw_recall_at_least": 0.99, "precision_at_least": 0.99,
+            "meets": comp_summary["severity_weighted_recall"] >= 0.99 and comp_summary["precision"] >= 0.99,
+        },
+        "cpu_seconds": time.process_time() - started_cpu,
+        "wall_seconds": time.time() - started_wall,
+        "source_sha256": sha_file(ROOT / "forge" / "src" / "plumb_forge" / "v06_comparator.py"),
+    })
+    write_jsonl(outdir / "score_rows_template_ocr_decimal.jsonl", comp_rows)
+    write_jsonl(outdir / "score_rows_single_page_g702_decimal.jsonl", single_rows)
+    write_json(outdir / "frame_comparator.json", obj)
+    return obj
+
+
+def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete: bool = False) -> dict:
+    """Write the terminal artifact when the ladder stops before benchmark inference.
+
+    This is not a model result. It is the registered zero-information outcome
+    required when an instrument gate terminates the lane.
+    """
+    frame_comp = json.loads((outdir / "frame_comparator.json").read_text())
+    oracle = json.loads((outdir / "oracle_validation.json").read_text()) if (outdir / "oracle_validation.json").exists() else {}
+    leak_obj = json.loads((outdir / "leak_audit.json").read_text()) if (outdir / "leak_audit.json").exists() else {}
+    evidence = {
+        "resource_infeasible": resource_infeasible,
+        "incomplete": incomplete,
+        "oracle_gate_pass": oracle.get("gate_pass", False),
+        "leak_verdict": leak_obj.get("verdict", "MISSING"),
+        "template_implemented": True,
+        "template_solved": frame_comp["programmatic_ceiling"]["meets"],
+        "track_leaks": False,
+        "all_primary_reject": False,
+        "quality_gates_pass": False,
+    }
+    verdict = verdict_from_evidence(evidence)
+    obj = base_artifact("plumb.v06_verdict/1")
+    obj.update({
+        "verdict": verdict,
+        "zero_information_model_lane": verdict == "PROGRAMMATICALLY_SOLVED",
+        "no_benchmark_model_inference_performed": True,
+        "evidence": evidence,
+        "frame_comparator": frame_comp,
+        "oracle_validation_digest": sha_file(outdir / "oracle_validation.json") if (outdir / "oracle_validation.json").exists() else None,
+        "leak_audit_digest": sha_file(outdir / "leak_audit.json") if (outdir / "leak_audit.json").exists() else None,
+        "claims_allowed": [
+            "The scan-multidoc instrument as generated is programmatically solved by the mandatory image-only decimal comparator." if verdict == "PROGRAMMATICALLY_SOLVED" else "The lane terminated before benchmark inference."
+        ],
+        "claims_forbidden": [
+            "Any claim about Qwen2.5-VL benchmark accuracy",
+            "real-world pay-application accuracy",
+            "frontier-model comparison",
+            "proof no deterministic parser can solve any scan task",
+        ],
+        "negative_result_preservation": "The terminal negative/instrument result is reported without a decorative model row.",
+    })
+    write_json(outdir / "verdict.json", obj)
+    return obj
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -623,6 +768,12 @@ def main() -> None:
     p.add_argument("--n", type=int, default=1000)
     p = sub.add_parser("prepare-model")
     p.add_argument("--outdir", type=Path, default=ART)
+    p = sub.add_parser("frame-comparator")
+    p.add_argument("--outdir", type=Path, default=ART)
+    p = sub.add_parser("terminal-verdict")
+    p.add_argument("--outdir", type=Path, default=ART)
+    p.add_argument("--resource-infeasible", action="store_true")
+    p.add_argument("--incomplete", action="store_true")
     p = sub.add_parser("score-model")
     p.add_argument("--outdir", type=Path, default=ART)
     p.add_argument("--run-file", type=Path, required=True)
@@ -652,6 +803,12 @@ def main() -> None:
     elif args.cmd == "prepare-model":
         obj = prepare_model_frame(args.outdir)
         print(json.dumps({"n": obj["n"], "frame_sha256": obj["frame_sha256"]}, indent=2))
+    elif args.cmd == "frame-comparator":
+        obj = frame_comparator(args.outdir)
+        print(json.dumps({"ceiling": obj["programmatic_ceiling"], "template": obj["template_ocr_decimal"]}, indent=2))
+    elif args.cmd == "terminal-verdict":
+        obj = terminal_verdict(args.outdir, args.resource_infeasible, args.incomplete)
+        print(json.dumps({"verdict": obj["verdict"], "zero_information_model_lane": obj["zero_information_model_lane"]}, indent=2))
     elif args.cmd == "score-model":
         obj = score_model(args.outdir, args.run_file)
         print(json.dumps({"verdict": obj["verdict"], "model_summary": obj["model_summary"]}, indent=2))

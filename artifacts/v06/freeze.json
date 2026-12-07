@@ -1,9 +1,9 @@
 {
   "balancing_fallback": "inverse_probability_weighted_audit_PLUS_BALANCING_FAILED_no_positive_claim_unless_reweighted_bounded",
   "benchmark_version": "0.6",
-  "code_commit": "b5a3c55f9b5970ea3b9f2faf5d409340a42ab737",
-  "code_tree_sha256": "06f035e359ecce0d127b89b8296824fb6e9db7db1b8697b4f8a541e6488b58d5",
-  "created_at_utc": "2026-12-07T15:20:22.461825+00:00",
+  "code_commit": "5cf2e898ba59b6ef42acd2e23aced72252761f08",
+  "code_tree_sha256": "1e408c6841ed4a465efa13dfd06313654530aabb5af50da880aba32a55c02b59",
+  "created_at_utc": "2026-12-07T15:39:21.370879+00:00",
   "decoding": {
     "context_tokens": 8192,
     "max_tokens": 384,
@@ -13,7 +13,9 @@
     "top_k": 1,
     "top_p": 1.0
   },
-  "deviations": [],
+  "deviations": [
+    "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased."
+  ],
   "direct_evidence_exemptions": [
     "line.cumulative vs line.contract_amount",
     "line.percent_complete vs cumulative/contract_amount",
@@ -109,7 +111,24 @@
   "prompt": "You are reviewing a construction payment application packet.\nThe packet has five page images: G702 summary, G703 schedule of values,\nchange-order evidence, prior-payment evidence, and lien-waiver evidence.\nReview the documents, cross-check arithmetic and evidence, and report only\nexceptions supported by the packet.\n\nReturn exactly one JSON object and no other text:\n{\n  \"verdict\": \"PASS\" or \"FLAG\",\n  \"exceptions\": [\n    {\n      \"type\": one of \"MATH_ERROR\", \"OVERPAYMENT\", \"CO_EXCEEDED\",\n             \"TOTAL_MISMATCH\", \"RETAINAGE_ERROR\", \"PRIOR_PAYMENT_ERROR\",\n             \"WAIVER_MISSING\", \"DOUBLE_COUNT\", \"PERCENT_INCONSISTENT\",\n      \"severity\": \"HIGH\", \"MEDIUM\", or \"LOW\",\n      \"line\": document line or evidence identifier,\n      \"observed\": concise observed figures,\n      \"corrected\": concise corrected figures,\n      \"citation\": page/line citation,\n      \"correction\": concise correction\n    }\n  ]\n}\nUse PASS only when exceptions is empty. Do not infer fields that are absent.\n",
   "prompt_sha256": "e388ca666e717346a320fbb1711eb51da8db3e06b670eba60f206db43f993c4f",
   "protocol_version": "v06-scan-r1",
-  "repo_commit": "b5a3c55f9b5970ea3b9f2faf5d409340a42ab737",
+  "rendering": {
+    "char_pitch": 13,
+    "font_bold_path": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+    "font_bold_sha256": "f8aa70b5d4210d77624f5b5b5cf094fadf9fd019caf5b528fa5af42fc4ac43a5",
+    "font_path": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "font_sha256": "39c29931201f08dd89fdba4129c76288e6baeecf7c94fe4f6a757f2b50718b1b",
+    "font_size": 20,
+    "legibility_decode_mode": "guided_layout_replay_generation_gate; comparator remains image-only/blind",
+    "legibility_min_char_agreement": 0.995,
+    "line_pitch": 27,
+    "max_rotation_deg": 0.05,
+    "noise": "30-100 light-gray single-pixel speckles per page; no blur",
+    "page_height": 1024,
+    "page_width": 768,
+    "pages_per_task": 5,
+    "rotation_resample": "PIL nearest neighbour"
+  },
+  "repo_commit": "5cf2e898ba59b6ef42acd2e23aced72252761f08",
   "resource_caps": {
     "cpu_hours": 30.0,
     "cpu_threads": 4,
@@ -119,13 +138,20 @@
     "wall_hours": 72.0
   },
   "runtime": {
-    "binary_sha256": "recorded_after_build",
+    "binary_path": "/home/ubuntu/repos/plumb/artifacts/v06/llama.cpp/build-v06/bin/llama-server",
+    "binary_sha256": "fc4883bfd3b028b026c1b83e7a43a0cb6246ed9d09986a5e879cc0039ee96638",
+    "build": "cmake --build build-v06 --target llama-server -j 2",
+    "build_type": "Release",
+    "cmake": "cmake version 4.5.1",
     "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+    "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+    "configure": "cmake -S llama.cpp -B build-v06 -DGGML_NATIVE=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DBUILD_SHARED_LIBS=OFF",
     "endpoint": "http://127.0.0.1:18080/v1/chat/completions",
     "source": "ggml-org/llama.cpp",
     "tag": "v1.1.1",
     "tag_object": "731c011799cf4944c5655e333ff055c5b6a29902"
   },
+  "runtime_build_artifact_sha256": "5738cf2d42594d4503b85cc7be3cd2333f5aca9a6777aee411ae1c466cda5e8a",
   "sample_plan": {
     "audit_n_per_seed": 1000,
     "model_n_per_seed": 40,
@@ -350,5 +376,57 @@
     "machine": "x86_64",
     "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
     "python": "3.12.16 (main, Nov 24 2026, 16:58:06) [Clang 23.1.3 ]"
+  },
+  "token_context_feasibility": {
+    "context_tokens": 8192,
+    "fits_context": true,
+    "max_prompt_tokens_observed": 5273,
+    "max_total_tokens_observed": 5273,
+    "paper_feasible": true,
+    "projected_cpu_hours_400": 127.29551311028253,
+    "smoke_transport_ok": true,
+    "within_cpu_cap": false
+  },
+  "transport_smoke": {
+    "artifact_sha256": "865851af8c9ad0b43df615548a33036e545acd6419f62d841dc8260b737ca0a7",
+    "n": 1,
+    "no_benchmark_outputs_read": true,
+    "projected_cpu_hours_400": 127.29551311028253,
+    "rows": [
+      {
+        "completion_chars": null,
+        "finish_reason": "completed_first_train_transport",
+        "measurement_source": "pinned llama-server log plus /proc CPU rate probe; original two-call client was interrupted after the first completed transport because projection already exceeded the cap",
+        "no_completion_content_read": true,
+        "payload_bytes": null,
+        "server_cpu_probe": {
+          "cpu0": 996.95,
+          "cpu1": 1067.56,
+          "cpu_per_wall": 3.5274880597618945,
+          "delta": 70.6099999999999,
+          "memory": {
+            "VmHWM": 5230608384,
+            "VmRSS": 5167374336
+          },
+          "wall": 20.01707696914673
+        },
+        "server_cpu_rate_seconds_per_wall_second": 3.5274880597618945,
+        "server_cpu_seconds_estimated": 1145.6596179925427,
+        "server_log_eval_tokens": 16,
+        "server_log_stop_tokens": 5272,
+        "server_log_total_seconds": 324.78058,
+        "server_log_total_tokens": 5273,
+        "server_memory_after": {
+          "VmHWM": 5230608384,
+          "VmRSS": 5167374336
+        },
+        "task_id": "pay-v06-4242-844507620",
+        "train_split": true,
+        "transport_ok": true,
+        "usage": null,
+        "wall_seconds": 324.78058
+      }
+    ],
+    "transport_ok": true
   }
 }

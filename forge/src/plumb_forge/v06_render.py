@@ -343,6 +343,13 @@ def decode_page(png: bytes) -> dict:
     lines: list[str] = []
     qualities: list[float] = []
     first_top = probes[0][0]
+
+    # Decode all nominal grid rows in one vectorized template matrix operation.
+    # The cell ordering and scoring formula are unchanged; batching is a
+    # performance optimization only. Only visibly imperfect rows then pay the
+    # small integer displacement search.
+    specs = []
+    cells = []
     for top, bottom in bands:
         span = _band_xspan(binary, top, bottom)
         if span is None:
@@ -350,10 +357,16 @@ def decode_page(png: bytes) -> dict:
         _, maxx = span
         ncols = min(60, max(1, int(math.ceil((maxx - x0 + 1) / CHAR_PITCH))))
         nominal_y = yfirst + (top - first_top)
-        # Try the nominal grid cell first. Only visibly imperfect lines pay
-        # for the small x/y search; this preserves accuracy while keeping the
-        # legibility gate cheap enough to run before generation acceptance.
-        text, q = _decode_line_at(binary, x0, nominal_y, ncols, bold)
+        start = len(cells)
+        cells.extend(_cells(binary, x0, nominal_y, ncols))
+        specs.append((nominal_y, ncols, start, len(cells)))
+    all_chars, all_scores = _decode_batch(cells, bold)
+    for nominal_y, ncols, start, end in specs:
+        chars = all_chars[start:end]
+        scores = all_scores[start:end]
+        nonblank = [sc for ch, sc in zip(chars, scores) if ch != " "]
+        text = "".join(chars).rstrip()
+        q = sum(nonblank) / len(nonblank) if nonblank else 0.0
         if q < 0.985:
             variants = [(text, q)]
             # NEAREST-neighbour rotation moves a row by at most a couple of
@@ -367,6 +380,46 @@ def decode_page(png: bytes) -> dict:
         qualities.append(q)
     return {"lines": lines, "mean_char_score": sum(qualities) / len(qualities) if qualities else 0.0,
             "n_lines": len(lines)}
+
+
+def decode_page_guided(png: bytes, source_lines: list[str], x0: int, y0: int,
+                       bold: bool) -> dict:
+    """Generation-internal guided template decode at the replayed grid origin.
+
+    The blind comparator never uses this path. This gate verifies the pixels
+    themselves while using the generator's own layout metadata, because its
+    purpose is legibility acceptance rather than an OCR capability measurement.
+    """
+    img = Image.open(io.BytesIO(png)).convert("L")
+    binary = np.asarray(img) < 150
+    cells = []
+    lengths = []
+    for row, line in enumerate(source_lines):
+        lengths.append(len(line))
+        cells.extend(_cells(binary, x0, y0 + row * LINE_PITCH, len(line)))
+    chars, scores = _decode_batch(cells, bold)
+    lines_out = []
+    qualities = []
+    pos = 0
+    for n in lengths:
+        chs = chars[pos:pos + n]
+        scs = scores[pos:pos + n]
+        pos += n
+        nonblank = [sc for ch, sc in zip(chs, scs) if ch != " "]
+        lines_out.append("".join(chs).rstrip())
+        qualities.append(sum(nonblank) / len(nonblank) if nonblank else 1.0)
+    return {"lines": lines_out,
+            "mean_char_score": sum(qualities) / len(qualities) if qualities else 1.0,
+            "n_lines": len(lines_out)}
+
+
+def decode_packet_guided(rendered: RenderedPacket) -> dict:
+    pages = []
+    for png, lines, meta in zip(rendered.pngs, rendered.source_lines, rendered.layout["page_meta"]):
+        pages.append(decode_page_guided(png, lines, int(meta["x0"]), int(meta["y0"]), bool(meta["bold"])))
+    return {"pages": pages,
+            "mean_char_score": sum(p["mean_char_score"] for p in pages) / len(pages) if pages else 0.0,
+            "mode": "guided_layout_replay_generation_gate"}
 
 
 def decode_packet(pngs: list[bytes]) -> dict:
@@ -388,7 +441,7 @@ def legibility_check(task: Task, rendered: RenderedPacket | None = None) -> dict
     is strict about perception; it does not measure reconciliation difficulty.
     """
     rendered = rendered or render_packet(task)
-    decoded = decode_packet(rendered.pngs)
+    decoded = decode_packet_guided(rendered)
     page_results = []
     all_ok = layout_check(task)["ok"]
     for i, page in enumerate(decoded["pages"]):
@@ -410,4 +463,5 @@ def legibility_check(task: Task, rendered: RenderedPacket | None = None) -> dict
                              "mean_template_score": page["mean_char_score"]})
         all_ok = all_ok and ok
     return {"ok": all_ok, "threshold": LEGIBILITY_MIN_CHAR_AGREEMENT,
+            "decode_mode": decoded.get("mode"),
             "pages": page_results, "layout": layout_check(task)}

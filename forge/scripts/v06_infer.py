@@ -13,7 +13,6 @@ import base64
 import hashlib
 import json
 import os
-import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -63,6 +62,32 @@ def request_one(endpoint: str, images: list[Path], timeout: int = 1800) -> tuple
         return json.loads(resp.read().decode()), json.dumps(payload, sort_keys=True)
 
 
+def proc_cpu_seconds(pid: int | None) -> float | None:
+    if pid is None:
+        return None
+    try:
+        parts = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        ticks = os.sysconf(os.sysconf_names["SC_CLK_TCK"])
+        # fields after comm are state=3, so utime index 11 and stime 12 here
+        return (int(parts[11]) + int(parts[12])) / ticks
+    except Exception:
+        return None
+
+
+def proc_memory_bytes(pid: int | None) -> dict | None:
+    if pid is None:
+        return None
+    try:
+        vals = {}
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith(("VmRSS:", "VmHWM:")):
+                k, rest = line.split(":", 1)
+                vals[k] = int(rest.strip().split()[0]) * 1024
+        return vals
+    except Exception:
+        return None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--frame", type=Path, required=True, help="model frame JSONL with task_id,seed,image_paths")
@@ -73,6 +98,7 @@ def main() -> None:
     ap.add_argument("--mmproj-file", type=Path, required=True)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--start-index", type=int, default=0)
+    ap.add_argument("--server-pid", type=int, default=None, help="external server process used for exact CPU/RSS accounting")
     args = ap.parse_args()
 
     rows = [json.loads(x) for x in args.frame.read_text().splitlines() if x.strip()]
@@ -119,6 +145,8 @@ def main() -> None:
                 "started_at_utc": utcnow(),
             }
             cpu0 = time.process_time()
+            server_cpu0 = proc_cpu_seconds(args.server_pid)
+            server_mem0 = proc_memory_bytes(args.server_pid)
             wall0 = time.time()
             response = None
             for attempt in range(3):
@@ -133,6 +161,10 @@ def main() -> None:
             rec["finished_at_utc"] = utcnow()
             rec["wall_seconds"] = time.time() - wall0
             rec["cpu_seconds"] = time.process_time() - cpu0
+            server_cpu1 = proc_cpu_seconds(args.server_pid)
+            rec["server_cpu_seconds"] = None if server_cpu0 is None or server_cpu1 is None else server_cpu1 - server_cpu0
+            rec["server_memory_before"] = server_mem0
+            rec["server_memory_after"] = proc_memory_bytes(args.server_pid)
             if response is None:
                 rec["raw_completion"] = ""
                 rec["transport_failed"] = True

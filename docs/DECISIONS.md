@@ -2256,9 +2256,9 @@ quadruple; 20x1000 audit frame and 10x40 model frame; prompt hash; Decimal
 oracle tolerances; nuisance fields and direct-evidence exemptions; balancing
 failure fallback; mutation ordering; legibility threshold; power assumptions;
 resource caps; pinned Qwen2.5-VL model and mmproj hashes; llama.cpp commit;
-and the exact pre-registered readings. The llama-server binary hash is
-intentionally `recorded_after_build`, because the binary does not exist before
-it is compiled.
+and the exact pre-registered readings. The final pre-measurement freeze also
+records the compiled llama-server binary sha256, compiler, configure/build
+flags, rendering constants/font hashes, and the train-split transport smoke.
 
 Substantive contract changes, additive to earlier versions:
 
@@ -2292,6 +2292,39 @@ the audit family was replaced with SHA256-whitened quadruples recorded in
 registered frame. This is recorded because the inspection would have been a
 design-seed tuning channel if the draft seeds had been retained.
 
+
+**Design-seed inspection log.** Only D1/D2 and non-audit probe seeds were used
+for implementation repair. The inspections led to these pre-final-freeze
+harness corrections: vectorized template OCR; nearest-neighbour rather than
+blurred rotation; compressed G703 rows so the frozen grid cannot overflow;
+exact Decimal percent assignment in valid base forms; independent-oracle
+missing-input handling; and reduction of maximum rotation to 0.05 degrees so
+the quantitative legibility gate measures document content rather than
+pixel-grid aliasing. The legibility gate uses guided replay of the generator's
+own layout metadata solely for generation acceptance; the mandatory comparator
+remains blind/image-only. These changes occurred before the final freeze and
+before any registered audit frame artifact.
+
+**Freeze-order deviation, preserved.** An initial harness/freeze commit
+(`5cf2e89`) was made before the transport smoke because `cmake` was absent on
+the VM. No benchmark inference or completed registered audit artifact existed.
+The binary/runtime was then built, a train-split smoke was measured, the freeze
+was regenerated with the exact runtime and smoke fields, and this final freeze
+supersedes the initial one before registered measurement. The deviation is in
+the freeze artifact rather than hidden.
+
+**Train-split transport smoke and resource consequence.** The pinned runtime
+accepted the five train-split page images and completed the first transport in
+324.78058 server-log seconds with 5,273 total tokens, so the context fit. A
+20.017-second `/proc` steady-state probe measured 3.52749 server CPU-seconds
+per wall second; projecting the first completed request gives about 127.30
+CPU-hours for 400 calls, above the frozen 30 CPU-hour cap. Memory watermark was
+about 5.23 GB, within the 12 GB cap, and projected sequential wall time was
+about 36.09 hours, within 72 hours. Because CPU cost alone exceeds the cap,
+Gate 2 cannot proceed as `RESOURCE_INFEASIBLE`; no benchmark completion is or
+may be requested under this protocol. The smoke used only train-split tasks and
+no benchmark output content was read.
+
 **Interpretation discipline.** If `template_ocr_decimal` meets the frozen
 ceiling on the model frame, the terminal result is `PROGRAMMATICALLY_SOLVED`;
 the expensive model row is not run merely to decorate that negative result.
@@ -2300,7 +2333,9 @@ claim is allowed. A clean model pass would still be only a claim about the
 pinned Qwen2.5-VL-3B Q4_K_M on this synthetic packet against the frozen
 controls.
 
-**Effort to freeze.** Design amendment, implementation and dry-run harness
-validation only; 0 benchmark model calls, 0 GPU seconds, USD 0, no external
-labels. Exact generation/inference effort belongs in the post-measurement
-ledger, not here.
+**Effort to final pre-measurement freeze.** Design amendment, implementation,
+dry-run harness validation, public model download/hash check, local runtime
+build, and one completed train-split transport plus one interrupted
+train-split transport; 0 benchmark model calls, 0 GPU seconds, USD 0, no
+external labels. Exact generation/inference effort belongs in the
+post-measurement ledger, not here.

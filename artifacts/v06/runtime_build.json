@@ -1,0 +1,15 @@
+{
+  "binary_path": "/home/ubuntu/repos/plumb/artifacts/v06/llama.cpp/build-v06/bin/llama-server",
+  "binary_sha256": "fc4883bfd3b028b026c1b83e7a43a0cb6246ed9d09986a5e879cc0039ee96638",
+  "build": "cmake --build build-v06 --target llama-server -j 2",
+  "build_type": "Release",
+  "cmake": "cmake version 4.5.1",
+  "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+  "configure": "cmake -S llama.cpp -B build-v06 -DGGML_NATIVE=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DBUILD_SHARED_LIBS=OFF",
+  "created_at_utc": "2026-12-07T15:33:21Z",
+  "gpu_used": false,
+  "llama_cpp_commit": "1579b02545274244eb159d204218d8dfab37baf0",
+  "paid_api_usd": 0.0,
+  "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+  "schema": "plumb.v06_runtime_build/1"
+}
