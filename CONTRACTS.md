@@ -140,3 +140,78 @@ carry another version, or none, is an error.
 
 Pairwise, position-swapped, temp 0, majority ≥3, bootstrap CIs, kappa ≥ 0.85
 vs golden-100. Never for core verdicts.
+## 8. v0.6 scan-multidoc amendment (R28)
+
+v0.6 is additive; v0.2-v0.5 artifacts and rounding rules are unchanged. The
+v0.6 task is a five-page packet (G702, G703, change-order evidence,
+prior-payment evidence, lien-waiver evidence) rendered as 768x1024 PNG pages.
+The normalized model input never accompanies the model prompt.
+
+The v0.6 taxonomy replaces `PERCENT_OVERSTATED` with
+`PERCENT_INCONSISTENT` (LOW, weight 0.3). The printed three-decimal percent
+is compared with the cent-exact `cumulative/contract_amount` ratio in either
+direction; absolute tolerance is 0.0005 and equality is not an exception.
+Money comparisons retain the half-cent tolerance. Retainage is exact decimal
+half-up. Non-finite, missing, or negative-where-forbidden numeric input is
+schema-invalid. Signed corrections are valid evidence for `this_period`,
+`balance`, and `current_due`; contract, cumulative, percent, prior, retainage,
+waiver, and change-order amounts remain non-negative. `PRIOR_PAYMENT_ERROR` includes both current-due arithmetic
+and claimed prior payments unsupported by the prior-payment evidence total.
+The full machine-readable freeze is `artifacts/v06/freeze.json` and the
+implementation contract constants are `forge/src/plumb_forge/v06_spec.py`.
+
+### v0.6 artifact schemas
+
+`plumb.v06_freeze/1` fields: schema/protocol/benchmark versions, created UTC,
+code commit/tree hash, deviations, pinned model file names/bytes/sha256,
+mmproj, llama.cpp source commit/binary hash/compiler/flags, decoding, seed
+quadruples and derivation, sample plan/selection hash rule, prompt text/hash,
+resource caps and stop-rule hash, paper and measured token/context feasibility,
+power assumptions/readings, nuisance fields/tolerances/direct-evidence
+exemptions, balancing fallback, mutation ordering, stability size, rendering
+constants/font hashes/legibility threshold, oracle rounding/tolerance contract,
+and platform.
+
+`plumb.task_manifest/1` fields: seed quadruple, partition, n, frozen ordered
+task ids and their digest, normalized task digest, oracle-label digest, exact
+raw-page-image digest, nuisance-balancing report, direct-evidence exemption
+list, and exact image-hash collision count. The model-frame manifest uses the
+same schema with role `model_frame`, frame JSONL path/hash, seed list, and
+selection rule.
+
+`plumb.oracle_validation_v06/1` fields: frame size/seeds, production and
+independent oracle agreement counts/digests, schema-invalid cases, mutation
+suite rows and per-mutation summary in frozen hash order, layout/legibility
+checks, hand-written adversarial cases, correlated-misreading limitation, and
+pass/fail gate.
+
+`plumb.leak_audit_v06/1` fields: tasks/seeds, nuisance covariates and direct
+exemptions, per-class single-field and depth-3 multi-field leave-one-seed-out
+signed TPR-FPR values/rules, approximate simultaneous upper bounds, exact
+sign-flip sensitivity counts and Holm adjustment, inverse-propensity reweighted
+fallback, bound, verdict (`BOUNDED` or `NOT_BOUNDED`), and approximation
+limitations.
+
+`plumb.controls_v06/1` fields: arm name, implementation/source hashes,
+selection rule, n, metric summary, row-level scores or references, wall/CPU
+cost, and for `template_ocr_decimal` the programmatic-ceiling decision. The
+exact-frame pre-inference comparator uses role
+`exact_model_frame_preinference_comparator` and also carries the single-page
+G702 reconciliation ablation.
+
+`plumb.run_record/2` fields: task/seed/draw index, image/prompt/template
+hashes, model/projector hashes/bytes, endpoint/server binary hash, decoding,
+runtime, transport errors/retry count, raw completion exactly as returned,
+usage/finish reason, wall/client CPU/server CPU, server memory, and start/end
+UTC. No gold labels or repaired text are stored in a run record.
+
+`plumb.v06_verdict/1` fields: terminal verdict, gate evidence, model/control
+summaries when a model row exists, endpoints/multiplicity/power recalculation,
+frame-comparator evidence, zero-information status when no model row is run,
+cost/compute ledger, input/output hashes, deviations, and exact claims
+allowed/forbidden. Negative rows are never deleted.
+
+`plumb.v06_transport_smoke/1` fields: train-split-only status, no-benchmark
+attestation, transport rows, observed token/context use, memory, wall and CPU
+measurements or estimates labelled as such, projections for 400 calls, caps,
+and pass/fail resource interpretation.

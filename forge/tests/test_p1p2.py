@@ -100,6 +100,8 @@ def test_difficulty_gate_types():
         from plumb_forge.verify import oracle_gate
         assert oracle_gate(t.payapp, t.context, got)
     for et in ExceptionType:
+        if et == ExceptionType.PERCENT_INCONSISTENT:
+            continue  # v0.6-only; never injected into historical versions
         assert et in seen, et
 
 

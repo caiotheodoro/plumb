@@ -2238,3 +2238,197 @@ wall-seconds (Phi 99 calls, 25,297.0 CPU-s; Qwen `text-v2` 120 calls,
 CPU-seconds, 12,622.7 summed wall-seconds under contention. Selection
 smoke: 16 calls. GPU 0, USD 0, labels 0, no network call beyond the two
 public model files already on the VM.
+
+## R28. v0.6 scan-multidoc protocol freeze (pre-measurement)
+
+**Decision.** Benchmark v0.6 is a five-page scan/multidocument track with the
+nine-class taxonomy in which `PERCENT_INCONSISTENT` replaces
+`PERCENT_OVERSTATED`. The protocol freeze artifact is
+`artifacts/v06/freeze.json`; the machine-readable constants are
+`forge/src/plumb_forge/v06_spec.py`. The design and its adversarial critique
+are in `../research-unit-campaign/quality940/round28/plumb/design.md` and
+`design-critique.md`; the binding amendment block in the design is part of
+this decision. No benchmark model completion had been requested when the
+freeze artifact was written.
+
+The freeze records: whitened audit seed quadruples; model quadruples; train
+quadruple; 20x1000 audit frame and 10x40 model frame; prompt hash; Decimal
+oracle tolerances; nuisance fields and direct-evidence exemptions; balancing
+failure fallback; mutation ordering; legibility threshold; power assumptions;
+resource caps; pinned Qwen2.5-VL model and mmproj hashes; llama.cpp commit;
+and the exact pre-registered readings. The final pre-measurement freeze also
+records the compiled llama-server binary sha256, compiler, configure/build
+flags, rendering constants/font hashes, and the train-split transport smoke.
+
+Substantive contract changes, additive to earlier versions:
+
+- money fields must be finite, present and non-negative where forbidden;
+  missing/non-finite input is schema-invalid, never silently scored;
+- retainage is the exact decimal product of the printed figures, rounded
+  half-up to cents;
+- `PERCENT_INCONSISTENT` compares the printed three-decimal percent with the
+  cent-exact cumulative/contract ratio in either direction. The absolute
+  tolerance is 0.0005; equality is not an exception. Retainage rounding is
+  irrelevant to this class;
+- `PRIOR_PAYMENT_ERROR` includes claimed prior payments unsupported by the
+  prior-payment evidence page as well as current-due arithmetic;
+- change-order, waiver, and prior-payment checks use the evidence pages, not
+  merely convenient normalized context fields.
+
+Required amendments implemented structurally before freeze: a multi-field
+depth-bounded tree leakage probe beside the single-field scan; mandatory
+`template_ocr_decimal` sequenced before model inference; quantitative
+rendered-vs-source legibility gates; a 40-repeat stability audit; paper token
+budget before freeze; correlated-misreading limitation and hand-written
+oracle traps; explicit inverse-probability/reweighting fallback with
+`BALANCING_FAILED`; and exact mmproj/power/readings fields in the freeze.
+
+**Deviation prevented before registration.** During implementation smoke,
+small unregistered tasks were generated with the draft arithmetic audit-seed
+family `(6100+i,...)`. Those outputs were used only to fix harness defects,
+were not a registered audit measurement, and are not evidence. Before freeze
+the audit family was replaced with SHA256-whitened quadruples recorded in
+`v06_spec.py`; none of the smoke-generated draft-seed tasks is in the
+registered frame. This is recorded because the inspection would have been a
+design-seed tuning channel if the draft seeds had been retained.
+
+
+**Design-seed inspection log.** Only D1/D2 and non-audit probe seeds were used
+for implementation repair. The inspections led to these pre-final-freeze
+harness corrections: vectorized template OCR; nearest-neighbour rather than
+blurred rotation; compressed G703 rows so the frozen grid cannot overflow;
+exact Decimal percent assignment in valid base forms; independent-oracle
+missing-input handling; and reduction of maximum rotation to 0.05 degrees so
+the quantitative legibility gate measures document content rather than
+pixel-grid aliasing. The legibility gate uses guided replay of the generator's
+own layout metadata solely for generation acceptance; the mandatory comparator
+remains blind/image-only. These changes occurred before the final freeze and
+before any registered audit frame artifact.
+
+**Freeze-order deviation, preserved.** An initial harness/freeze commit
+(`5cf2e89`) was made before the transport smoke because `cmake` was absent on
+the VM. No benchmark inference or completed registered audit artifact existed.
+The binary/runtime was then built, a train-split smoke was measured, the freeze
+was regenerated with the exact runtime and smoke fields, and this final freeze
+supersedes the initial one before registered measurement. The deviation is in
+the freeze artifact rather than hidden.
+
+**Oracle-schema correction before registered generation.** Implementation review
+found that the first validation draft treated a negative SOV `balance` as
+malformed input. That made the injected `OVERPAYMENT` class unreachable because
+`balance = contract-cumulative` is necessarily negative on an overpaid line.
+Before any registered frame artifact completed, generation was stopped and both
+independent oracle implementations were corrected: `this_period`, `balance` and
+`current_due` are signed evidence; contract, cumulative, percent, prior,
+retainage, waiver and change-order amounts remain non-negative. The corrected
+contract is re-frozen before generation restart. The interrupted pre-correction
+process wrote no seed frame and is not measurement evidence.
+
+**Train-split transport smoke and resource consequence.** The pinned runtime
+accepted the five train-split page images and completed the first transport in
+324.78058 server-log seconds with 5,273 total tokens, so the context fit. A
+20.017-second `/proc` steady-state probe measured 3.52749 server CPU-seconds
+per wall second; projecting the first completed request gives about 127.30
+CPU-hours for 400 calls, above the frozen 30 CPU-hour cap. Memory watermark was
+about 5.23 GB, within the 12 GB cap, and projected sequential wall time was
+about 36.09 hours, within 72 hours. Because CPU cost alone exceeds the cap,
+Gate 2 cannot proceed as `RESOURCE_INFEASIBLE`; no benchmark completion is or
+may be requested under this protocol. The smoke used only train-split tasks and
+no benchmark output content was read.
+
+**Interpretation discipline.** If `template_ocr_decimal` meets the frozen
+ceiling on the model frame, the terminal result is `PROGRAMMATICALLY_SOLVED`;
+the expensive model row is not run merely to decorate that negative result.
+If leakage is not bounded or the oracle gate fails, no positive model skill
+claim is allowed. A clean model pass would still be only a claim about the
+pinned Qwen2.5-VL-3B Q4_K_M on this synthetic packet against the frozen
+controls.
+
+**Effort to final pre-measurement freeze.** Design amendment, implementation,
+dry-run harness validation, public model download/hash check, local runtime
+build, and one completed train-split transport plus one interrupted
+train-split transport; 0 benchmark model calls, 0 GPU seconds, USD 0, no
+external labels. Exact generation/inference effort belongs in the
+post-measurement ledger, not here.
+
+## R28A. v0.6 non-protocol measurement mechanics (pre-output)
+
+After the freeze and before any completed registered audit-frame artifact,
+three implementation mechanics were corrected without changing the frozen
+task distribution, oracle contract, prompt, seeds, tolerances, resource caps,
+or scoring rules:
+
+1. Rendering was made faster by caching the pixel-identical grayscale glyph
+   cells already produced by the frozen font/grid and by using PNG compression
+   level 1. A standalone equality check on a pre-change reference packet found
+   all five raw decoded page pixel arrays exactly identical. PNG byte hashes
+   can differ because compression encoding changed, so the protocol hashes
+   page pixels (`raw_sha256`) rather than compressed byte streams.
+2. Oracle validation, leakage probes, and exact-frame comparator execution
+   were parallelized to at most four local worker processes. Ordering is
+   deterministic because results are reassembled by frozen input/class order.
+3. Child-process CPU time is included in validation/leak/comparator effort
+   accounting. These changes affect measurement cost and implementation
+   correctness, not the registered measurement question.
+
+This entry is recorded before the first completed registered audit artifact.
+
+## R28B. v0.6 pre-registered balancing fallback implementation correction
+
+The first leak-audit artifact exposed a harness omission: the amended design's
+inverse-probability/reweighting fallback had been computed but not translated
+into the required explicit `BALANCING_FAILED` artifact or effective
+`BOUNDED_REWEIGHTED` interpretation. This was corrected after the unweighted
+leak outcome existed but before any model output; the correction does not
+change generation, the oracle, task selection, comparator predictions, or any
+score. It applies only the fallback rule frozen before generation. The raw
+unweighted `NOT_BOUNDED` result remains preserved in `leak_audit.json`; it is
+not erased or relabeled as a pass.
+
+## R28C. v0.6 corrective evidence and claim-status repair
+
+Independent verification found that the first-pass branch was not self-contained
+and that the inverse-propensity fallback could not be treated as boundedness
+validation. The corrective commit does not alter the frozen protocol, raw
+measurement bytes, transport artifact, comparator artifact, task frame, oracle
+semantics, or any score. It adds immutable preservation and clearer negative
+status instead:
+
+1. All 20,000 raw task rows and 20,000 metadata rows are preserved in a
+   deterministic compressed evidence archive with exact per-file sha256/byte
+   counts. The 2,000 model-frame PNGs remain uncommitted derivative renderer
+   outputs, but `v06_evidence.py verify` regenerates every one from the
+   committed raw rows and requires exact PNG-byte and decoded-pixel hash/size
+   equality. The exact small DejaVu font files/license are committed as
+   rendering inputs, with renderer fallback only when the original system path
+   is absent. Multi-GB llama.cpp/model weights remain external hash-pinned
+   inputs and are unnecessary for this no-inference verification path.
+2. The raw unweighted leak result `NOT_BOUNDED` and `BALANCING_FAILED` remain
+   negative feasibility facts. Because the same discrimination tree supplied
+   propensities and detector scores, because several audited fields are
+   post-injection consequences, and because the fallback translation was fixed
+   after the unweighted outcome existed, the reweighted table is downgraded to
+   a circular/post-treatment post hoc descriptive diagnostic. Nuisance
+   boundedness is `NOT_ESTABLISHED`. A valid generation-time control would
+   require a newly frozen protocol and regenerated frame; it cannot be
+   retrospectively imputed to this frozen frame.
+3. `context_only`, `rule_program_text_v1`, and `oracle_gold` are executed as
+   cheap deterministic controls on the exact 400-task frame. The unmodified
+   text-v1 rule program is called on the scan prompt; its parse failure is
+   recorded row-by-row as an explicit empty prediction rather than hard-coded
+   away. Model-dependent controls/endpoints and stability are explicitly
+   `NOT_RUN_RESOURCE_INFEASIBLE`, never silently absent.
+4. Terminal reporting now separates two facts that must not suppress each
+   other: benchmark model evidence is absent as `RESOURCE_INFEASIBLE`, while
+   the independent exact-frame instrument finding is `PROGRAMMATICALLY_SOLVED`
+   for the frozen synthetic packet only. Neither fact implies anything about
+   Qwen2.5-VL capability, real-world review, practitioner validity, or
+   frontier models.
+5. Future artifact writers carry full provenance and a hash of the complete
+   stop-rule object. The original freeze/ledger bytes are preserved; their
+   schema defects are corrected by reference in
+   `artifacts/v06/provenance_correction.json` rather than rewritten.
+
+This is post-measurement corrective documentation/provenance and control
+execution. It is not a new registered measurement arm and does not make the
+nuisance-boundedness defect disappear.

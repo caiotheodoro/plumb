@@ -1,0 +1,78 @@
+{
+  "benchmark_version": "0.6",
+  "code_commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_commit_at_creation": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+  "companion_for": "artifacts/v06/transport_smoke.json",
+  "companion_update_policy": "Never edit this companion in place. Any correction requires a new dated companion that cites this artifact's exact sha256.",
+  "created_at_utc": "2026-12-07T19:56:50.516616+00:00",
+  "deviations": [
+    "R28C corrective artifact: supplements and references immutable first-pass artifacts; it does not rewrite frozen evidence or measurement bytes.",
+    "R28C2 provenance correction: generated after the cited source commit; the output artifact is committed only in a successor artifact commit."
+  ],
+  "immutable_companion": true,
+  "original_artifact": {
+    "bytes": 2367,
+    "path": "artifacts/v06/transport_smoke.json",
+    "preservation": "ORIGINAL_BYTES_IMMUTABLE_NOT_REWRITTEN",
+    "schema": "plumb.v06_transport_smoke/1",
+    "sha256": "865851af8c9ad0b43df615548a33036e545acd6419f62d841dc8260b737ca0a7",
+    "sha256_binding": "SHA-256 computed over the exact preserved file bytes",
+    "verification_command": "sha256sum artifacts/v06/transport_smoke.json"
+  },
+  "protocol_version": "v06-scan-r1",
+  "schema": "plumb.v06_schema_deficient_provenance_companion/1",
+  "schema_deficiency": {
+    "correction_method": "additive immutable companion only; no original measurement/transport byte was altered",
+    "missing_common_fields_in_original": [
+      "code_commit",
+      "code_tree_sha256",
+      "benchmark_version",
+      "deviations"
+    ],
+    "original_note": "transport_smoke.json is schema-deficient first-pass evidence for the resource infeasibility stop; protocol_version was present in the original"
+  },
+  "source_provenance": {
+    "artifact_output_note": "The artifact was generated after the cited source commit. Output artifacts may be committed in a successor commit; this provenance identifies the exact post-commit source/input tree and does not claim that the output artifact was already present in that tree.",
+    "commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+    "creation_command": "cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py",
+    "git_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+    "git_tree_sha256_method": "git rev-parse HEAD^{tree}",
+    "non_output_tracked_differences_at_creation": [],
+    "observed_working_tree_file_bytes_sha256": "fb516659a458eb1136dcf0e61079b458042d934ae25f503038f328237857a5fb",
+    "observed_working_tree_file_bytes_sha256_algorithm": "SHA-256 over sorted `git ls-files` path names and working-tree bytes as `path NUL bytes NUL`; audit hint only, not a git object identity",
+    "post_commit_source_tree": true,
+    "regenerated_output_paths_excluded_from_source_diff": [
+      "artifacts/v06/corrective_verdict.json",
+      "artifacts/v06/leak_boundedness_correction.json",
+      "artifacts/v06/provenance_correction.json",
+      "artifacts/v06/runtime_build_provenance_companion.json",
+      "artifacts/v06/transport_smoke_provenance_companion.json"
+    ],
+    "reproduction_commands": [
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict --resource-infeasible --output-name corrective_verdict.json",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py"
+    ],
+    "source_inputs_match_commit": true,
+    "tracked_differences_vs_head_at_creation": [
+      "artifacts/v06/corrective_verdict.json"
+    ]
+  },
+  "supplied_common_provenance": {
+    "benchmark_version": "0.6",
+    "code_commit": "75f78601e12fa5a8d7bb44d04f18333946e690dd",
+    "code_tree_sha256": "0cc5dd8f654785d89050e6e8de84ba6f6f8a0ab1",
+    "derivation": "git log --format=%H -- artifacts/v06/transport_smoke.json; compare sha256(git show COMMIT:artifacts/v06/transport_smoke.json) with the current immutable artifact sha256",
+    "deviations": [
+      "D-R28-PROVENANCE-TRANSPORT-SCHEMA-01: the original artifact omitted required common provenance fields ['code_commit', 'code_tree_sha256', 'benchmark_version', 'deviations']; the omission is preserved and corrected only by this companion.",
+      "The archival commit/tree proves where the exact bytes are preserved in git history. It is not claimed to reconstruct the uncommitted working tree used while the original program executed."
+    ],
+    "inherited_freeze_deviations": [
+      "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased.",
+      "D-R28-ORACLE-SIGN-01: the first oracle-validation draft incorrectly schema-invalidated negative SOV balance, making OVERPAYMENT unreachable. Generation was stopped before any seed-frame artifact; both oracle implementations were corrected and the contract was re-frozen before restart."
+    ],
+    "protocol_version": "v06-scan-r1",
+    "semantics": "earliest commit/tree in current ancestry verified to contain the exact immutable artifact bytes; not asserted to be the original pre-commit execution working tree"
+  }
+}

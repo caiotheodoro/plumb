@@ -1,0 +1,38 @@
+{
+  "archive": {
+    "bytes": 12656556,
+    "file_count": 40,
+    "format": "deterministic tar.xz; tar metadata uid/gid/mtime zeroed; xz preset 6",
+    "path": "artifacts/v06/evidence/raw_audit_tasks_meta_v06.tar.xz",
+    "sha256": "d853341b28cbf470a2711924f628455cb433e6a327b90e74e0a518c45bf7f7e9",
+    "verified_exact": true
+  },
+  "code_commit_at_verification": "9308a89b233f8d63683d2462989186a7d4d01986",
+  "cpu_seconds": 49.76571851,
+  "created_at_utc": "2026-12-07T17:33:23.908157+00:00",
+  "decoded_raw_pixel_mismatches": 0,
+  "font_files_verified": 2,
+  "mismatch_examples": {
+    "missing_tasks": [],
+    "png": [],
+    "raw_pixel": []
+  },
+  "missing_frame_tasks": 0,
+  "model_frame": {
+    "bytes": 455520,
+    "path": "artifacts/v06/model_frame.jsonl",
+    "rows": 400,
+    "sha256": "853dce1a69672975805c026395ad3ef6bf84111b3a88a17a5e7873238e7ad3c9",
+    "verified_exact": true
+  },
+  "raw_task_meta_files_verified": 40,
+  "regenerated_png_exact_byte_mismatches": 0,
+  "regenerated_pngs_checked": 2000,
+  "schema": "plumb.v06_evidence_verification/1",
+  "tasks_loaded": 20000,
+  "uses_model_inference": false,
+  "uses_network": false,
+  "uses_untracked_production_artifacts": false,
+  "verification_pass": true,
+  "wall_seconds": 49.59685230255127
+}

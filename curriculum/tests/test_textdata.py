@@ -97,7 +97,8 @@ def _as_v01(t):
 
 
 def _bench(n=30):
-    types = list(ExceptionType)
+    from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES
+    types = list(HISTORICAL_EXCEPTION_TYPES)
     return [_task(seed=1000 + i, injections=(types[i % len(types)],))
             for i in range(n)]
 

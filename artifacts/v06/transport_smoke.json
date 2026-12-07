@@ -1,0 +1,60 @@
+{
+  "context_fit_observed": true,
+  "context_tokens": 8192,
+  "cpu_projection_exceeds_cap": true,
+  "created_at_utc": "2026-12-07T15:38:42Z",
+  "gpu_seconds": 0.0,
+  "interrupted_after_first_completed_transport": true,
+  "max_memory_bytes_observed": 5230608384,
+  "memory_within_cap": true,
+  "n": 1,
+  "no_benchmark_outputs_read": true,
+  "observed_total_tokens_first_request": 5273,
+  "paid_api_usd": 0.0,
+  "projected_cpu_hours_400": 127.29551311028253,
+  "projected_wall_hours_400": 36.086731111111106,
+  "projection_method": "first completed request wall seconds multiplied by steady-state server CPU-per-wall measured over 20.017 s of the second train-split prompt; approximate but a 4x margin below the cap is impossible",
+  "protocol_version": "v06-scan-r1",
+  "reason_for_interruption": "projected CPU cost already exceeded the frozen cap; completing a second identical train-split transport would not change the resource decision",
+  "reserved_output_system_tokens": 896,
+  "resource_cap_cpu_hours": 30.0,
+  "resource_cap_ram_gb": 12.0,
+  "rows": [
+    {
+      "completion_chars": null,
+      "finish_reason": "completed_first_train_transport",
+      "measurement_source": "pinned llama-server log plus /proc CPU rate probe; original two-call client was interrupted after the first completed transport because projection already exceeded the cap",
+      "no_completion_content_read": true,
+      "payload_bytes": null,
+      "server_cpu_probe": {
+        "cpu0": 996.95,
+        "cpu1": 1067.56,
+        "cpu_per_wall": 3.5274880597618945,
+        "delta": 70.6099999999999,
+        "memory": {
+          "VmHWM": 5230608384,
+          "VmRSS": 5167374336
+        },
+        "wall": 20.01707696914673
+      },
+      "server_cpu_rate_seconds_per_wall_second": 3.5274880597618945,
+      "server_cpu_seconds_estimated": 1145.6596179925427,
+      "server_log_eval_tokens": 16,
+      "server_log_stop_tokens": 5272,
+      "server_log_total_seconds": 324.78058,
+      "server_log_total_tokens": 5273,
+      "server_memory_after": {
+        "VmHWM": 5230608384,
+        "VmRSS": 5167374336
+      },
+      "task_id": "pay-v06-4242-844507620",
+      "train_split": true,
+      "transport_ok": true,
+      "usage": null,
+      "wall_seconds": 324.78058
+    }
+  ],
+  "schema": "plumb.v06_transport_smoke/1",
+  "total_wall_seconds": 324.78058,
+  "transport_ok": true
+}

@@ -1,0 +1,61 @@
+{
+  "schema": "plumb.v06_branch_scope/1",
+  "protocol_version": "v06-scan-r1",
+  "benchmark_version": "0.6",
+  "created_at_utc": "2026-12-07T18:00:00+00:00",
+  "merge_base_with_origin_main_at_correction": "b5a3c55f9b5970ea3b9f2faf5d409340a42ab737",
+  "scope_explanation": {
+    "why_diff_is_broader_than_v06_corrective_files": "The branch merge-base predates the earlier PLUMB v0.1-v0.5 substrate and the first-pass v0.6 scan implementation. Those files are part of the self-contained benchmark lineage needed to interpret and rerun the v0.6 scan; they are not new corrective evidence and are not rewritten by R28C.",
+    "no_pr_or_merge": true,
+    "corrective_files": [
+      "forge/scripts/v06_evidence.py",
+      "forge/scripts/v06_corrective_artifacts.py",
+      "forge/scripts/v06_record_runtime.py",
+      "forge/tests/test_v06_corrective_artifacts.py",
+      "artifacts/v06/evidence/",
+      "artifacts/v06/fonts/",
+      "artifacts/v06/corrective_verdict.json",
+      "artifacts/v06/leak_boundedness_correction.json",
+      "artifacts/v06/provenance_correction.json",
+      "artifacts/v06/corrective_validation_summary.json",
+      "artifacts/v06/corrective_validate.log",
+      "artifacts/v06/score_rows_context_only.jsonl",
+      "artifacts/v06/score_rows_rule_program_text_v1.jsonl",
+      "artifacts/v06/score_rows_oracle_gold.jsonl"
+    ],
+    "first_pass_measurement_files_preserved_not_rewritten": [
+      "artifacts/v06/frame_comparator.json",
+      "artifacts/v06/oracle_validation.json",
+      "artifacts/v06/leak_audit.json",
+      "artifacts/v06/balancing_failed.json",
+      "artifacts/v06/transport_smoke.json",
+      "artifacts/v06/runtime_build.json",
+      "artifacts/v06/verdict.json",
+      "artifacts/v06/score_rows_template_ocr_decimal.jsonl",
+      "artifacts/v06/score_rows_single_page_g702_decimal.jsonl",
+      "artifacts/v06/score_rows_always_pass.jsonl",
+      "artifacts/v06/score_rows_flag_all.jsonl",
+      "artifacts/v06/score_rows_flag_high.jsonl",
+      "artifacts/v06/score_rows_constant_train_best.jsonl"
+    ],
+    "external_inputs_not_committed": [
+      "llama.cpp source/build outputs",
+      "public model weights"
+    ],
+    "external_input_policy": "Pinned by exact source revision/tag plus sha256 and byte counts in freeze.json; not needed for the no-inference evidence verification path.",
+    "derivative_images_not_committed": "The 2000 model-frame PNGs are deterministic renderer outputs. Their exact byte and decoded-pixel hashes are verified from the committed raw task/meta archive, exact fonts, renderer source, and locked dependency environment; committing 100 MB of derivative images is unnecessary."
+  },
+  "artifact_classes": {
+    "raw_structured_evidence": "20,000 task/meta JSONL rows committed byte-for-byte in raw_audit_tasks_meta_v06.tar.xz because they are immutable measurement inputs and compact.",
+    "font_inputs": "Two DejaVu font files and license committed because renderer output depends on their bytes and they are small/license-redistributable.",
+    "measurement_outputs": "First-pass comparator/oracle/leak/transport/runtime/control score rows are evidence and are hash-preserved rather than rewritten.",
+    "corrective_outputs": "Corrective verdict, deterministic control rows, provenance/boundedness corrections, evidence verification, and validation logs are explicitly labelled R28C supplements.",
+    "external_build_inputs": "Large downloadable inputs are pinned by hash and byte count but not vendored."
+  },
+  "model_inference_performed": false,
+  "completion_content_inspected": false,
+  "paid_api_use": false,
+  "deviations": [
+    "R28C scope/provenance clarification artifact; it changes no measurement bytes."
+  ]
+}

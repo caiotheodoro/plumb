@@ -1,0 +1,76 @@
+{
+  "gate_pass": true,
+  "disagreements": 0,
+  "mutations": {
+    "line_arithmetic_plus_cent": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "balance_plus_cent": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "completed_stored_plus_cent": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "retainage_plus_cent": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "percent_inconsistency_low": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "percent_inconsistency_high": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "unbacked_prior_payment_increase": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "unbacked_prior_payment_decrease": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "nan_money": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "missing_money": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "waiver_mismatch": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "wrong_change_order_entitlement": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "duplicated_change_order": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    },
+    "noop": {
+      "ok": 100,
+      "total": 100,
+      "pass": true
+    }
+  }
+}

@@ -1,0 +1,433 @@
+{
+  "balancing_fallback": "inverse_probability_weighted_audit_PLUS_BALANCING_FAILED_no_positive_claim_unless_reweighted_bounded",
+  "benchmark_version": "0.6",
+  "code_commit": "d1efee194de0905f3ec16c8186da355bec737ace",
+  "code_tree_sha256": "889c6d5b4e7e0e30bcdae5bce034322eaa3fe31a732889e1c05f4af8cad34bec",
+  "created_at_utc": "2026-12-07T15:59:54.945632+00:00",
+  "decoding": {
+    "context_tokens": 8192,
+    "max_tokens": 384,
+    "repeat_penalty": 1.0,
+    "seed": 0,
+    "temperature": 0.0,
+    "top_k": 1,
+    "top_p": 1.0
+  },
+  "deviations": [
+    "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased.",
+    "D-R28-ORACLE-SIGN-01: the first oracle-validation draft incorrectly schema-invalidated negative SOV balance, making OVERPAYMENT unreachable. Generation was stopped before any seed-frame artifact; both oracle implementations were corrected and the contract was re-frozen before restart."
+  ],
+  "direct_evidence_exemptions": [
+    "line.cumulative vs line.contract_amount",
+    "line.percent_complete vs cumulative/contract_amount",
+    "change_order.applied_amount vs approved_amount",
+    "payapp.current_due vs waiver_amount",
+    "payapp.prior_payments vs prior-payment evidence total"
+  ],
+  "models": [
+    {
+      "files": [
+        {
+          "bytes": 1929901056,
+          "name": "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
+          "sha256": "d02fe9b69ad8cadbbd228e387667af66612c44bed29ffc8eb1e7caf9ac486c12"
+        },
+        {
+          "bytes": 844757728,
+          "name": "mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf",
+          "sha256": "980c9b2f78c04e6cff93d277ada09e768394f112d75db3b4e9dea8a69f9fb904"
+        }
+      ],
+      "id": "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF",
+      "license": "Apache-2.0",
+      "revision": "5037fcf163dd95d1e41d1974465f0898ed108ca2"
+    }
+  ],
+  "mutation_ordering": "first five eligible forms in sha256('plumb-v06:'+task_id) order per seed and mutation type",
+  "nuisance_fields": [
+    "application_size_decile",
+    "line_count",
+    "change_order_count",
+    "state",
+    "template_id",
+    "waiver_present",
+    "prior_payment_ratio_bucket",
+    "cents_digit_pair_bucket",
+    "first_line_position_bucket",
+    "difficulty_decile",
+    "current_due_bucket",
+    "waiver_amount_bucket"
+  ],
+  "nuisance_tolerances": {
+    "fallback": "inverse_probability_weighted_audit_PLUS_BALANCING_FAILED_no_positive_claim_unless_reweighted_bounded",
+    "marginal_abs_difference": 0.03,
+    "max_generation_attempts_per_task": 40
+  },
+  "oracle_contract": {
+    "money_tolerance": 0.005,
+    "percent_rounding_semantics": "printed three-decimal percent compared with cent-exact cumulative/contract; boundary equality is not an exception; no retainage rounding involved",
+    "percent_tolerance": 0.0005,
+    "retainage_rounding": "Decimal exact product of printed figures, ROUND_HALF_UP to cents",
+    "schema_invalid": "non-finite, missing, unit-inconsistent, or negative-where-forbidden numeric fields; signed evidence is allowed for this_period, balance and current_due"
+  },
+  "paper_token_budget": {
+    "context_tokens": 8192,
+    "estimated_prompt_text_tokens": 650,
+    "estimated_total": 6726,
+    "estimated_vision_tokens": 5180,
+    "page_height": 1024,
+    "page_width": 768,
+    "pages_per_task": 5,
+    "paper_feasible": true,
+    "reserved_output_and_system_tokens": 896,
+    "vision_cells_per_page": 1036
+  },
+  "power_assumptions": {
+    "binding_recalculation": "after generation but before unblinding model outputs; frame cannot be enlarged post hoc",
+    "cluster_limitation": "10 generator seeds support only coarse seed-level inference; hierarchical bootstrap and leave-one-seed-out are primary uncertainty statements",
+    "design_cell": {
+      "exact_conditional_power": 0.951,
+      "n": 400,
+      "p01_control_correct_model_wrong": 0.1,
+      "p10_model_correct_control_wrong": 0.2
+    },
+    "one_sided_alpha": 0.025,
+    "primary_binary_endpoint": "paired verdict correctness, model minus constant_train_best"
+  },
+  "pre_registered_readings": {
+    "flag_all_floor_always_printed": true,
+    "natural_prevalence_retained": true,
+    "negative_result_is_evidence": true,
+    "positive_requires": [
+      "independent oracle agreement gate passes",
+      "single-field and multi-field nuisance leak audits are BOUNDED",
+      "template_ocr_decimal implemented and does not dominate or solve the track",
+      "all four Holm-adjusted primary endpoints reject",
+      "precision and false-positive gates pass",
+      "located recall lower seed-cluster bootstrap bound above zero",
+      "stability repeat does not show material raw-output disagreement"
+    ],
+    "stability_min_detection_note": "40 repeats give probability at least about 0.985 of seeing a flip when per-item flip probability is 0.10 under independence"
+  },
+  "prompt": "You are reviewing a construction payment application packet.\nThe packet has five page images: G702 summary, G703 schedule of values,\nchange-order evidence, prior-payment evidence, and lien-waiver evidence.\nReview the documents, cross-check arithmetic and evidence, and report only\nexceptions supported by the packet.\n\nReturn exactly one JSON object and no other text:\n{\n  \"verdict\": \"PASS\" or \"FLAG\",\n  \"exceptions\": [\n    {\n      \"type\": one of \"MATH_ERROR\", \"OVERPAYMENT\", \"CO_EXCEEDED\",\n             \"TOTAL_MISMATCH\", \"RETAINAGE_ERROR\", \"PRIOR_PAYMENT_ERROR\",\n             \"WAIVER_MISSING\", \"DOUBLE_COUNT\", \"PERCENT_INCONSISTENT\",\n      \"severity\": \"HIGH\", \"MEDIUM\", or \"LOW\",\n      \"line\": document line or evidence identifier,\n      \"observed\": concise observed figures,\n      \"corrected\": concise corrected figures,\n      \"citation\": page/line citation,\n      \"correction\": concise correction\n    }\n  ]\n}\nUse PASS only when exceptions is empty. Do not infer fields that are absent.\n",
+  "prompt_sha256": "e388ca666e717346a320fbb1711eb51da8db3e06b670eba60f206db43f993c4f",
+  "protocol_version": "v06-scan-r1",
+  "rendering": {
+    "char_pitch": 13,
+    "font_bold_path": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
+    "font_bold_sha256": "f8aa70b5d4210d77624f5b5b5cf094fadf9fd019caf5b528fa5af42fc4ac43a5",
+    "font_path": "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "font_sha256": "39c29931201f08dd89fdba4129c76288e6baeecf7c94fe4f6a757f2b50718b1b",
+    "font_size": 20,
+    "legibility_decode_mode": "guided_layout_replay_generation_gate; comparator remains image-only/blind",
+    "legibility_min_char_agreement": 0.995,
+    "line_pitch": 27,
+    "max_rotation_deg": 0.05,
+    "noise": "30-100 light-gray single-pixel speckles per page; no blur",
+    "page_height": 1024,
+    "page_width": 768,
+    "pages_per_task": 5,
+    "rotation_resample": "PIL nearest neighbour"
+  },
+  "repo_commit": "d1efee194de0905f3ec16c8186da355bec737ace",
+  "resource_caps": {
+    "cpu_hours": 30.0,
+    "cpu_threads": 4,
+    "generation_extra_threads": 4,
+    "ram_gb": 12.0,
+    "server_processes": 1,
+    "wall_hours": 72.0
+  },
+  "runtime": {
+    "binary_path": "/home/ubuntu/repos/plumb/artifacts/v06/llama.cpp/build-v06/bin/llama-server",
+    "binary_sha256": "fc4883bfd3b028b026c1b83e7a43a0cb6246ed9d09986a5e879cc0039ee96638",
+    "build": "cmake --build build-v06 --target llama-server -j 2",
+    "build_type": "Release",
+    "cmake": "cmake version 4.5.1",
+    "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+    "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+    "configure": "cmake -S llama.cpp -B build-v06 -DGGML_NATIVE=ON -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DBUILD_SHARED_LIBS=OFF",
+    "endpoint": "http://127.0.0.1:18080/v1/chat/completions",
+    "source": "ggml-org/llama.cpp",
+    "tag": "v1.1.1",
+    "tag_object": "731c011799cf4944c5655e333ff055c5b6a29902"
+  },
+  "runtime_build_artifact_sha256": "5738cf2d42594d4503b85cc7be3cd2333f5aca9a6777aee411ae1c466cda5e8a",
+  "sample_plan": {
+    "audit_n_per_seed": 1000,
+    "model_n_per_seed": 40,
+    "model_seeds": 10,
+    "selection": "sha256(\"plumb-v06:\"+task_id) ascending within each seed"
+  },
+  "schema": "plumb.v06_freeze/1",
+  "seeds": {
+    "audit": [
+      [
+        1268769688,
+        722826635,
+        1814857045,
+        1720146968
+      ],
+      [
+        1186696959,
+        884850851,
+        1517008038,
+        1183762253
+      ],
+      [
+        421017026,
+        1980834885,
+        358126657,
+        1119636352
+      ],
+      [
+        999927520,
+        619451633,
+        980230755,
+        1079231213
+      ],
+      [
+        1711398987,
+        826137202,
+        294197418,
+        1063863700
+      ],
+      [
+        145808082,
+        670636486,
+        990303109,
+        995865568
+      ],
+      [
+        232139348,
+        603093722,
+        665833993,
+        1557820025
+      ],
+      [
+        1750880678,
+        1251966867,
+        142362636,
+        1876696032
+      ],
+      [
+        747416323,
+        1007557899,
+        1654295403,
+        849478896
+      ],
+      [
+        671234637,
+        307733558,
+        576159759,
+        1145448103
+      ],
+      [
+        512547138,
+        1261046713,
+        1422263397,
+        1848343211
+      ],
+      [
+        1020441617,
+        68370948,
+        682750301,
+        728507370
+      ],
+      [
+        613999658,
+        508900267,
+        153888003,
+        1682105975
+      ],
+      [
+        1739524578,
+        1991262910,
+        483552700,
+        710398064
+      ],
+      [
+        6853393,
+        126456573,
+        1859913883,
+        964245216
+      ],
+      [
+        1135072901,
+        45176435,
+        19888907,
+        1982005500
+      ],
+      [
+        1823123796,
+        1778350055,
+        282401515,
+        527783293
+      ],
+      [
+        35148258,
+        1110987028,
+        1381990246,
+        1788943657
+      ],
+      [
+        1815210022,
+        973514152,
+        1682787367,
+        1446879836
+      ],
+      [
+        1709995329,
+        1933232992,
+        1353359487,
+        1476571510
+      ]
+    ],
+    "bootstrap": 11,
+    "design": [
+      [
+        9101,
+        9303,
+        9404,
+        9505
+      ],
+      [
+        9102,
+        9304,
+        9405,
+        9506
+      ]
+    ],
+    "model_eval": [
+      [
+        1268769688,
+        722826635,
+        1814857045,
+        1720146968
+      ],
+      [
+        1186696959,
+        884850851,
+        1517008038,
+        1183762253
+      ],
+      [
+        421017026,
+        1980834885,
+        358126657,
+        1119636352
+      ],
+      [
+        999927520,
+        619451633,
+        980230755,
+        1079231213
+      ],
+      [
+        1711398987,
+        826137202,
+        294197418,
+        1063863700
+      ],
+      [
+        145808082,
+        670636486,
+        990303109,
+        995865568
+      ],
+      [
+        232139348,
+        603093722,
+        665833993,
+        1557820025
+      ],
+      [
+        1750880678,
+        1251966867,
+        142362636,
+        1876696032
+      ],
+      [
+        747416323,
+        1007557899,
+        1654295403,
+        849478896
+      ],
+      [
+        671234637,
+        307733558,
+        576159759,
+        1145448103
+      ]
+    ],
+    "seed_derivation": "audit streams SHA256-whitened from PLUMB-V06-SCAN audit i stream j; fixed before registered measurement",
+    "shuffle": 11,
+    "train": [
+      4242,
+      304,
+      404,
+      707
+    ]
+  },
+  "shuffle_permutations": 10000,
+  "stability_repeat_n": 40,
+  "stop_rules_sha256": "614da2e646f39bb157976f7d5ec0561a26b3923b3d4c4c682e91059847dc2517",
+  "system": {
+    "cpu": "x86_64",
+    "machine": "x86_64",
+    "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+    "python": "3.12.16 (main, Nov 24 2026, 16:58:06) [Clang 23.1.3 ]"
+  },
+  "token_context_feasibility": {
+    "context_tokens": 8192,
+    "fits_context": true,
+    "max_prompt_tokens_observed": 5273,
+    "max_total_tokens_observed": 5273,
+    "paper_feasible": true,
+    "projected_cpu_hours_400": 127.29551311028253,
+    "smoke_transport_ok": true,
+    "within_cpu_cap": false
+  },
+  "transport_smoke": {
+    "artifact_sha256": "865851af8c9ad0b43df615548a33036e545acd6419f62d841dc8260b737ca0a7",
+    "n": 1,
+    "no_benchmark_outputs_read": true,
+    "projected_cpu_hours_400": 127.29551311028253,
+    "rows": [
+      {
+        "completion_chars": null,
+        "finish_reason": "completed_first_train_transport",
+        "measurement_source": "pinned llama-server log plus /proc CPU rate probe; original two-call client was interrupted after the first completed transport because projection already exceeded the cap",
+        "no_completion_content_read": true,
+        "payload_bytes": null,
+        "server_cpu_probe": {
+          "cpu0": 996.95,
+          "cpu1": 1067.56,
+          "cpu_per_wall": 3.5274880597618945,
+          "delta": 70.6099999999999,
+          "memory": {
+            "VmHWM": 5230608384,
+            "VmRSS": 5167374336
+          },
+          "wall": 20.01707696914673
+        },
+        "server_cpu_rate_seconds_per_wall_second": 3.5274880597618945,
+        "server_cpu_seconds_estimated": 1145.6596179925427,
+        "server_log_eval_tokens": 16,
+        "server_log_stop_tokens": 5272,
+        "server_log_total_seconds": 324.78058,
+        "server_log_total_tokens": 5273,
+        "server_memory_after": {
+          "VmHWM": 5230608384,
+          "VmRSS": 5167374336
+        },
+        "task_id": "pay-v06-4242-844507620",
+        "train_split": true,
+        "transport_ok": true,
+        "usage": null,
+        "wall_seconds": 324.78058
+      }
+    ],
+    "transport_ok": true
+  }
+}

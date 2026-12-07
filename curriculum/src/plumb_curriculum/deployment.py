@@ -143,7 +143,8 @@ class DeploymentProfile:
         rng = random.Random(seed)
         k, b = rng.choice(cells)
         lo, hi = BIN_RANGES[b]
-        types = list(ExceptionType)
+        from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES
+        types = list(HISTORICAL_EXCEPTION_TYPES)
         rng.shuffle(types)
         inj = types[:k]
         return Proposal(

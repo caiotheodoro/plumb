@@ -25,7 +25,7 @@ if str(_FORGE_SRC) not in sys.path:
     sys.path.insert(0, str(_FORGE_SRC))
 
 from plumb_forge.schema import (  # noqa: E402
-    ExceptionType,
+    ExceptionType, HISTORICAL_EXCEPTION_TYPES,
     Exception_,
     Severity,
     Task,
@@ -177,7 +177,7 @@ def mock_predictor(mode: str = "oracle", seed: int = 0, drop_rate: float = 0.0,
                 if rng.random() >= miss_rate]
         if phantom_rate and rng.random() < phantom_rate:
             present = {e.type for e in kept}
-            free = [t for t in ExceptionType if t not in present]
+            free = [t for t in HISTORICAL_EXCEPTION_TYPES if t not in present]
             if free:
                 t = rng.choice(free)
                 kept.append(Exception_(

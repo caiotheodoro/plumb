@@ -1,0 +1,20 @@
+{
+  "benchmark_version": "0.6",
+  "code_commit": "744fb91cfb93d6cd7b25ce5596503224d7c69344",
+  "code_tree_sha256": "c6e8b240bbc41bbb2b05584667f0423b86f228d2cee7fd9099c779cd00345431",
+  "created_at_utc": "2026-12-07T16:17:25.715507+00:00",
+  "deviations": [],
+  "effective_leak_verdict": "BOUNDED_REWEIGHTED",
+  "failing_unweighted_classes": [
+    "DOUBLE_COUNT",
+    "OVERPAYMENT",
+    "PRIOR_PAYMENT_ERROR"
+  ],
+  "interpretation": "The unweighted nuisance distribution failed the frozen bound. Inverse-probability reweighting is the pre-registered fallback, not evidence that the unweighted frame passed.",
+  "leak_audit_sha256": "9fe0d63a4a21cbb09f2b7948077fe6a5fe6d4caca47ab118f3f93be4958a0017",
+  "protocol_version": "v06-scan-r1",
+  "reweighted_boundedness_pass": true,
+  "schema": "plumb.balancing_failed_v06/1",
+  "unweighted_leak_verdict": "NOT_BOUNDED",
+  "verdict": "BALANCING_FAILED"
+}

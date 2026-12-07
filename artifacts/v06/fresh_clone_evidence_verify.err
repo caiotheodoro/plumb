@@ -1,0 +1,20 @@
+Using CPython 3.15.2
+Creating virtual environment at: .venv
+   Building plumb-forge @ file:///tmp/plumb-fresh-r28c/forge
+INFO add_decision: Id::<PubGrubPackage>(0) @ 0a0.dev0 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(1) @ 1.33.0 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(2) @ 26.4 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(3) @ 1.1.1 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(4) @ 1.7.0 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(5) @ 0.15.3 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(6) @ 2026.9.21.13 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(0) @ 0a0.dev0 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(1) @ 1.33.0 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(2) @ 0.6 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(3) @ 26.4 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(4) @ 1.1.1 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(5) @ 1.7.0 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(6) @ 0.15.3 without checking dependencies    
+INFO add_decision: Id::<PubGrubPackage>(7) @ 2026.9.21.13 without checking dependencies    
+      Built plumb-forge @ file:///tmp/plumb-fresh-r28c/forge
+Installed 14 packages in 35ms

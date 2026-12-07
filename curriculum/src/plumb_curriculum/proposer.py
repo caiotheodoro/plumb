@@ -20,7 +20,7 @@ import re
 import urllib.request
 from abc import ABC, abstractmethod
 
-from plumb_forge.schema import ExceptionType
+from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES, ExceptionType
 
 from .schema import Proposal, Scaffold, schema_description
 
@@ -193,7 +193,7 @@ class MockProposer(Proposer):
             n_exc = rng.choices(counts, weights=weights, k=1)[0]
             difficulty = max(0.0, min(1.0, rng.gauss(prof.difficulty_mean,
                                                      prof.difficulty_std)))
-            injections = [ExceptionType(rng.choice(list(ExceptionType)))
+            injections = [ExceptionType(rng.choice(list(HISTORICAL_EXCEPTION_TYPES)))
                           for _ in range(n_exc)]
             return Proposal(
                 seed=seed, n_lines=rng.randint(4, 8), n_decoy=rng.randint(0, 2),
@@ -202,7 +202,7 @@ class MockProposer(Proposer):
                 state=rng.choice(["DEFAULT", "CA", "TX", "WA"]),
                 rationale="(mock proposer — deployment-marginal baseline)")
         n_exc = rng.choice([0, 1, 1, 2])
-        injections = [ExceptionType(rng.choice(list(ExceptionType)))
+        injections = [ExceptionType(rng.choice(list(HISTORICAL_EXCEPTION_TYPES)))
                       for _ in range(n_exc)]
         return Proposal(
             seed=seed,

@@ -69,7 +69,8 @@ class CurriculumRecord(BaseModel):
 
 def schema_description() -> str:
     """Human-readable JSON schema for the proposer prompt."""
-    types = [e.value for e in ExceptionType]
+    from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES
+    types = [e.value for e in HISTORICAL_EXCEPTION_TYPES]
     return (
         '{"seed": <int>, "n_lines": <int 4-8>, "n_decoy": <int 0-3>, '
         '"n_exceptions": <int 0-2>, "injections": [<0-2 of '

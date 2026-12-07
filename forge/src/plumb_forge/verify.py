@@ -29,6 +29,7 @@ _SEV = {
     ExceptionType.WAIVER_MISSING: Severity.MEDIUM,
     ExceptionType.DOUBLE_COUNT: Severity.MEDIUM,
     ExceptionType.PERCENT_OVERSTATED: Severity.LOW,
+    ExceptionType.PERCENT_INCONSISTENT: Severity.LOW,
 }
 
 

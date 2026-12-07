@@ -1,0 +1,30 @@
+0.00.001.195 I srv  llama_server: initializing ...
+0.00.002.634 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.004.505 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.007.021 I srv    load_model: loading model '/home/ubuntu/repos/plumb/artifacts/v06/models/Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf'
+0.00.714.464 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.995.199 I cmn          init: llama threadpool init, n_threads = 4
+0.03.162.852 W load_hparams: Qwen-VL models require at minimum 1024 image tokens to function correctly on grounding tasks
+0.03.162.863 W load_hparams: if you encounter problems with accuracy, try adding --image-min-tokens 1024
+0.03.162.863 W load_hparams: more info: https://github.com/ggml-org/llama.cpp/issues/16842
+
+0.03.661.444 I srv    load_model: loaded multimodal model, '/home/ubuntu/repos/plumb/artifacts/v06/models/mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf'
+0.03.950.082 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'
+0.03.953.159 I srv  server_run_i: model loaded
+0.03.953.261 I srv  server_on_li: listening on http://127.0.0.1:18080
+0.22.467.815 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.22.467.914 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.26.762.642 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =    248, progress = 0.05, t =   4.29 s / 57.75 tokens per second
+1.28.017.281 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   1249, progress = 0.24, t =  65.55 s / 19.05 tokens per second
+2.28.474.785 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   2250, progress = 0.43, t = 126.01 s / 17.86 tokens per second
+3.34.024.088 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   3251, progress = 0.62, t = 191.56 s / 16.97 tokens per second
+4.39.832.727 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =   4252, progress = 0.81, t = 257.36 s / 16.52 tokens per second
+5.47.248.527 I slot print_timing: id  0 | task 0 | prompt eval time =  322662.65 ms /  5257 tokens (   61.38 ms per token,    16.29 tokens per second)
+5.47.248.535 I slot print_timing: id  0 | task 0 |        eval time =    2117.93 ms /    16 tokens (  141.20 ms per token,     7.08 tokens per second)
+5.47.248.536 I slot print_timing: id  0 | task 0 |       total time =  324780.58 ms /  5273 tokens
+5.47.248.538 I slot print_timing: id  0 | task 0 |    graphs reused =         15
+5.47.248.539 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+5.47.248.590 I slot      release: id  0 | task 0 | stop processing: n_tokens = 5272, truncated = 0
+5.47.419.152 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 5272, t_last = 581895387264
+5.47.567.853 I slot launch_slot_: id  0 | task 22 | processing task, is_child = 0
+5.49.419.360 W srv          stop: cancel task, id_task = 22

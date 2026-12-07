@@ -167,7 +167,8 @@ def cmd_train(opts) -> int:
     from plumb_forge.verify import types_of, verify
     from plumb_eval.trained import score_masks
 
-    TYPES = list(ExceptionType)
+    from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES
+    TYPES = list(HISTORICAL_EXCEPTION_TYPES)
     data_dir = Path(opts.data_dir)
     data = json.loads((ART / "DATA.json").read_text())
     if not data["contamination"]["clean"]:

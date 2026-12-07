@@ -1,0 +1,8 @@
+{
+  "wrote": [
+    "docs/V06_SCAN.md",
+    "docs/V06_MEASUREMENT_CARD.json",
+    "README.md"
+  ],
+  "verdict": "RESOURCE_INFEASIBLE"
+}

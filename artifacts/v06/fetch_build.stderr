@@ -1,0 +1,32 @@
+downloading Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100  1120  100  1120    0     0   7822      0 --:--:-- --:--:-- --:--:--  7832
+  6 1840M    6  124M    0     0   133M      0  0:00:13 --:--:--  0:00:13  133M 25 1840M   25  470M    0     0   243M      0  0:00:07  0:00:01  0:00:06  346M 39 1840M   39  726M    0     0   247M      0  0:00:07  0:00:02  0:00:05  300M 54 1840M   54 1005M    0     0   255M      0  0:00:07  0:00:03  0:00:04  293M 66 1840M   66 1221M    0     0   247M      0  0:00:07  0:00:04  0:00:03  274M 69 1840M   69 1275M    0     0   213M      0  0:00:08  0:00:05  0:00:03  227M 82 1840M   82 1509M    0     0   217M      0  0:00:08  0:00:06  0:00:02  207M 96 1840M   96 1769M    0     0   223M      0  0:00:08  0:00:07  0:00:01  208M100 1840M  100 1840M    0     0   222M      0  0:00:08  0:00:08 --:--:--  193M
+downloading mmproj-Qwen2.5-VL-3B-Instruct-Q8_0.gguf
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100  1144  100  1144    0     0   7322      0 --:--:-- --:--:-- --:--:--  7286100  1144  100  1144    0     0   7311      0 --:--:-- --:--:-- --:--:--  7286
+ 18  805M   18  149M    0     0   137M      0  0:00:05  0:00:01  0:00:04  137M 62  805M   62  506M    0     0   241M      0  0:00:03  0:00:02  0:00:01  356M100  805M  100  805M    0     0   294M      0  0:00:02  0:00:02 --:--:--  398M
+Cloning into '/home/ubuntu/repos/plumb/artifacts/v06/llama.cpp'...
+Note: switching to '1579b02545274244eb159d204218d8dfab37baf0'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+HEAD is now at 1579b0254 llama.cpp : bump version to 1.1.1 (#33672)
+forge/scripts/v06_fetch_build.sh: line 31: cmake: command not found
+HEAD is now at 1579b0254 llama.cpp : bump version to 1.1.1 (#33672)
+CMAKE_BUILD_TYPE=Release

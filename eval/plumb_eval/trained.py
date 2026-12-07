@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from plumb_forge.schema import ExceptionType, Exception_, Task, Verdict
+from plumb_forge.schema import ExceptionType, HISTORICAL_EXCEPTION_TYPES, Exception_, Task, Verdict
 from plumb_forge.score import score_predictions, summarize
 from plumb_forge.verify import _SEV
 from plumb_forge.version import BENCHMARK_VERSION, POSITION_TWIN_VERSION
@@ -27,7 +27,7 @@ from plumb_forge.version import BENCHMARK_VERSION, POSITION_TWIN_VERSION
 from . import floors as F
 from .gap import BOOT_SEED, LINE_TYPES, RESAMPLES, excludes_zero, row_arrays
 
-TYPES = list(ExceptionType)
+TYPES = list(HISTORICAL_EXCEPTION_TYPES)
 ARCHS = ("pos", "nopos")
 TRAINS = ("fixed", "random")
 VERSIONS = (BENCHMARK_VERSION, POSITION_TWIN_VERSION)

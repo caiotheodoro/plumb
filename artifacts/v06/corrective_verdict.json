@@ -1,0 +1,1756 @@
+{
+  "artifact_sha256": {
+    "frame_comparator": "750b34b79e27fdaa76d6b3de24d242f722c59da608fe25b565d92797cd7e2a2c",
+    "freeze": "384211d935ebb882922eb28030a6abd085716536491ad8e598a0c7a51951e088",
+    "generation_ledger": "08eac44cc0d190366a9f50a71cc848a5cfa4e938df44a2debff1435ea93e830e",
+    "leak_audit": "9fe0d63a4a21cbb09f2b7948077fe6a5fe6d4caca47ab118f3f93be4958a0017",
+    "model_frame": "853dce1a69672975805c026395ad3ef6bf84111b3a88a17a5e7873238e7ad3c9",
+    "oracle_validation": "eb10dc005d1ffb4dc8d0575b4afb9013e1902ebf6ea1f5463f1b255db01a2078"
+  },
+  "benchmark_version": "0.6",
+  "claims_allowed": [
+    "Benchmark model evidence is absent: the model lane terminated as RESOURCE_INFEASIBLE before any benchmark completion.",
+    "On the exact frozen synthetic v0.6 scan packet frame, the mandatory blind image-only template-OCR+Decimal comparator meets the frozen programmatic ceiling; the instrument finding is PROGRAMMATICALLY_SOLVED for that bounded synthetic frame only."
+  ],
+  "claims_forbidden": [
+    "Any claim about Qwen2.5-VL benchmark accuracy",
+    "real-world pay-application accuracy",
+    "frontier-model comparison",
+    "proof no deterministic parser can solve any scan task",
+    "any positive model-skill claim or claim that nuisance leakage was bounded on this frozen frame"
+  ],
+  "code_commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+  "code_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+  "control_statuses": {
+    "always_pass": {
+      "rows_path": "artifacts/v06/score_rows_always_pass.jsonl",
+      "status": "EXECUTED"
+    },
+    "constant_modal": {
+      "reason": "requires benchmark model completions to materialize; none exist",
+      "status": "NOT_RUN_RESOURCE_INFEASIBLE"
+    },
+    "constant_train_best": {
+      "rows_path": "artifacts/v06/score_rows_constant_train_best.jsonl",
+      "status": "EXECUTED"
+    },
+    "context_only": {
+      "rows_path": "artifacts/v06/score_rows_context_only.jsonl",
+      "rows_sha256": "92704eef29e6f40bcfd1e1e5e9c686e0a9a3580e4e1f8a9c08cbefc7e782537d",
+      "status": "EXECUTED"
+    },
+    "flag_all": {
+      "rows_path": "artifacts/v06/score_rows_flag_all.jsonl",
+      "status": "EXECUTED"
+    },
+    "flag_high": {
+      "rows_path": "artifacts/v06/score_rows_flag_high.jsonl",
+      "status": "EXECUTED"
+    },
+    "oracle_gold": {
+      "rows_path": "artifacts/v06/score_rows_oracle_gold.jsonl",
+      "rows_sha256": "491f9fa5281d53a432f96bac2c6a1445b00bac55a5320adfac6018aa132600cd",
+      "status": "EXECUTED"
+    },
+    "rule_program_text_v1": {
+      "rows_path": "artifacts/v06/score_rows_rule_program_text_v1.jsonl",
+      "rows_sha256": "1488262edd753e919fad813e8cb6d08e230ac06e0c1a7685593df3298a6fb2f8",
+      "status": "EXECUTED"
+    },
+    "shuffled": {
+      "reason": "requires benchmark model completions; none exist",
+      "status": "NOT_RUN_RESOURCE_INFEASIBLE"
+    },
+    "single_page_g702_decimal": {
+      "rows_path": "artifacts/v06/score_rows_single_page_g702_decimal.jsonl",
+      "status": "EXECUTED"
+    },
+    "template_ocr_decimal": {
+      "rows_path": "artifacts/v06/score_rows_template_ocr_decimal.jsonl",
+      "status": "EXECUTED"
+    }
+  },
+  "control_summaries": {
+    "always_pass": {
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 0.0,
+      "flag_rate": 0.0,
+      "high_recall": 0.0,
+      "located_precision": null,
+      "located_recall": 0.0,
+      "n_emitted": 0.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "<empty>": 400
+      },
+      "parse_rate": 1.0,
+      "precision": 1.0,
+      "severity_weighted_recall": 0.0,
+      "verdict_accuracy": 0.265,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 0.265
+    },
+    "constant_train_best": {
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 0.9225,
+      "flag_rate": 1.0,
+      "high_recall": 0.20261437908496732,
+      "located_precision": 0.0,
+      "located_recall": 0.0,
+      "n_emitted": 400.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "CO_EXCEEDED": 400
+      },
+      "parse_rate": 1.0,
+      "precision": 0.0775,
+      "severity_weighted_recall": 0.11367803447011368,
+      "verdict_accuracy": 0.735,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 0.735
+    },
+    "context_only": {
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 0.0,
+      "flag_rate": 0.175,
+      "high_recall": 0.20261437908496732,
+      "located_precision": 0.0,
+      "located_recall": 0.0,
+      "n_emitted": 71.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "<empty>": 330,
+        "CO_EXCEEDED": 30,
+        "CO_EXCEEDED+WAIVER_MISSING": 1,
+        "WAIVER_MISSING": 39
+      },
+      "parse_rate": 1.0,
+      "precision": 1.0,
+      "severity_weighted_recall": 0.20168683535020168,
+      "verdict_accuracy": 0.44,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 0.44
+    },
+    "flag_all": {
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 8.065,
+      "flag_rate": 1.0,
+      "high_recall": 1.0,
+      "located_precision": 0.0,
+      "located_recall": 0.0,
+      "n_emitted": 3600.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "CO_EXCEEDED+DOUBLE_COUNT+MATH_ERROR+OVERPAYMENT+PERCENT_INCONSISTENT+PRIOR_PAYMENT_ERROR+RETAINAGE_ERROR+TOTAL_MISMATCH+WAIVER_MISSING": 400
+      },
+      "parse_rate": 1.0,
+      "precision": 0.10388888888888889,
+      "severity_weighted_recall": 1.0,
+      "verdict_accuracy": 0.735,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 0.735
+    },
+    "flag_high": {
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 3.6175,
+      "flag_rate": 1.0,
+      "high_recall": 1.0,
+      "located_precision": 0.0,
+      "located_recall": 0.0,
+      "n_emitted": 1600.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "CO_EXCEEDED+MATH_ERROR+OVERPAYMENT+TOTAL_MISMATCH": 400
+      },
+      "parse_rate": 1.0,
+      "precision": 0.095625,
+      "severity_weighted_recall": 0.5610561056105611,
+      "verdict_accuracy": 0.735,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 0.735
+    },
+    "oracle_gold": {
+      "corrected_figure_exact_match": 1.0,
+      "false_positives_per_task": 0.0,
+      "flag_rate": 0.735,
+      "high_recall": 1.0,
+      "located_precision": 1.0,
+      "located_recall": 1.0,
+      "n_emitted": 374.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "<empty>": 106,
+        "CO_EXCEEDED": 18,
+        "CO_EXCEEDED+DOUBLE_COUNT": 2,
+        "CO_EXCEEDED+MATH_ERROR": 1,
+        "CO_EXCEEDED+OVERPAYMENT": 3,
+        "CO_EXCEEDED+PERCENT_INCONSISTENT": 3,
+        "CO_EXCEEDED+RETAINAGE_ERROR": 1,
+        "CO_EXCEEDED+TOTAL_MISMATCH": 2,
+        "CO_EXCEEDED+WAIVER_MISSING": 1,
+        "DOUBLE_COUNT": 24,
+        "DOUBLE_COUNT+MATH_ERROR": 2,
+        "DOUBLE_COUNT+OVERPAYMENT": 1,
+        "DOUBLE_COUNT+PERCENT_INCONSISTENT": 4,
+        "DOUBLE_COUNT+PRIOR_PAYMENT_ERROR": 2,
+        "DOUBLE_COUNT+RETAINAGE_ERROR": 4,
+        "DOUBLE_COUNT+TOTAL_MISMATCH": 2,
+        "DOUBLE_COUNT+WAIVER_MISSING": 3,
+        "MATH_ERROR": 25,
+        "MATH_ERROR+OVERPAYMENT": 5,
+        "MATH_ERROR+PERCENT_INCONSISTENT": 2,
+        "MATH_ERROR+PRIOR_PAYMENT_ERROR": 5,
+        "MATH_ERROR+RETAINAGE_ERROR": 2,
+        "MATH_ERROR+TOTAL_MISMATCH": 3,
+        "MATH_ERROR+WAIVER_MISSING": 3,
+        "OVERPAYMENT": 26,
+        "OVERPAYMENT+PERCENT_INCONSISTENT": 2,
+        "OVERPAYMENT+PRIOR_PAYMENT_ERROR": 1,
+        "OVERPAYMENT+RETAINAGE_ERROR": 4,
+        "OVERPAYMENT+TOTAL_MISMATCH": 2,
+        "PERCENT_INCONSISTENT": 24,
+        "PERCENT_INCONSISTENT+PRIOR_PAYMENT_ERROR": 2,
+        "PERCENT_INCONSISTENT+RETAINAGE_ERROR": 3,
+        "PERCENT_INCONSISTENT+TOTAL_MISMATCH": 2,
+        "PERCENT_INCONSISTENT+WAIVER_MISSING": 1,
+        "PRIOR_PAYMENT_ERROR": 29,
+        "PRIOR_PAYMENT_ERROR+RETAINAGE_ERROR": 2,
+        "PRIOR_PAYMENT_ERROR+WAIVER_MISSING": 4,
+        "RETAINAGE_ERROR": 29,
+        "RETAINAGE_ERROR+TOTAL_MISMATCH": 1,
+        "RETAINAGE_ERROR+WAIVER_MISSING": 3,
+        "TOTAL_MISMATCH": 16,
+        "TOTAL_MISMATCH+WAIVER_MISSING": 2,
+        "WAIVER_MISSING": 23
+      },
+      "parse_rate": 1.0,
+      "precision": 1.0,
+      "severity_weighted_recall": 1.0,
+      "verdict_accuracy": 1.0,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 1.0
+    },
+    "rule_program_text_v1": {
+      "corrected_figure_exact_match": 0.0,
+      "false_positives_per_task": 0.0,
+      "flag_rate": 0.0,
+      "high_recall": 0.0,
+      "located_precision": null,
+      "located_recall": 0.0,
+      "n_emitted": 0.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "<empty>": 400
+      },
+      "parse_rate": 1.0,
+      "precision": 1.0,
+      "severity_weighted_recall": 0.0,
+      "verdict_accuracy": 0.265,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 0.265
+    }
+  },
+  "corrective_effort_accounting": {
+    "benchmark_model_inference": "0 calls; no model evidence exists",
+    "corrective_implementation_documentation": "UNMETERED_NOT_ZERO",
+    "deterministic_control_execution": {
+      "cpu_seconds": 4.212826946,
+      "measurement_method": "time.process_time() plus resource.getrusage(RUSAGE_CHILDREN) delta around execute_scan_deterministic_controls; no child process is spawned by this control path",
+      "measurement_scope": "execution, scoring, JSONL writing, and sha256 hashing of context_only, rule_program_text_v1, and oracle_gold on the frozen n=400 frame",
+      "prior_corrective_execution_cost": "IRRECOVERABLY_UNMETERED_NOT_ZERO; the first corrective run was not wrapped in a CPU meter and its cost cannot be reconstructed honestly. This object meters the exact regenerated execution instead of claiming the prior cost was zero.",
+      "status": "MEASURED_REGENERATED",
+      "wall_seconds": 4.213073253631592
+    },
+    "evidence_verification": {
+      "cpu_seconds": 49.76571851,
+      "regenerated_pngs_checked": 2000,
+      "status": "MEASURED",
+      "wall_seconds": 49.59685230255127
+    },
+    "gpu_seconds": 0.0,
+    "paid_api_usd": 0.0
+  },
+  "cost_compute_ledger": {
+    "entries": [
+      {
+        "artifact": "/home/ubuntu/repos/plumb/artifacts/v06/generation_ledger.json",
+        "cpu_seconds": 3694.6350101939997,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "stage": "audit_generation",
+        "status": "measured",
+        "wall_seconds": 935.7858912944794
+      },
+      {
+        "artifact": "/home/ubuntu/repos/plumb/artifacts/v06/oracle_validation.json",
+        "cpu_seconds": 19.542104328999997,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "stage": "oracle_validation",
+        "status": "measured",
+        "wall_seconds": 8.96422529220581
+      },
+      {
+        "artifact": "/home/ubuntu/repos/plumb/artifacts/v06/leak_audit.json",
+        "cpu_seconds": 26.911921026,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "stage": "leak_audit",
+        "status": "measured",
+        "wall_seconds": 9.596298217773438
+      },
+      {
+        "artifact": "/home/ubuntu/repos/plumb/artifacts/v06/constant_train_best.json",
+        "cpu_seconds": 147.804771651,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "stage": "train_constant",
+        "status": "measured",
+        "wall_seconds": 147.59917497634888
+      },
+      {
+        "artifact": "/home/ubuntu/repos/plumb/artifacts/v06/model_frame_manifest.json",
+        "cpu_seconds": 72.820331244,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "stage": "prepare_model_frame",
+        "status": "measured",
+        "wall_seconds": 73.35232472419739
+      },
+      {
+        "artifact": "/home/ubuntu/repos/plumb/artifacts/v06/frame_comparator.json",
+        "cpu_seconds": 302.5122747010001,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "stage": "frame_comparator",
+        "status": "measured",
+        "wall_seconds": 85.10079050064087
+      },
+      {
+        "artifact": "/home/ubuntu/repos/plumb/artifacts/v06/transport_smoke.json",
+        "cpu_seconds": 1145.6596179925427,
+        "gpu_seconds": 0.0,
+        "paid_api_usd": 0.0,
+        "stage": "train_transport_smoke",
+        "status": "measured_wall_estimated_cpu",
+        "wall_seconds": 324.78058
+      }
+    ],
+    "gpu_seconds": 0.0,
+    "human_labels": 0,
+    "measured_cpu_hours": 1.5027461197604286,
+    "measured_cpu_seconds": 5409.886031137543,
+    "measured_wall_seconds_summed": 1585.1792850056459,
+    "note": "Null means unmetered. Summed wall is not elapsed time and parallel generation CPU is summed across workers.",
+    "paid_api_usd": 0.0,
+    "schema": "plumb.effort_ledger/1",
+    "unmetered_or_incomplete": [
+      "design/implementation/test wall and CPU effort before the measurement pipeline",
+      "llama.cpp compile CPU effort (the first build was not wrapped in a CPU meter; provenance and hashes are exact)",
+      "network download CPU effort (negligible but unmetered)"
+    ]
+  },
+  "created_at_utc": "2026-12-07T19:56:47.037268+00:00",
+  "deterministic_control_details": {
+    "context_only": {
+      "execution_note": "Structured metadata-only ablation: change-order applied/approved and current-due/waiver fields; no image pixels or gold labels.",
+      "rows_path": "artifacts/v06/score_rows_context_only.jsonl",
+      "rows_sha256": "92704eef29e6f40bcfd1e1e5e9c686e0a9a3580e4e1f8a9c08cbefc7e782537d",
+      "status": "EXECUTED",
+      "summary": {
+        "corrected_figure_exact_match": 0.0,
+        "false_positives_per_task": 0.0,
+        "flag_rate": 0.175,
+        "high_recall": 0.20261437908496732,
+        "located_precision": 0.0,
+        "located_recall": 0.0,
+        "n_emitted": 71.0,
+        "n_exception_tasks": 294.0,
+        "n_tasks": 400.0,
+        "output_type_histogram": {
+          "<empty>": 330,
+          "CO_EXCEEDED": 30,
+          "CO_EXCEEDED+WAIVER_MISSING": 1,
+          "WAIVER_MISSING": 39
+        },
+        "parse_rate": 1.0,
+        "precision": 1.0,
+        "severity_weighted_recall": 0.20168683535020168,
+        "verdict_accuracy": 0.44,
+        "verdict_consistency": 1.0,
+        "verdict_field_accuracy": 0.44
+      }
+    },
+    "oracle_gold": {
+      "execution_note": "Ceiling/harness row only; never a control floor.",
+      "rows_path": "artifacts/v06/score_rows_oracle_gold.jsonl",
+      "rows_sha256": "491f9fa5281d53a432f96bac2c6a1445b00bac55a5320adfac6018aa132600cd",
+      "status": "EXECUTED",
+      "summary": {
+        "corrected_figure_exact_match": 1.0,
+        "false_positives_per_task": 0.0,
+        "flag_rate": 0.735,
+        "high_recall": 1.0,
+        "located_precision": 1.0,
+        "located_recall": 1.0,
+        "n_emitted": 374.0,
+        "n_exception_tasks": 294.0,
+        "n_tasks": 400.0,
+        "output_type_histogram": {
+          "<empty>": 106,
+          "CO_EXCEEDED": 18,
+          "CO_EXCEEDED+DOUBLE_COUNT": 2,
+          "CO_EXCEEDED+MATH_ERROR": 1,
+          "CO_EXCEEDED+OVERPAYMENT": 3,
+          "CO_EXCEEDED+PERCENT_INCONSISTENT": 3,
+          "CO_EXCEEDED+RETAINAGE_ERROR": 1,
+          "CO_EXCEEDED+TOTAL_MISMATCH": 2,
+          "CO_EXCEEDED+WAIVER_MISSING": 1,
+          "DOUBLE_COUNT": 24,
+          "DOUBLE_COUNT+MATH_ERROR": 2,
+          "DOUBLE_COUNT+OVERPAYMENT": 1,
+          "DOUBLE_COUNT+PERCENT_INCONSISTENT": 4,
+          "DOUBLE_COUNT+PRIOR_PAYMENT_ERROR": 2,
+          "DOUBLE_COUNT+RETAINAGE_ERROR": 4,
+          "DOUBLE_COUNT+TOTAL_MISMATCH": 2,
+          "DOUBLE_COUNT+WAIVER_MISSING": 3,
+          "MATH_ERROR": 25,
+          "MATH_ERROR+OVERPAYMENT": 5,
+          "MATH_ERROR+PERCENT_INCONSISTENT": 2,
+          "MATH_ERROR+PRIOR_PAYMENT_ERROR": 5,
+          "MATH_ERROR+RETAINAGE_ERROR": 2,
+          "MATH_ERROR+TOTAL_MISMATCH": 3,
+          "MATH_ERROR+WAIVER_MISSING": 3,
+          "OVERPAYMENT": 26,
+          "OVERPAYMENT+PERCENT_INCONSISTENT": 2,
+          "OVERPAYMENT+PRIOR_PAYMENT_ERROR": 1,
+          "OVERPAYMENT+RETAINAGE_ERROR": 4,
+          "OVERPAYMENT+TOTAL_MISMATCH": 2,
+          "PERCENT_INCONSISTENT": 24,
+          "PERCENT_INCONSISTENT+PRIOR_PAYMENT_ERROR": 2,
+          "PERCENT_INCONSISTENT+RETAINAGE_ERROR": 3,
+          "PERCENT_INCONSISTENT+TOTAL_MISMATCH": 2,
+          "PERCENT_INCONSISTENT+WAIVER_MISSING": 1,
+          "PRIOR_PAYMENT_ERROR": 29,
+          "PRIOR_PAYMENT_ERROR+RETAINAGE_ERROR": 2,
+          "PRIOR_PAYMENT_ERROR+WAIVER_MISSING": 4,
+          "RETAINAGE_ERROR": 29,
+          "RETAINAGE_ERROR+TOTAL_MISMATCH": 1,
+          "RETAINAGE_ERROR+WAIVER_MISSING": 3,
+          "TOTAL_MISMATCH": 16,
+          "TOTAL_MISMATCH+WAIVER_MISSING": 2,
+          "WAIVER_MISSING": 23
+        },
+        "parse_rate": 1.0,
+        "precision": 1.0,
+        "severity_weighted_recall": 1.0,
+        "verdict_accuracy": 1.0,
+        "verdict_consistency": 1.0,
+        "verdict_field_accuracy": 1.0
+      }
+    },
+    "rule_program_text_v1": {
+      "distinct_execution_errors": [
+        "ValueError: not enough values to unpack (expected 2, got 1)"
+      ],
+      "execution_note": "The unmodified text-v1 parser was called on the scan prompt for every row. It could not parse scan instructions as a text-v1 payload; rows record the exact error and use an empty prediction. This is an executed manipulation control, not a hard-coded PASS.",
+      "rows_path": "artifacts/v06/score_rows_rule_program_text_v1.jsonl",
+      "rows_sha256": "1488262edd753e919fad813e8cb6d08e230ac06e0c1a7685593df3298a6fb2f8",
+      "status": "EXECUTED",
+      "summary": {
+        "corrected_figure_exact_match": 0.0,
+        "false_positives_per_task": 0.0,
+        "flag_rate": 0.0,
+        "high_recall": 0.0,
+        "located_precision": null,
+        "located_recall": 0.0,
+        "n_emitted": 0.0,
+        "n_exception_tasks": 294.0,
+        "n_tasks": 400.0,
+        "output_type_histogram": {
+          "<empty>": 400
+        },
+        "parse_rate": 1.0,
+        "precision": 1.0,
+        "severity_weighted_recall": 0.0,
+        "verdict_accuracy": 0.265,
+        "verdict_consistency": 1.0,
+        "verdict_field_accuracy": 0.265
+      }
+    }
+  },
+  "deviations": [],
+  "endpoint_statuses": {
+    "form_dependence_shuffled": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "hierarchical_bootstrap": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "holm_multiplicity": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "oracle_gold": "EXECUTED_HARNESS_CEILING_ONLY",
+    "power_recalculation": "NOT_RUN_RESOURCE_INFEASIBLE; frozen n=400 design-cell power remains a planning assumption, not an endpoint result",
+    "stability_audit": "NOT_RUN_RESOURCE_INFEASIBLE; zero benchmark completions exist, so no stability evidence is fabricated",
+    "sw_recall_minus_constant_train_best": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "verdict_accuracy_minus_constant_train_best": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "verdict_accuracy_minus_flag_all": "NOT_RUN_RESOURCE_INFEASIBLE"
+  },
+  "evidence": {
+    "all_primary_reject": false,
+    "balancing_failed": true,
+    "incomplete": false,
+    "leak_unweighted_verdict": "NOT_BOUNDED",
+    "oracle_gate_pass": true,
+    "original_artifact_effective_verdict": {
+      "interpretation": "original machine-readable label preserved by reference only; circular post-treatment inverse-propensity reweighting is not boundedness validation",
+      "source": "immutable first-pass evidence.leak_verdict copied from artifacts/v06/leak_audit.json/verdict.json",
+      "status": "DOWNGRADED_NOT_VALIDATION",
+      "value": "BOUNDED_REWEIGHTED"
+    },
+    "quality_gates_pass": false,
+    "resource_infeasible": true,
+    "template_implemented": true,
+    "template_solved": true,
+    "track_leaks": false
+  },
+  "frame_comparator": {
+    "benchmark_version": "0.6",
+    "code_commit": "744fb91cfb93d6cd7b25ce5596503224d7c69344",
+    "code_tree_sha256": "c6e8b240bbc41bbb2b05584667f0423b86f228d2cee7fd9099c779cd00345431",
+    "cpu_seconds": 302.5122747010001,
+    "created_at_utc": "2026-12-07T16:22:37.975797+00:00",
+    "deviations": [],
+    "n": 400,
+    "programmatic_ceiling": {
+      "meets": true,
+      "precision_at_least": 0.99,
+      "sw_recall_at_least": 0.99
+    },
+    "protocol_version": "v06-scan-r1",
+    "role": "exact_model_frame_preinference_comparator",
+    "schema": "plumb.controls_v06/1",
+    "sequencing": "run after model frame freeze and before any benchmark inference",
+    "single_page_g702_decimal": {
+      "corrected_figure_exact_match": 0.1078107810781078,
+      "false_positives_per_task": 0.0,
+      "flag_rate": 0.1225,
+      "high_recall": 0.0,
+      "located_precision": 1.0,
+      "located_recall": 0.1078107810781078,
+      "n_emitted": 49.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "<empty>": 351,
+        "RETAINAGE_ERROR": 49
+      },
+      "parse_rate": 1.0,
+      "precision": 1.0,
+      "severity_weighted_recall": 0.1078107810781078,
+      "verdict_accuracy": 0.3875,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 0.3875
+    },
+    "source_sha256": "e5c6eea2c4664c18cd453fc956baa735485e96f7c8111d4c92f6df3a7bf8fbf8",
+    "template_ocr_decimal": {
+      "corrected_figure_exact_match": 1.0,
+      "false_positives_per_task": 0.0,
+      "flag_rate": 0.735,
+      "high_recall": 1.0,
+      "located_precision": 1.0,
+      "located_recall": 1.0,
+      "n_emitted": 374.0,
+      "n_exception_tasks": 294.0,
+      "n_tasks": 400.0,
+      "output_type_histogram": {
+        "<empty>": 106,
+        "CO_EXCEEDED": 18,
+        "CO_EXCEEDED+DOUBLE_COUNT": 2,
+        "CO_EXCEEDED+MATH_ERROR": 1,
+        "CO_EXCEEDED+OVERPAYMENT": 3,
+        "CO_EXCEEDED+PERCENT_INCONSISTENT": 3,
+        "CO_EXCEEDED+RETAINAGE_ERROR": 1,
+        "CO_EXCEEDED+TOTAL_MISMATCH": 2,
+        "CO_EXCEEDED+WAIVER_MISSING": 1,
+        "DOUBLE_COUNT": 24,
+        "DOUBLE_COUNT+MATH_ERROR": 2,
+        "DOUBLE_COUNT+OVERPAYMENT": 1,
+        "DOUBLE_COUNT+PERCENT_INCONSISTENT": 4,
+        "DOUBLE_COUNT+PRIOR_PAYMENT_ERROR": 2,
+        "DOUBLE_COUNT+RETAINAGE_ERROR": 4,
+        "DOUBLE_COUNT+TOTAL_MISMATCH": 2,
+        "DOUBLE_COUNT+WAIVER_MISSING": 3,
+        "MATH_ERROR": 25,
+        "MATH_ERROR+OVERPAYMENT": 5,
+        "MATH_ERROR+PERCENT_INCONSISTENT": 2,
+        "MATH_ERROR+PRIOR_PAYMENT_ERROR": 5,
+        "MATH_ERROR+RETAINAGE_ERROR": 2,
+        "MATH_ERROR+TOTAL_MISMATCH": 3,
+        "MATH_ERROR+WAIVER_MISSING": 3,
+        "OVERPAYMENT": 26,
+        "OVERPAYMENT+PERCENT_INCONSISTENT": 2,
+        "OVERPAYMENT+PRIOR_PAYMENT_ERROR": 1,
+        "OVERPAYMENT+RETAINAGE_ERROR": 4,
+        "OVERPAYMENT+TOTAL_MISMATCH": 2,
+        "PERCENT_INCONSISTENT": 24,
+        "PERCENT_INCONSISTENT+PRIOR_PAYMENT_ERROR": 2,
+        "PERCENT_INCONSISTENT+RETAINAGE_ERROR": 3,
+        "PERCENT_INCONSISTENT+TOTAL_MISMATCH": 2,
+        "PERCENT_INCONSISTENT+WAIVER_MISSING": 1,
+        "PRIOR_PAYMENT_ERROR": 29,
+        "PRIOR_PAYMENT_ERROR+RETAINAGE_ERROR": 2,
+        "PRIOR_PAYMENT_ERROR+WAIVER_MISSING": 4,
+        "RETAINAGE_ERROR": 29,
+        "RETAINAGE_ERROR+TOTAL_MISMATCH": 1,
+        "RETAINAGE_ERROR+WAIVER_MISSING": 3,
+        "TOTAL_MISMATCH": 16,
+        "TOTAL_MISMATCH+WAIVER_MISSING": 2,
+        "WAIVER_MISSING": 23
+      },
+      "parse_rate": 1.0,
+      "precision": 1.0,
+      "severity_weighted_recall": 1.0,
+      "verdict_accuracy": 1.0,
+      "verdict_consistency": 1.0,
+      "verdict_field_accuracy": 1.0
+    },
+    "wall_seconds": 85.10079050064087
+  },
+  "instrument_finding_if_resource_lane_not_run": "PROGRAMMATICALLY_SOLVED",
+  "negative_result_preservation": "The terminal negative/instrument result is reported without a decorative model row.",
+  "no_benchmark_model_inference_performed": true,
+  "prevalence_reweighted_secondary_metrics": {
+    "always_pass": {
+      "1186696959": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.115,
+          "DOUBLE_COUNT": 0.094,
+          "MATH_ERROR": 0.12,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.1,
+          "PRIOR_PAYMENT_ERROR": 0.111,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.106,
+          "WAIVER_MISSING": 0.127
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1268769688": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.114,
+          "DOUBLE_COUNT": 0.093,
+          "MATH_ERROR": 0.122,
+          "OVERPAYMENT": 0.106,
+          "PERCENT_INCONSISTENT": 0.126,
+          "PRIOR_PAYMENT_ERROR": 0.132,
+          "RETAINAGE_ERROR": 0.101,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.136
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "145808082": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.113,
+          "DOUBLE_COUNT": 0.091,
+          "MATH_ERROR": 0.116,
+          "OVERPAYMENT": 0.105,
+          "PERCENT_INCONSISTENT": 0.112,
+          "PRIOR_PAYMENT_ERROR": 0.112,
+          "RETAINAGE_ERROR": 0.092,
+          "TOTAL_MISMATCH": 0.113,
+          "WAIVER_MISSING": 0.13
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1711398987": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.12,
+          "DOUBLE_COUNT": 0.103,
+          "MATH_ERROR": 0.118,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.115,
+          "PRIOR_PAYMENT_ERROR": 0.114,
+          "RETAINAGE_ERROR": 0.096,
+          "TOTAL_MISMATCH": 0.105,
+          "WAIVER_MISSING": 0.126
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1750880678": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.135,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.103,
+          "OVERPAYMENT": 0.109,
+          "PERCENT_INCONSISTENT": 0.108,
+          "PRIOR_PAYMENT_ERROR": 0.104,
+          "RETAINAGE_ERROR": 0.109,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "232139348": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.104,
+          "DOUBLE_COUNT": 0.107,
+          "MATH_ERROR": 0.109,
+          "OVERPAYMENT": 0.097,
+          "PERCENT_INCONSISTENT": 0.106,
+          "PRIOR_PAYMENT_ERROR": 0.106,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.093,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "421017026": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.108,
+          "DOUBLE_COUNT": 0.087,
+          "MATH_ERROR": 0.126,
+          "OVERPAYMENT": 0.098,
+          "PERCENT_INCONSISTENT": 0.117,
+          "PRIOR_PAYMENT_ERROR": 0.11,
+          "RETAINAGE_ERROR": 0.111,
+          "TOTAL_MISMATCH": 0.115,
+          "WAIVER_MISSING": 0.117
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "671234637": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.106,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.097,
+          "PERCENT_INCONSISTENT": 0.129,
+          "PRIOR_PAYMENT_ERROR": 0.102,
+          "RETAINAGE_ERROR": 0.095,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.112
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "747416323": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.111,
+          "DOUBLE_COUNT": 0.097,
+          "MATH_ERROR": 0.125,
+          "OVERPAYMENT": 0.114,
+          "PERCENT_INCONSISTENT": 0.101,
+          "PRIOR_PAYMENT_ERROR": 0.107,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.109,
+          "WAIVER_MISSING": 0.098
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "999927520": {
+        "class_recall": {
+          "CO_EXCEEDED": 0.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.122,
+          "DOUBLE_COUNT": 0.1,
+          "MATH_ERROR": 0.117,
+          "OVERPAYMENT": 0.102,
+          "PERCENT_INCONSISTENT": 0.124,
+          "PRIOR_PAYMENT_ERROR": 0.101,
+          "RETAINAGE_ERROR": 0.118,
+          "TOTAL_MISMATCH": 0.108,
+          "WAIVER_MISSING": 0.113
+        },
+        "prevalence_weighted_type_recall": 0.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      }
+    },
+    "constant_train_best": {
+      "1186696959": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.115,
+          "DOUBLE_COUNT": 0.094,
+          "MATH_ERROR": 0.12,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.1,
+          "PRIOR_PAYMENT_ERROR": 0.111,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.106,
+          "WAIVER_MISSING": 0.127
+        },
+        "prevalence_weighted_type_recall": 0.116869918699187,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1268769688": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.114,
+          "DOUBLE_COUNT": 0.093,
+          "MATH_ERROR": 0.122,
+          "OVERPAYMENT": 0.106,
+          "PERCENT_INCONSISTENT": 0.126,
+          "PRIOR_PAYMENT_ERROR": 0.132,
+          "RETAINAGE_ERROR": 0.101,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.136
+        },
+        "prevalence_weighted_type_recall": 0.1110029211295034,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "145808082": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.113,
+          "DOUBLE_COUNT": 0.091,
+          "MATH_ERROR": 0.116,
+          "OVERPAYMENT": 0.105,
+          "PERCENT_INCONSISTENT": 0.112,
+          "PRIOR_PAYMENT_ERROR": 0.112,
+          "RETAINAGE_ERROR": 0.092,
+          "TOTAL_MISMATCH": 0.113,
+          "WAIVER_MISSING": 0.13
+        },
+        "prevalence_weighted_type_recall": 0.11483739837398374,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1711398987": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.12,
+          "DOUBLE_COUNT": 0.103,
+          "MATH_ERROR": 0.118,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.115,
+          "PRIOR_PAYMENT_ERROR": 0.114,
+          "RETAINAGE_ERROR": 0.096,
+          "TOTAL_MISMATCH": 0.105,
+          "WAIVER_MISSING": 0.126
+        },
+        "prevalence_weighted_type_recall": 0.12133468149646107,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1750880678": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.135,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.103,
+          "OVERPAYMENT": 0.109,
+          "PERCENT_INCONSISTENT": 0.108,
+          "PRIOR_PAYMENT_ERROR": 0.104,
+          "RETAINAGE_ERROR": 0.109,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 0.13831967213114754,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "232139348": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.104,
+          "DOUBLE_COUNT": 0.107,
+          "MATH_ERROR": 0.109,
+          "OVERPAYMENT": 0.097,
+          "PERCENT_INCONSISTENT": 0.106,
+          "PRIOR_PAYMENT_ERROR": 0.106,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.093,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 0.11016949152542373,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "421017026": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.108,
+          "DOUBLE_COUNT": 0.087,
+          "MATH_ERROR": 0.126,
+          "OVERPAYMENT": 0.098,
+          "PERCENT_INCONSISTENT": 0.117,
+          "PRIOR_PAYMENT_ERROR": 0.11,
+          "RETAINAGE_ERROR": 0.111,
+          "TOTAL_MISMATCH": 0.115,
+          "WAIVER_MISSING": 0.117
+        },
+        "prevalence_weighted_type_recall": 0.10920121334681497,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "671234637": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.125,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.106,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.097,
+          "PERCENT_INCONSISTENT": 0.129,
+          "PRIOR_PAYMENT_ERROR": 0.102,
+          "RETAINAGE_ERROR": 0.095,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.112
+        },
+        "prevalence_weighted_type_recall": 0.12529550827423167,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "747416323": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.111,
+          "DOUBLE_COUNT": 0.097,
+          "MATH_ERROR": 0.125,
+          "OVERPAYMENT": 0.114,
+          "PERCENT_INCONSISTENT": 0.101,
+          "PRIOR_PAYMENT_ERROR": 0.107,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.109,
+          "WAIVER_MISSING": 0.098
+        },
+        "prevalence_weighted_type_recall": 0.11314984709480122,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "999927520": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 0.0,
+          "OVERPAYMENT": 0.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 0.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.1111111111111111,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.122,
+          "DOUBLE_COUNT": 0.1,
+          "MATH_ERROR": 0.117,
+          "OVERPAYMENT": 0.102,
+          "PERCENT_INCONSISTENT": 0.124,
+          "PRIOR_PAYMENT_ERROR": 0.101,
+          "RETAINAGE_ERROR": 0.118,
+          "TOTAL_MISMATCH": 0.108,
+          "WAIVER_MISSING": 0.113
+        },
+        "prevalence_weighted_type_recall": 0.12139303482587066,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      }
+    },
+    "flag_all": {
+      "1186696959": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.115,
+          "DOUBLE_COUNT": 0.094,
+          "MATH_ERROR": 0.12,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.1,
+          "PRIOR_PAYMENT_ERROR": 0.111,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.106,
+          "WAIVER_MISSING": 0.127
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1268769688": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.114,
+          "DOUBLE_COUNT": 0.093,
+          "MATH_ERROR": 0.122,
+          "OVERPAYMENT": 0.106,
+          "PERCENT_INCONSISTENT": 0.126,
+          "PRIOR_PAYMENT_ERROR": 0.132,
+          "RETAINAGE_ERROR": 0.101,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.136
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "145808082": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.113,
+          "DOUBLE_COUNT": 0.091,
+          "MATH_ERROR": 0.116,
+          "OVERPAYMENT": 0.105,
+          "PERCENT_INCONSISTENT": 0.112,
+          "PRIOR_PAYMENT_ERROR": 0.112,
+          "RETAINAGE_ERROR": 0.092,
+          "TOTAL_MISMATCH": 0.113,
+          "WAIVER_MISSING": 0.13
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1711398987": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.12,
+          "DOUBLE_COUNT": 0.103,
+          "MATH_ERROR": 0.118,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.115,
+          "PRIOR_PAYMENT_ERROR": 0.114,
+          "RETAINAGE_ERROR": 0.096,
+          "TOTAL_MISMATCH": 0.105,
+          "WAIVER_MISSING": 0.126
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1750880678": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.135,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.103,
+          "OVERPAYMENT": 0.109,
+          "PERCENT_INCONSISTENT": 0.108,
+          "PRIOR_PAYMENT_ERROR": 0.104,
+          "RETAINAGE_ERROR": 0.109,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "232139348": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.104,
+          "DOUBLE_COUNT": 0.107,
+          "MATH_ERROR": 0.109,
+          "OVERPAYMENT": 0.097,
+          "PERCENT_INCONSISTENT": 0.106,
+          "PRIOR_PAYMENT_ERROR": 0.106,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.093,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "421017026": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.108,
+          "DOUBLE_COUNT": 0.087,
+          "MATH_ERROR": 0.126,
+          "OVERPAYMENT": 0.098,
+          "PERCENT_INCONSISTENT": 0.117,
+          "PRIOR_PAYMENT_ERROR": 0.11,
+          "RETAINAGE_ERROR": 0.111,
+          "TOTAL_MISMATCH": 0.115,
+          "WAIVER_MISSING": 0.117
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "671234637": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.106,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.097,
+          "PERCENT_INCONSISTENT": 0.129,
+          "PRIOR_PAYMENT_ERROR": 0.102,
+          "RETAINAGE_ERROR": 0.095,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.112
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "747416323": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.111,
+          "DOUBLE_COUNT": 0.097,
+          "MATH_ERROR": 0.125,
+          "OVERPAYMENT": 0.114,
+          "PERCENT_INCONSISTENT": 0.101,
+          "PRIOR_PAYMENT_ERROR": 0.107,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.109,
+          "WAIVER_MISSING": 0.098
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "999927520": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 1.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 1.0,
+          "PRIOR_PAYMENT_ERROR": 1.0,
+          "RETAINAGE_ERROR": 1.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 1.0
+        },
+        "equal_class_type_recall": 1.0,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.122,
+          "DOUBLE_COUNT": 0.1,
+          "MATH_ERROR": 0.117,
+          "OVERPAYMENT": 0.102,
+          "PERCENT_INCONSISTENT": 0.124,
+          "PRIOR_PAYMENT_ERROR": 0.101,
+          "RETAINAGE_ERROR": 0.118,
+          "TOTAL_MISMATCH": 0.108,
+          "WAIVER_MISSING": 0.113
+        },
+        "prevalence_weighted_type_recall": 1.0,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      }
+    },
+    "flag_high": {
+      "1186696959": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.115,
+          "DOUBLE_COUNT": 0.094,
+          "MATH_ERROR": 0.12,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.1,
+          "PRIOR_PAYMENT_ERROR": 0.111,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.106,
+          "WAIVER_MISSING": 0.127
+        },
+        "prevalence_weighted_type_recall": 0.4400406504065041,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1268769688": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.114,
+          "DOUBLE_COUNT": 0.093,
+          "MATH_ERROR": 0.122,
+          "OVERPAYMENT": 0.106,
+          "PERCENT_INCONSISTENT": 0.126,
+          "PRIOR_PAYMENT_ERROR": 0.132,
+          "RETAINAGE_ERROR": 0.101,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.136
+        },
+        "prevalence_weighted_type_recall": 0.427458617332035,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "145808082": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.113,
+          "DOUBLE_COUNT": 0.091,
+          "MATH_ERROR": 0.116,
+          "OVERPAYMENT": 0.105,
+          "PERCENT_INCONSISTENT": 0.112,
+          "PRIOR_PAYMENT_ERROR": 0.112,
+          "RETAINAGE_ERROR": 0.092,
+          "TOTAL_MISMATCH": 0.113,
+          "WAIVER_MISSING": 0.13
+        },
+        "prevalence_weighted_type_recall": 0.45426829268292684,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1711398987": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.12,
+          "DOUBLE_COUNT": 0.103,
+          "MATH_ERROR": 0.118,
+          "OVERPAYMENT": 0.092,
+          "PERCENT_INCONSISTENT": 0.115,
+          "PRIOR_PAYMENT_ERROR": 0.114,
+          "RETAINAGE_ERROR": 0.096,
+          "TOTAL_MISMATCH": 0.105,
+          "WAIVER_MISSING": 0.126
+        },
+        "prevalence_weighted_type_recall": 0.4398382204246714,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "1750880678": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.135,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.103,
+          "OVERPAYMENT": 0.109,
+          "PERCENT_INCONSISTENT": 0.108,
+          "PRIOR_PAYMENT_ERROR": 0.104,
+          "RETAINAGE_ERROR": 0.109,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 0.45491803278688525,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "232139348": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.104,
+          "DOUBLE_COUNT": 0.107,
+          "MATH_ERROR": 0.109,
+          "OVERPAYMENT": 0.097,
+          "PERCENT_INCONSISTENT": 0.106,
+          "PRIOR_PAYMENT_ERROR": 0.106,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.093,
+          "WAIVER_MISSING": 0.103
+        },
+        "prevalence_weighted_type_recall": 0.426906779661017,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "421017026": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.108,
+          "DOUBLE_COUNT": 0.087,
+          "MATH_ERROR": 0.126,
+          "OVERPAYMENT": 0.098,
+          "PERCENT_INCONSISTENT": 0.117,
+          "PRIOR_PAYMENT_ERROR": 0.11,
+          "RETAINAGE_ERROR": 0.111,
+          "TOTAL_MISMATCH": 0.115,
+          "WAIVER_MISSING": 0.117
+        },
+        "prevalence_weighted_type_recall": 0.4519716885743175,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "671234637": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.375,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.106,
+          "DOUBLE_COUNT": 0.108,
+          "MATH_ERROR": 0.097,
+          "PERCENT_INCONSISTENT": 0.129,
+          "PRIOR_PAYMENT_ERROR": 0.102,
+          "RETAINAGE_ERROR": 0.095,
+          "TOTAL_MISMATCH": 0.097,
+          "WAIVER_MISSING": 0.112
+        },
+        "prevalence_weighted_type_recall": 0.3546099290780142,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "747416323": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.111,
+          "DOUBLE_COUNT": 0.097,
+          "MATH_ERROR": 0.125,
+          "OVERPAYMENT": 0.114,
+          "PERCENT_INCONSISTENT": 0.101,
+          "PRIOR_PAYMENT_ERROR": 0.107,
+          "RETAINAGE_ERROR": 0.119,
+          "TOTAL_MISMATCH": 0.109,
+          "WAIVER_MISSING": 0.098
+        },
+        "prevalence_weighted_type_recall": 0.46788990825688076,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      },
+      "999927520": {
+        "class_recall": {
+          "CO_EXCEEDED": 1.0,
+          "DOUBLE_COUNT": 0.0,
+          "MATH_ERROR": 1.0,
+          "OVERPAYMENT": 1.0,
+          "PERCENT_INCONSISTENT": 0.0,
+          "PRIOR_PAYMENT_ERROR": 0.0,
+          "RETAINAGE_ERROR": 0.0,
+          "TOTAL_MISMATCH": 1.0,
+          "WAIVER_MISSING": 0.0
+        },
+        "equal_class_type_recall": 0.4444444444444444,
+        "natural_prevalence_weights": {
+          "CO_EXCEEDED": 0.122,
+          "DOUBLE_COUNT": 0.1,
+          "MATH_ERROR": 0.117,
+          "OVERPAYMENT": 0.102,
+          "PERCENT_INCONSISTENT": 0.124,
+          "PRIOR_PAYMENT_ERROR": 0.101,
+          "RETAINAGE_ERROR": 0.118,
+          "TOTAL_MISMATCH": 0.108,
+          "WAIVER_MISSING": 0.113
+        },
+        "prevalence_weighted_type_recall": 0.4467661691542289,
+        "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only"
+      }
+    }
+  },
+  "protocol_version": "v06-scan-r1",
+  "resource_feasibility": {
+    "context_tokens": 8192,
+    "fits_context": true,
+    "max_prompt_tokens_observed": 5273,
+    "max_total_tokens_observed": 5273,
+    "paper_feasible": true,
+    "projected_cpu_hours_400": 127.29551311028253,
+    "smoke_transport_ok": true,
+    "within_cpu_cap": false
+  },
+  "schema": "plumb.v06_verdict/1",
+  "source_provenance": {
+    "artifact_output_note": "The artifact was generated after the cited source commit. Output artifacts may be committed in a successor commit; this provenance identifies the exact post-commit source/input tree and does not claim that the output artifact was already present in that tree.",
+    "commit": "170a48bcc3f4c778fc052cfce9faa8adee246267",
+    "creation_command": "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict --resource-infeasible --output-name corrective_verdict.json",
+    "git_tree_sha256": "80cf802de6823da80783f27cdefcf46a01f1b20b",
+    "git_tree_sha256_method": "git rev-parse HEAD^{tree}",
+    "non_output_tracked_differences_at_creation": [],
+    "observed_working_tree_file_bytes_sha256": "448251960e4fb674a6c9cdd02e3c08f79aa66abb54eb66c68a5d9b5f0ef9ac7d",
+    "observed_working_tree_file_bytes_sha256_algorithm": "SHA-256 over sorted `git ls-files` path names and working-tree bytes as `path NUL bytes NUL`; audit hint only, not a git object identity",
+    "post_commit_source_tree": true,
+    "regenerated_output_paths_excluded_from_source_diff": [
+      "artifacts/v06/corrective_verdict.json",
+      "artifacts/v06/score_rows_always_pass.jsonl",
+      "artifacts/v06/score_rows_constant_train_best.jsonl",
+      "artifacts/v06/score_rows_context_only.jsonl",
+      "artifacts/v06/score_rows_flag_all.jsonl",
+      "artifacts/v06/score_rows_flag_high.jsonl",
+      "artifacts/v06/score_rows_oracle_gold.jsonl",
+      "artifacts/v06/score_rows_rule_program_text_v1.jsonl"
+    ],
+    "reproduction_commands": [
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract",
+      "cd forge && uv run --extra dev python ../forge/scripts/v06_pipeline.py terminal-verdict --resource-infeasible --output-name corrective_verdict.json"
+    ],
+    "source_inputs_match_commit": true,
+    "tracked_differences_vs_head_at_creation": []
+  },
+  "terminal_outcome": {
+    "benchmark_model_evidence_status": "ABSENT_RESOURCE_INFEASIBLE",
+    "instrument_finding": "PROGRAMMATICALLY_SOLVED",
+    "instrument_finding_scope": "exact frozen synthetic v0.6 scan packet frame only; no Qwen capability, practitioner, real-world, or general-OCR implication",
+    "model_lane_status": "RESOURCE_INFEASIBLE",
+    "nuisance_boundedness_note": "Raw unweighted NOT_BOUNDED and BALANCING_FAILED are negative feasibility facts. The inverse-propensity table is a circular/post-treatment post hoc descriptive diagnostic, not boundedness validation.",
+    "nuisance_boundedness_status": "NOT_ESTABLISHED"
+  },
+  "verdict": "RESOURCE_INFEASIBLE",
+  "zero_information_model_lane": true
+}
