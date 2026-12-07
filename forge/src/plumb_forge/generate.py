@@ -40,7 +40,10 @@ WORK = ["Concrete - Foundation", "Structural Steel", "Masonry", "Roofing",
         "Electrical", "Speculaing", "HVAC", "Drywall", "Paint", "Landscaping",
         "Plumbing", "Fire Protection", "Sitework", "Demolition", "Millwork",
         "Glass & Glazing", "Elevator", "Insulation", "Tile", "Door Frames"]
-ALL = list(ExceptionType)
+# Historical v0.2-v0.5 injection set. PERCENT_INCONSISTENT belongs only to
+# the v0.6 scan-multidoc taxonomy; adding it here would change the historical
+# draw sequence and benchmark digests.
+ALL = [x for x in ExceptionType if x != ExceptionType.PERCENT_INCONSISTENT]
 
 # Large injected deltas (high-difficulty uses near-miss instead).
 BIG_DELTA = {

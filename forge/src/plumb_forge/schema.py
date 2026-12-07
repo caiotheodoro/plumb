@@ -36,6 +36,9 @@ class ExceptionType(str, Enum):
     WAIVER_MISSING = "WAIVER_MISSING"
     DOUBLE_COUNT = "DOUBLE_COUNT"
     PERCENT_OVERSTATED = "PERCENT_OVERSTATED"
+    # v0.6 scan-multidoc replaces PERCENT_OVERSTATED; the old id remains
+    # for historical artifacts and is never injected into v0.6.
+    PERCENT_INCONSISTENT = "PERCENT_INCONSISTENT"
 
 
 EXCEPTION_WEIGHTS: dict[ExceptionType, float] = {
@@ -48,7 +51,13 @@ EXCEPTION_WEIGHTS: dict[ExceptionType, float] = {
     ExceptionType.WAIVER_MISSING: 0.6,
     ExceptionType.DOUBLE_COUNT: 0.6,
     ExceptionType.PERCENT_OVERSTATED: 0.3,
+    ExceptionType.PERCENT_INCONSISTENT: 0.3,
 }
+
+# v0.2-v0.5 historical taxonomy. v0.6-only types must never enter
+# historical generators, floors, training rows, or text prompts.
+HISTORICAL_EXCEPTION_TYPES = tuple(
+    x for x in ExceptionType if x != ExceptionType.PERCENT_INCONSISTENT)
 
 
 class SOVLine(BaseModel):
@@ -72,8 +81,18 @@ class ContractContext(BaseModel):
     prior_cumulative: dict[str, float]  # line description -> prior cumulative
     change_orders: list[ChangeOrder] = Field(default_factory=list)
     waiver_amount: float = 0.0
+    # v0.6 evidence-page total for payments certified before this application.
+    # None preserves pre-v0.6 files byte-identically; v0.6 always populates it.
+    prior_payment_certified: float | None = None
     state: str = "DEFAULT"       # rule-registry state; DEFAULT == flat CONTRACTS §3
     difficulty: float = 0.5      # generation difficulty 0..1 (drives augmentation)
+
+    @model_serializer(mode="wrap")
+    def _omit_unset_evidence(self, handler):
+        d = handler(self)
+        if d.get("prior_payment_certified") is None:
+            d.pop("prior_payment_certified", None)
+        return d
 
 
 class PayApplication(BaseModel):
@@ -117,11 +136,13 @@ class Task(BaseModel):
     position_seed: int | None = None
     # Benchmark v0.4 only (docs/DECISIONS.md R13): seed of the cue stream.
     cue_seed: int | None = None
+    # v0.6 scan-layout stream seed. Omitted on earlier versions.
+    layout_seed: int | None = None
 
     @model_serializer(mode="wrap")
     def _omit_unset_provenance(self, handler):
         d = handler(self)
-        for k in ("benchmark_version", "position_seed", "cue_seed"):
+        for k in ("benchmark_version", "position_seed", "cue_seed", "layout_seed"):
             if d.get(k) is None:
                 d.pop(k, None)
         return d

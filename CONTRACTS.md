@@ -140,3 +140,20 @@ carry another version, or none, is an error.
 
 Pairwise, position-swapped, temp 0, majority ≥3, bootstrap CIs, kappa ≥ 0.85
 vs golden-100. Never for core verdicts.
+## 8. v0.6 scan-multidoc amendment (R28)
+
+v0.6 is additive; v0.2-v0.5 artifacts and rounding rules are unchanged. The
+v0.6 task is a five-page packet (G702, G703, change-order evidence,
+prior-payment evidence, lien-waiver evidence) rendered as 768x1024 PNG pages.
+The normalized model input never accompanies the model prompt.
+
+The v0.6 taxonomy replaces `PERCENT_OVERSTATED` with
+`PERCENT_INCONSISTENT` (LOW, weight 0.3). The printed three-decimal percent
+is compared with the cent-exact `cumulative/contract_amount` ratio in either
+direction; absolute tolerance is 0.0005 and equality is not an exception.
+Money comparisons retain the half-cent tolerance. Retainage is exact decimal
+half-up. Non-finite, missing, or negative-where-forbidden numeric input is
+schema-invalid. `PRIOR_PAYMENT_ERROR` includes both current-due arithmetic
+and claimed prior payments unsupported by the prior-payment evidence total.
+The full machine-readable freeze is `artifacts/v06/freeze.json` and the
+implementation contract constants are `forge/src/plumb_forge/v06_spec.py`.

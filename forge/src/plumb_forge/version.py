@@ -33,6 +33,11 @@ amount due and an injected one at most 5% below (0.4: up to 25% above,
 80-99%). 0.4 left a threshold on one printed amount with a measurable,
 transferable signal; 0.5 exists to shrink it. 0.4 is not edited.
 
+0.6: the scan-multidoc lane (R28). It is not a twin of earlier versions: five
+page images, a nine-class taxonomy with PERCENT_INCONSISTENT replacing
+PERCENT_OVERSTATED, prior-payment evidence validation, and a separate layout
+stream. Rows are never pooled with earlier versions as identical-taxonomy rows.
+
 A score is only meaningful next to the gold it was computed against, and the
 eval scripts resume. So every eval record, scored row and eval artifact
 carries `benchmark_version`, and a resume refuses rows that carry another
@@ -48,14 +53,16 @@ BENCHMARK_VERSION = "0.2"
 POSITION_TWIN_VERSION = "0.3"
 CUE_TWIN_VERSION = "0.4"
 NARROW_CUE_TWIN_VERSION = "0.5"
+SCAN_MULTIDOC_VERSION = "0.6"
 CUE_VERSIONS = (CUE_TWIN_VERSION, NARROW_CUE_TWIN_VERSION)
 KNOWN_VERSIONS = (BENCHMARK_VERSION, POSITION_TWIN_VERSION, CUE_TWIN_VERSION,
-                  NARROW_CUE_TWIN_VERSION)
+                  NARROW_CUE_TWIN_VERSION, SCAN_MULTIDOC_VERSION)
 # Rounding rule of the gold retainage figure, per version. "float" is
 # Python's round() on a binary float product; "decimal" is ROUND_HALF_UP on
 # the exact decimal product of the printed figures.
 ROUNDING = {BENCHMARK_VERSION: "float", POSITION_TWIN_VERSION: "float",
-            CUE_TWIN_VERSION: "decimal", NARROW_CUE_TWIN_VERSION: "decimal"}
+            CUE_TWIN_VERSION: "decimal", NARROW_CUE_TWIN_VERSION: "decimal",
+            SCAN_MULTIDOC_VERSION: "decimal"}
 VERSION_KEY = "benchmark_version"
 
 

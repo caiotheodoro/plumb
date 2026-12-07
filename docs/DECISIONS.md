@@ -2238,3 +2238,69 @@ wall-seconds (Phi 99 calls, 25,297.0 CPU-s; Qwen `text-v2` 120 calls,
 CPU-seconds, 12,622.7 summed wall-seconds under contention. Selection
 smoke: 16 calls. GPU 0, USD 0, labels 0, no network call beyond the two
 public model files already on the VM.
+
+## R28. v0.6 scan-multidoc protocol freeze (pre-measurement)
+
+**Decision.** Benchmark v0.6 is a five-page scan/multidocument track with the
+nine-class taxonomy in which `PERCENT_INCONSISTENT` replaces
+`PERCENT_OVERSTATED`. The protocol freeze artifact is
+`artifacts/v06/freeze.json`; the machine-readable constants are
+`forge/src/plumb_forge/v06_spec.py`. The design and its adversarial critique
+are in `../research-unit-campaign/quality940/round28/plumb/design.md` and
+`design-critique.md`; the binding amendment block in the design is part of
+this decision. No benchmark model completion had been requested when the
+freeze artifact was written.
+
+The freeze records: whitened audit seed quadruples; model quadruples; train
+quadruple; 20x1000 audit frame and 10x40 model frame; prompt hash; Decimal
+oracle tolerances; nuisance fields and direct-evidence exemptions; balancing
+failure fallback; mutation ordering; legibility threshold; power assumptions;
+resource caps; pinned Qwen2.5-VL model and mmproj hashes; llama.cpp commit;
+and the exact pre-registered readings. The llama-server binary hash is
+intentionally `recorded_after_build`, because the binary does not exist before
+it is compiled.
+
+Substantive contract changes, additive to earlier versions:
+
+- money fields must be finite, present and non-negative where forbidden;
+  missing/non-finite input is schema-invalid, never silently scored;
+- retainage is the exact decimal product of the printed figures, rounded
+  half-up to cents;
+- `PERCENT_INCONSISTENT` compares the printed three-decimal percent with the
+  cent-exact cumulative/contract ratio in either direction. The absolute
+  tolerance is 0.0005; equality is not an exception. Retainage rounding is
+  irrelevant to this class;
+- `PRIOR_PAYMENT_ERROR` includes claimed prior payments unsupported by the
+  prior-payment evidence page as well as current-due arithmetic;
+- change-order, waiver, and prior-payment checks use the evidence pages, not
+  merely convenient normalized context fields.
+
+Required amendments implemented structurally before freeze: a multi-field
+depth-bounded tree leakage probe beside the single-field scan; mandatory
+`template_ocr_decimal` sequenced before model inference; quantitative
+rendered-vs-source legibility gates; a 40-repeat stability audit; paper token
+budget before freeze; correlated-misreading limitation and hand-written
+oracle traps; explicit inverse-probability/reweighting fallback with
+`BALANCING_FAILED`; and exact mmproj/power/readings fields in the freeze.
+
+**Deviation prevented before registration.** During implementation smoke,
+small unregistered tasks were generated with the draft arithmetic audit-seed
+family `(6100+i,...)`. Those outputs were used only to fix harness defects,
+were not a registered audit measurement, and are not evidence. Before freeze
+the audit family was replaced with SHA256-whitened quadruples recorded in
+`v06_spec.py`; none of the smoke-generated draft-seed tasks is in the
+registered frame. This is recorded because the inspection would have been a
+design-seed tuning channel if the draft seeds had been retained.
+
+**Interpretation discipline.** If `template_ocr_decimal` meets the frozen
+ceiling on the model frame, the terminal result is `PROGRAMMATICALLY_SOLVED`;
+the expensive model row is not run merely to decorate that negative result.
+If leakage is not bounded or the oracle gate fails, no positive model skill
+claim is allowed. A clean model pass would still be only a claim about the
+pinned Qwen2.5-VL-3B Q4_K_M on this synthetic packet against the frozen
+controls.
+
+**Effort to freeze.** Design amendment, implementation and dry-run harness
+validation only; 0 benchmark model calls, 0 GPU seconds, USD 0, no external
+labels. Exact generation/inference effort belongs in the post-measurement
+ledger, not here.

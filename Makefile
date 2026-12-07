@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -181,3 +181,23 @@ status-check:
 #   make contamination-audit TRAIN="--train blended=/path/train_blended.jsonl"
 contamination-audit:
 	cd forge && uv run python scripts/contamination_audit.py $(TRAIN)
+
+# v0.6 scan-multidoc lane (R28). Freeze/harness are committed before model
+# inference. Generation is parallelized over at most four nice-10 workers on
+# the shared VM. Raw images and model weights stay local/ignored.
+v06-freeze:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py freeze --out artifacts/v06/freeze.json
+v06-dry-run:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py dry-run --n 6
+v06-generate-audit:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py generate-audit --procs 4
+v06-validate:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py validate
+v06-leak:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py leak
+v06-comparator:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py comparator --n 400
+v06-train-constant:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py train-constant --n 1000
+v06-prepare-model:
+	forge/.venv/bin/python forge/scripts/v06_pipeline.py prepare-model

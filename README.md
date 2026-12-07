@@ -271,3 +271,13 @@ P4 RLVR, P5 self-play/judges and the P6 full head-to-head are not done.
   checked against statute. Fifty states is the requirement, not the coverage.
 - Scanned/hand-stamped form variance → OCR-noise augmentation.
 - Financial-data security → synthetic-only; liability → human sign-off.
+## v0.6 scan-multidoc lane (R28, pre-measurement)
+
+`artifacts/v06/freeze.json` freezes the PLUMB-V06-SCAN protocol before any
+benchmark model completion. The lane is a five-page scan/multidocument child
+of v0.5 with mandatory oracle validation, single-field and multi-field leak
+audits, quantitative legibility gates, and the deterministic
+`template_ocr_decimal` comparator sequenced before any model row. No v0.6
+model result exists yet. If the comparator meets the frozen ceiling the
+terminal reading is `PROGRAMMATICALLY_SOLVED`, not evidence that a model was
+necessary.

@@ -44,6 +44,7 @@ from typing import Callable
 from plumb_forge import BENCHMARK_VERSION
 from plumb_forge.schema import (
     ExceptionType,
+    HISTORICAL_EXCEPTION_TYPES,
     Exception_,
     Task,
     Verdict,
@@ -71,7 +72,7 @@ def always_pass(task: Task) -> Verdict:
 
 
 def flag_all(task: Task) -> Verdict:
-    return _verdict([_bare(t) for t in T])
+    return _verdict([_bare(t) for t in HISTORICAL_EXCEPTION_TYPES])
 
 
 def flag_high(task: Task) -> Verdict:
@@ -80,7 +81,7 @@ def flag_high(task: Task) -> Verdict:
 
 def make_random_one(seed: int = 0) -> Callable[[Task], Verdict]:
     rng = random.Random(seed)
-    types = list(T)
+    types = list(HISTORICAL_EXCEPTION_TYPES)
 
     def predict(task: Task) -> Verdict:
         return _verdict([_bare(rng.choice(types))])

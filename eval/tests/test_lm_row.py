@@ -69,8 +69,11 @@ def test_payload_prints_descriptions_untruncated(fixed):
 def test_system_prompt_names_every_type_with_its_severity():
     from plumb_forge.verify import _SEV
     s = textpayload.system_prompt()
-    for t, sev in _SEV.items():
+    from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES
+    for t in HISTORICAL_EXCEPTION_TYPES:
+        sev = _SEV[t]
         assert f"- {t.value} (severity {sev.value})" in s
+    assert "PERCENT_INCONSISTENT" not in s
 
 
 def test_rule_program_reads_text_only_and_uses_decimal():
