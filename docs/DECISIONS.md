@@ -2350,3 +2350,25 @@ build, and one completed train-split transport plus one interrupted
 train-split transport; 0 benchmark model calls, 0 GPU seconds, USD 0, no
 external labels. Exact generation/inference effort belongs in the
 post-measurement ledger, not here.
+
+## R28A. v0.6 non-protocol measurement mechanics (pre-output)
+
+After the freeze and before any completed registered audit-frame artifact,
+three implementation mechanics were corrected without changing the frozen
+task distribution, oracle contract, prompt, seeds, tolerances, resource caps,
+or scoring rules:
+
+1. Rendering was made faster by caching the pixel-identical grayscale glyph
+   cells already produced by the frozen font/grid and by using PNG compression
+   level 1. A standalone equality check on a pre-change reference packet found
+   all five raw decoded page pixel arrays exactly identical. PNG byte hashes
+   can differ because compression encoding changed, so the protocol hashes
+   page pixels (`raw_sha256`) rather than compressed byte streams.
+2. Oracle validation, leakage probes, and exact-frame comparator execution
+   were parallelized to at most four local worker processes. Ordering is
+   deterministic because results are reassembled by frozen input/class order.
+3. Child-process CPU time is included in validation/leak/comparator effort
+   accounting. These changes affect measurement cost and implementation
+   correctness, not the registered measurement question.
+
+This entry is recorded before the first completed registered audit artifact.
