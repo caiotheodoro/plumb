@@ -1,0 +1,25 @@
+{
+  "balancing_failed_preserved": "BALANCING_FAILED",
+  "benchmark_version": "0.6",
+  "code_commit_at_creation": "9308a89b233f8d63683d2462989186a7d4d01986",
+  "created_at_utc": "2026-12-07T17:34:10.239796+00:00",
+  "deviations": [
+    "R28C corrective artifact: supplements and references immutable first-pass artifacts; it does not rewrite frozen evidence or measurement bytes."
+  ],
+  "diagnostic_not_validation_reasons": [
+    "the same depth-3 discrimination tree supplies both propensity weights and the detector being reweighted",
+    "multiple nuisance fields are post-injection/evidentiary consequences rather than pre-injection covariates",
+    "categorical variables are ordinally encoded and the cents field is a high-cardinality concatenated code",
+    "the fallback translation was corrected after the unweighted failure had been observed, so it is outcome-triggered post hoc evidence even though transparently recorded"
+  ],
+  "generation_time_balancing_control_status": "NOT_IMPLEMENTED_IN_FROZEN_FRAME",
+  "inverse_propensity_table_status": "POST_HOC_CIRCULAR_POST_TREATMENT_DESCRIPTIVE_DIAGNOSTIC_NOT_VALIDATION",
+  "nuisance_boundedness_status": "NOT_ESTABLISHED",
+  "original_balancing_failed_sha256": "31ac1e5a6a00667bd55339ac8ab31c4f1f63fba356ce91dd16b4835fbbed6980",
+  "original_leak_audit_sha256": "9fe0d63a4a21cbb09f2b7948077fe6a5fe6d4caca47ab118f3f93be4958a0017",
+  "positive_model_skill_claim_permitted_from_frame": false,
+  "protocol_version": "v06-scan-r1",
+  "raw_unweighted_verdict_preserved": "NOT_BOUNDED",
+  "schema": "plumb.v06_leak_boundedness_correction/1",
+  "why_not_retrospectively_repaired": "A noncircular generation-time control would require a newly frozen protocol and regenerated frame. Retroactive reweighting or regeneration cannot establish boundedness of the already measured frozen frame without replacing the evidence. No benchmark inference exists, so this correction is scientific-status clarification, not outcome repair."
+}

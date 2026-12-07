@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -20,10 +20,10 @@ sync:
 	cd curriculum && uv sync --no-editable --extra dev --reinstall-package plumb-forge --reinstall-package plumb-model && $(UNHIDE)
 
 validate:
-	cd forge && uv run python -m pytest -q
-	cd model && uv run python -m pytest -q
-	cd eval && uv run python -m pytest -q
-	cd curriculum && uv run python -m pytest -q
+	cd forge && uv run --extra dev python -m pytest -q
+	cd model && uv run --extra dev python -m pytest -q
+	cd eval && uv run --extra dev python -m pytest -q
+	cd curriculum && uv run --extra dev python -m pytest -q
 
 study: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli pilot --seed 7 --n 400
@@ -208,3 +208,9 @@ v06-terminal-verdict:
 	forge/.venv/bin/python forge/scripts/v06_pipeline.py terminal-verdict
 v06-report:
 	forge/.venv/bin/python forge/scripts/v06_report.py
+v06-evidence-verify:
+	cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py verify
+v06-evidence-extract:
+	cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract
+v06-corrective-artifacts:
+	cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py

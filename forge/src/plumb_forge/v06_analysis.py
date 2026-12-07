@@ -154,7 +154,13 @@ def holm4(pvals: dict[str, float]) -> dict[str, float]:
 
 
 def verdict_from_evidence(evidence: dict) -> str:
-    """Apply the frozen terminal verdict ladder without erasing negatives."""
+    """Apply the frozen terminal model-lane ladder without erasing negatives.
+
+    This string is the model-lane status only. It must be reported beside, never
+    instead of, the independent instrument finding and nuisance-boundedness
+    status; in particular RESOURCE_INFEASIBLE must not suppress a measured
+    PROGRAMMATICALLY_SOLVED instrument result.
+    """
     if evidence.get("resource_infeasible"):
         return "RESOURCE_INFEASIBLE"
     if evidence.get("incomplete"):

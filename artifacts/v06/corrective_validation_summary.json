@@ -1,0 +1,37 @@
+{
+  "benchmark_version": "0.6",
+  "commands": [
+    {
+      "command": "make validate",
+      "cwd": "repository root",
+      "exit_code": 0,
+      "notes": "full four-package suite; command started before corrective artifact regression tests were added, so those are run explicitly below"
+    },
+    {
+      "command": "cd forge && uv run --extra dev python -m pytest -q tests/test_v06_corrective_artifacts.py tests/test_v06_scan.py::test_v06_full_stop_rules_cover_retry_crash_and_no_edit tests/test_v06_scan.py::test_v06_context_only_control_reads_no_images_or_gold",
+      "cwd": "repository root",
+      "exit_code": 0,
+      "notes": "corrective artifact/status regression tests appended to the same log"
+    },
+    {
+      "command": "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py verify",
+      "cwd": "repository root",
+      "exit_code": 0,
+      "notes": "result is artifacts/v06/evidence/evidence_verification.json; verification_pass true, 2000 exact PNG byte/pixel checks, no network/model/untracked artifacts"
+    }
+  ],
+  "completion_content_inspected": false,
+  "created_at_utc": "2026-12-07T17:42:38.235639+00:00",
+  "deviations": [
+    "R28C corrective validation log; original first-pass validation artifacts remain immutable and are separately hash-cited in provenance_correction.json."
+  ],
+  "log": {
+    "bytes": 2635,
+    "path": "artifacts/v06/corrective_validate.log",
+    "sha256": "984c106a699d7a5aa2051bacfe8aec9301afc890e926b41d3cf8bccfe05c6f2e"
+  },
+  "model_inference_performed": false,
+  "paid_api_use": false,
+  "protocol_version": "v06-scan-r1",
+  "schema": "plumb.v06_corrective_validation/1"
+}

@@ -16,6 +16,7 @@ import math
 import random
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -39,8 +40,21 @@ _TEMPLATE_CACHE: dict[tuple[bool, str], np.ndarray] = {}
 _CELL_CACHE: dict[tuple[bool, str], Image.Image] = {}
 
 
+def _font_path_with_repo_fallback(path: str, bold: bool) -> str:
+    """Use the frozen system font when present, else the committed exact copy.
+
+    The fallback bytes are identical to the generation font (hashes are in the
+    evidence manifest/policy). On the measurement machine the system path is
+    used, so this fallback does not alter any registered artifact.
+    """
+    if Path(path).exists():
+        return path
+    name = "DejaVuSansMono-Bold.ttf" if bold else "DejaVuSansMono.ttf"
+    return str(Path(__file__).resolve().parents[3] / "artifacts" / "v06" / "fonts" / name)
+
+
 def font(bold: bool = False) -> ImageFont.FreeTypeFont:
-    path = FONT_BOLD_PATH if bold else FONT_PATH
+    path = _font_path_with_repo_fallback(FONT_BOLD_PATH if bold else FONT_PATH, bold)
     key = (path, FONT_SIZE)
     if key not in _FONT_CACHE:
         _FONT_CACHE[key] = ImageFont.truetype(path, FONT_SIZE)

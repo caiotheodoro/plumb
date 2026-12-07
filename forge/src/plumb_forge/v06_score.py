@@ -42,6 +42,23 @@ def control_prediction(name: str, train_constant: list[str] | None = None,
     raise ValueError(f"unknown constant control {name}")
 
 
+def scan_context_only_predict(task) -> Verdict:
+    """Execute the frozen context-only control on structured metadata.
+
+    This deliberately reads no page image and no gold label. It preserves the
+    historical ``context_only`` semantics: change-order applied/approved
+    metadata plus current-due/waiver coverage metadata. It is a reconciliation
+    ablation, not a vision competitor and not evidence of document reading.
+    """
+    ids = []
+    if any(co.applied_amount > co.approved_amount + 0.005
+           for co in task.context.change_orders):
+        ids.append("CO_EXCEEDED")
+    if task.payapp.current_due > task.context.waiver_amount + 0.005:
+        ids.append("WAIVER_MISSING")
+    return verdict_for(ids)
+
+
 def parse_completion(raw: str) -> Verdict | None:
     """Parse the frozen JSON answer. No repair, no model-generated fields guessed."""
     try:

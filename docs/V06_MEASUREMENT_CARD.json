@@ -1,13 +1,64 @@
 {
   "claims_allowed": [
-    "The lane terminated before benchmark inference."
+    "Benchmark model evidence is absent: the model lane terminated as RESOURCE_INFEASIBLE before any benchmark completion.",
+    "On the exact frozen synthetic v0.6 scan packet frame, the mandatory blind image-only template-OCR+Decimal comparator meets the frozen programmatic ceiling; the instrument finding is PROGRAMMATICALLY_SOLVED for that bounded synthetic frame only."
   ],
   "claims_forbidden": [
     "Any claim about Qwen2.5-VL benchmark accuracy",
     "real-world pay-application accuracy",
     "frontier-model comparison",
-    "proof no deterministic parser can solve any scan task"
+    "proof no deterministic parser can solve any scan task",
+    "any positive model-skill claim or claim that nuisance leakage was bounded on this frozen frame"
   ],
+  "control_statuses": {
+    "always_pass": {
+      "rows_path": "artifacts/v06/score_rows_always_pass.jsonl",
+      "status": "EXECUTED"
+    },
+    "constant_modal": {
+      "reason": "requires benchmark model completions to materialize; none exist",
+      "status": "NOT_RUN_RESOURCE_INFEASIBLE"
+    },
+    "constant_train_best": {
+      "rows_path": "artifacts/v06/score_rows_constant_train_best.jsonl",
+      "status": "EXECUTED"
+    },
+    "context_only": {
+      "rows_path": "artifacts/v06/score_rows_context_only.jsonl",
+      "rows_sha256": "92704eef29e6f40bcfd1e1e5e9c686e0a9a3580e4e1f8a9c08cbefc7e782537d",
+      "status": "EXECUTED"
+    },
+    "flag_all": {
+      "rows_path": "artifacts/v06/score_rows_flag_all.jsonl",
+      "status": "EXECUTED"
+    },
+    "flag_high": {
+      "rows_path": "artifacts/v06/score_rows_flag_high.jsonl",
+      "status": "EXECUTED"
+    },
+    "oracle_gold": {
+      "rows_path": "artifacts/v06/score_rows_oracle_gold.jsonl",
+      "rows_sha256": "491f9fa5281d53a432f96bac2c6a1445b00bac55a5320adfac6018aa132600cd",
+      "status": "EXECUTED"
+    },
+    "rule_program_text_v1": {
+      "rows_path": "artifacts/v06/score_rows_rule_program_text_v1.jsonl",
+      "rows_sha256": "1488262edd753e919fad813e8cb6d08e230ac06e0c1a7685593df3298a6fb2f8",
+      "status": "EXECUTED"
+    },
+    "shuffled": {
+      "reason": "requires benchmark model completions; none exist",
+      "status": "NOT_RUN_RESOURCE_INFEASIBLE"
+    },
+    "single_page_g702_decimal": {
+      "rows_path": "artifacts/v06/score_rows_single_page_g702_decimal.jsonl",
+      "status": "EXECUTED"
+    },
+    "template_ocr_decimal": {
+      "rows_path": "artifacts/v06/score_rows_template_ocr_decimal.jsonl",
+      "status": "EXECUTED"
+    }
+  },
   "cost_compute_ledger": {
     "entries": [
       {
@@ -88,7 +139,23 @@
       "network download CPU effort (negligible but unmetered)"
     ]
   },
-  "created_at_utc": "2026-12-07T16:22:44Z",
+  "created_at_utc": "2026-12-07T17:34:10Z",
+  "endpoint_statuses": {
+    "form_dependence_shuffled": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "hierarchical_bootstrap": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "holm_multiplicity": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "oracle_gold": "EXECUTED_HARNESS_CEILING_ONLY",
+    "power_recalculation": "NOT_RUN_RESOURCE_INFEASIBLE; frozen n=400 design-cell power remains a planning assumption, not an endpoint result",
+    "stability_audit": "NOT_RUN_RESOURCE_INFEASIBLE; zero benchmark completions exist, so no stability evidence is fabricated",
+    "sw_recall_minus_constant_train_best": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "verdict_accuracy_minus_constant_train_best": "NOT_RUN_RESOURCE_INFEASIBLE",
+    "verdict_accuracy_minus_flag_all": "NOT_RUN_RESOURCE_INFEASIBLE"
+  },
+  "evidence_preservation": {
+    "archive_sha256": "d853341b28cbf470a2711924f628455cb433e6a327b90e74e0a518c45bf7f7e9",
+    "manifest_sha256": "db526956ce5e2f7a38fe56aabf8e53b3a4fbdae787e45ff1b09b9971ebd77831",
+    "verification_sha256": "5d4ba781acf7b28d71cff3c1ac37922ba4eec9e5ccdd1211bb77c198a6a3a747"
+  },
   "frame_comparator": {
     "artifact_sha256": "750b34b79e27fdaa76d6b3de24d242f722c59da608fe25b565d92797cd7e2a2c",
     "n": 400,
@@ -196,13 +263,19 @@
     "wall_seconds": 935.7858912944794
   },
   "input_artifact_sha256": {
+    "corrective_verdict": "e81a7650f83a5b946140ab3f318611cb91785da875f9424403bbf904f0c921a6",
     "freeze": "384211d935ebb882922eb28030a6abd085716536491ad8e598a0c7a51951e088",
     "verdict": "321d50976c8a0e25bdb6e27b2d9d31b0b44749652877ff92af10f4216c7e005c"
   },
   "leak": {
     "artifact_sha256": "9fe0d63a4a21cbb09f2b7948077fe6a5fe6d4caca47ab118f3f93be4958a0017",
+    "balancing_failed": true,
+    "inverse_propensity_status": "POST_HOC_CIRCULAR_POST_TREATMENT_DESCRIPTIVE_DIAGNOSTIC_NOT_VALIDATION",
     "n_tasks": 20000,
-    "verdict": "BOUNDED_REWEIGHTED"
+    "nuisance_boundedness_status": "NOT_ESTABLISHED",
+    "original_artifact_effective_verdict_downgraded": "BOUNDED_REWEIGHTED",
+    "unweighted_verdict": "NOT_BOUNDED",
+    "verdict": "NOT_BOUNDED"
   },
   "no_benchmark_model_inference_performed": true,
   "oracle": {
@@ -224,6 +297,14 @@
     "within_cpu_cap": false
   },
   "schema": "plumb.v06_measurement_card/1",
+  "terminal_outcome": {
+    "benchmark_model_evidence_status": "ABSENT_RESOURCE_INFEASIBLE",
+    "instrument_finding": "PROGRAMMATICALLY_SOLVED",
+    "instrument_finding_scope": "exact frozen synthetic v0.6 scan packet frame only; no Qwen capability, practitioner, real-world, or general-OCR implication",
+    "model_lane_status": "RESOURCE_INFEASIBLE",
+    "nuisance_boundedness_note": "Raw unweighted NOT_BOUNDED and BALANCING_FAILED are negative feasibility facts. The inverse-propensity table is a circular/post-treatment post hoc descriptive diagnostic, not boundedness validation.",
+    "nuisance_boundedness_status": "NOT_ESTABLISHED"
+  },
   "transport_smoke": {
     "artifact_sha256": "865851af8c9ad0b43df615548a33036e545acd6419f62d841dc8260b737ca0a7",
     "context_fit_observed": true,

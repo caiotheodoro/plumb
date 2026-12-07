@@ -30,7 +30,7 @@ from plumb_forge.v06_spec import (  # noqa: E402
     DIRECT_EVIDENCE_EXEMPTIONS, MODEL, MODEL_N_PER_SEED, MODEL_QUADRUPLES,
     NUISANCE_FIELDS, NUISANCE_TOLERANCES, PAPER_TOKEN_BUDGET, POWER_ASSUMPTIONS,
     PRE_REGISTERED_READINGS, PROMPT, PROTOCOL_VERSION, RESOURCE_CAPS, RUNTIME,
-    SHUFFLE_PERMUTATIONS, SHUFFLE_SEED, STABILITY_REPEAT_N, TRAIN_QUADRUPLE,
+    SHUFFLE_PERMUTATIONS, SHUFFLE_SEED, STABILITY_REPEAT_N, STOP_RULES, TRAIN_QUADRUPLE,
     PAGE_WIDTH, PAGE_HEIGHT, PAGES_PER_TASK, FONT_PATH, FONT_BOLD_PATH, FONT_SIZE,
     CHAR_PITCH, LINE_PITCH, MAX_ROTATION_DEG, LEGIBILITY_MIN_CHAR_AGREEMENT,
 )
@@ -41,7 +41,8 @@ from plumb_forge.v06_comparator import single_page_g702_decimal_predict, templat
 from plumb_forge.v06_render import render_packet  # noqa: E402
 from plumb_forge.v06_score import (  # noqa: E402
     control_prediction, modal_constant_from_predictions, parse_completion,
-    score_one, select_train_constant, stability_audit_rows, summarize_rows, verdict_for)
+    scan_context_only_predict, score_one, select_train_constant,
+    stability_audit_rows, summarize_rows, verdict_for)
 from plumb_forge.v06_analysis import discordance, exact_power_mcnemar, hierarchical_bootstrap_diff, holm4, verdict_from_evidence  # noqa: E402
 from plumb_forge.score import verdict_correct  # noqa: E402
 
@@ -157,7 +158,8 @@ def freeze(out: Path) -> dict:
                         "selection": 'sha256("plumb-v06:"+task_id) ascending within each seed'},
         "prompt_sha256": sha_text(PROMPT),
         "prompt": PROMPT,
-        "stop_rules_sha256": sha_text(json.dumps(RESOURCE_CAPS, sort_keys=True)),
+        "stop_rules_sha256": sha_text(json.dumps(STOP_RULES, sort_keys=True, separators=(",", ":"))),
+        "stop_rules": STOP_RULES,
         "resource_caps": RESOURCE_CAPS,
         "paper_token_budget": PAPER_TOKEN_BUDGET,
         "power_assumptions": POWER_ASSUMPTIONS,
@@ -311,8 +313,8 @@ def generate_audit(n: int, procs: int, legibility: bool, outdir: Path) -> None:
         "structural_near_duplicate_key_collisions_across_seeds": len(structural_keys) - len(set(structural_keys)),
         "total_tasks": len(all_signatures),
     }
-    write_json(outdir / "generation_ledger.json", {
-        "schema": "plumb.generation_ledger/1", "created_at_utc": utcnow(),
+    ledger = base_artifact("plumb.generation_ledger/1")
+    ledger.update({
         "n_per_seed": n, "seeds": len(jobs), "legibility_gate": legibility,
         "wall_seconds": time.time() - started,
         "cpu_seconds": cpu_total,
@@ -320,7 +322,9 @@ def generate_audit(n: int, procs: int, legibility: bool, outdir: Path) -> None:
         "paid_api_usd": 0.0,
         "manifests": [m["seed_quadruple"] for m in manifests],
         "duplicate_integrity": duplicate_integrity,
+        "stop_rules_sha256": sha_text(json.dumps(STOP_RULES, sort_keys=True, separators=(",", ":"))),
     })
+    write_json(outdir / "generation_ledger.json", ledger)
 
 
 def load_frame(outdir: Path, seeds: list[int] | None = None):
@@ -379,10 +383,11 @@ def leak(outdir: Path, exact: bool) -> dict:
     obj["wall_seconds"] = time.time() - wall0
     obj["cpu_seconds"] = (time.process_time() - cpu0) + (children_cpu_seconds() - child0)
     obj.update(base_artifact("plumb.leak_audit_v06/1"))
-    # Frozen fallback semantics from the amended design: an unweighted failure
-    # is never erased. It is explicitly BALANCING_FAILED; only if every frozen
-    # inverse-probability-reweighted probe is bounded may the audit continue as
-    # BOUNDED_REWEIGHTED. Otherwise the instrument remains LEAK_NOT_BOUNDED.
+    # Corrective semantics after adversarial verification: the originally frozen
+    # inverse-propensity fallback uses the discrimination tree itself as the
+    # propensity model and includes post-injection consequences. It is therefore
+    # retained only as a descriptive sensitivity diagnostic. It cannot convert
+    # an unweighted NOT_BOUNDED frame into validated boundedness.
     unweighted_verdict = obj["verdict"]
     reweighted = {}
     for cls, row in obj["classes"].items():
@@ -391,8 +396,10 @@ def leak(outdir: Path, exact: bool) -> dict:
     obj["unweighted_verdict"] = unweighted_verdict
     obj["reweighted_boundedness_by_class"] = reweighted
     obj["reweighted_boundedness_pass"] = reweighted_pass
+    obj["inverse_propensity_status"] = "POST_HOC_CIRCULAR_POST_TREATMENT_DESCRIPTIVE_DIAGNOSTIC_NOT_VALIDATION"
+    obj["nuisance_boundedness_status"] = "BOUNDED" if unweighted_verdict == "BOUNDED" else "NOT_ESTABLISHED"
     obj["balancing_failed"] = unweighted_verdict != "BOUNDED"
-    obj["verdict"] = ("BOUNDED_REWEIGHTED" if obj["balancing_failed"] and reweighted_pass else unweighted_verdict)
+    obj["verdict"] = unweighted_verdict
     write_json(outdir / "leak_audit.json", obj)
     if obj["balancing_failed"]:
         bf = base_artifact("plumb.balancing_failed_v06/1")
@@ -401,9 +408,10 @@ def leak(outdir: Path, exact: bool) -> dict:
             "unweighted_leak_verdict": unweighted_verdict,
             "reweighted_boundedness_pass": reweighted_pass,
             "effective_leak_verdict": obj["verdict"],
+            "nuisance_boundedness_status": obj["nuisance_boundedness_status"],
             "failing_unweighted_classes": [c for c, row in obj["classes"].items()
                                             if not (row["single_field"]["upper_pass"] and row["multi_field_depth3_tree"]["upper_pass"])],
-            "interpretation": "The unweighted nuisance distribution failed the frozen bound. Inverse-probability reweighting is the pre-registered fallback, not evidence that the unweighted frame passed.",
+            "interpretation": "The unweighted nuisance distribution failed the frozen bound. The inverse-propensity table is circular/post-treatment and is retained only as a descriptive diagnostic; nuisance boundedness is not established.",
             "leak_audit_sha256": sha_file(outdir / "leak_audit.json"),
         })
         write_json(outdir / "balancing_failed.json", bf)
@@ -532,6 +540,75 @@ def _load_tasks_by_id(outdir: Path):
     return {t.task_id: t for t in tasks}
 
 
+def _rule_program_text_v1_prediction(prompt: str):
+    """Execute the historical regex+Decimal program without modifying it.
+
+    The scan prompt is not a text-v1 payload. If the unmodified program cannot
+    parse that input, the row is an explicit empty prediction plus an error
+    string. The input is never repaired or supplemented with structured fields.
+    """
+    eval_path = str(ROOT / "eval")
+    if eval_path not in sys.path:
+        sys.path.insert(0, eval_path)
+    try:
+        from plumb_eval.rule_program import check_payload
+        return check_payload(prompt), None
+    except Exception as e:  # deliberately broad: records the exact failure class
+        return verdict_for([]), f"{type(e).__name__}: {e}"
+
+
+def execute_scan_deterministic_controls(outdir: Path) -> dict:
+    """Execute cheap mandatory controls on the exact frozen 400-task frame.
+
+    These rows are deterministic and require no model inference. They are kept
+    separate from the original measurement artifacts so the first-pass raw
+    comparator/transport bytes remain immutable.
+    """
+    frame = list(read_jsonl(outdir / "model_frame.jsonl"))
+    tasks_by_id = _load_tasks_by_id(outdir)
+    outputs = {}
+    for arm in ("context_only", "rule_program_text_v1", "oracle_gold"):
+        rows = []
+        for fr in frame:
+            task = tasks_by_id[fr["task_id"]]
+            error = None
+            if arm == "context_only":
+                pred = scan_context_only_predict(task)
+            elif arm == "rule_program_text_v1":
+                pred, error = _rule_program_text_v1_prediction(PROMPT)
+            else:
+                pred = task.expected
+            row = score_one(task, pred)
+            row.update({"task_id": task.task_id, "seed": task.seed, "arm": arm})
+            if error is not None:
+                row["control_execution_error"] = error
+                row["control_execution_status"] = "EXECUTED_INPUT_NOT_PARSEABLE_EMPTY_PREDICTION"
+            else:
+                row["control_execution_status"] = "EXECUTED"
+            rows.append(row)
+        write_jsonl(outdir / f"score_rows_{arm}.jsonl", rows)
+        outputs[arm] = {
+            "status": "EXECUTED",
+            "summary": summarize_rows(rows),
+            "rows_sha256": sha_file(outdir / f"score_rows_{arm}.jsonl"),
+            "rows_path": f"artifacts/v06/score_rows_{arm}.jsonl",
+        }
+        if arm == "rule_program_text_v1":
+            outputs[arm]["execution_note"] = (
+                "The unmodified text-v1 parser was called on the scan prompt for every row. "
+                "It could not parse scan instructions as a text-v1 payload; rows record the exact error and use an empty prediction. "
+                "This is an executed manipulation control, not a hard-coded PASS."
+            )
+            outputs[arm]["distinct_execution_errors"] = sorted({r.get("control_execution_error", "") for r in rows})
+        if arm == "context_only":
+            outputs[arm]["execution_note"] = (
+                "Structured metadata-only ablation: change-order applied/approved and current-due/waiver fields; no image pixels or gold labels."
+            )
+        if arm == "oracle_gold":
+            outputs[arm]["execution_note"] = "Ceiling/harness row only; never a control floor."
+    return outputs
+
+
 def _permute_predictions_within_seed(predictions: dict, task_ids: list[str], seeds: list[int],
                                      permutations: int, seed: int):
     import random
@@ -583,11 +660,6 @@ def score_model(outdir: Path, run_file: Path) -> dict:
         "flag_high": control_prediction("flag_high"),
         "constant_train_best": control_prediction("constant_train_best", train_constant=train_ids),
         "constant_modal": control_prediction("constant_modal", modal_constant=modal["ids"]),
-        # No structured numeric payload exists in the scan prompt, so both the
-        # legacy regex arm and context-only arm are constant PASS unless prompt
-        # contamination is present. That is their manipulation-check function.
-        "context_only": control_prediction("always_pass"),
-        "rule_program_text_v1": control_prediction("always_pass"),
     }
     control_rows = {}
     for name, pred in controls.items():
@@ -596,6 +668,23 @@ def score_model(outdir: Path, run_file: Path) -> dict:
             t = tasks_by_id[fr["task_id"]]
             row = score_one(t, pred)
             row.update({"task_id": t.task_id, "seed": t.seed, "arm": name})
+            rows.append(row)
+        control_rows[name] = rows
+        control_objs[name] = summarize_rows(rows)
+    for name in ("context_only", "rule_program_text_v1"):
+        rows = []
+        for fr in frame:
+            t = tasks_by_id[fr["task_id"]]
+            if name == "context_only":
+                pred = scan_context_only_predict(t)
+                err = None
+            else:
+                pred, err = _rule_program_text_v1_prediction(PROMPT)
+            row = score_one(t, pred)
+            row.update({"task_id": t.task_id, "seed": t.seed, "arm": name})
+            if err is not None:
+                row["control_execution_error"] = err
+                row["control_execution_status"] = "EXECUTED_INPUT_NOT_PARSEABLE_EMPTY_PREDICTION"
             rows.append(row)
         control_rows[name] = rows
         control_objs[name] = summarize_rows(rows)
@@ -840,7 +929,8 @@ def frame_comparator(outdir: Path) -> dict:
     return obj
 
 
-def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete: bool = False) -> dict:
+def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete: bool = False,
+                     output_name: str = "verdict.json") -> dict:
     """Write the terminal artifact when the ladder stops before benchmark inference.
 
     This is not a model result. It is the registered zero-information outcome
@@ -891,6 +981,10 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         control_summaries[name] = summarize_rows(rows)
         write_jsonl(outdir / f"score_rows_{name}.jsonl", rows)
 
+    deterministic_control_details = execute_scan_deterministic_controls(outdir)
+    for arm, detail in deterministic_control_details.items():
+        control_summaries[arm] = detail["summary"]
+
     # Descriptive prevalence-reweighted secondary metrics. Class recall is
     # computed from frozen type tuples; natural-prevalence weighting uses the
     # audit-frame prevalence for the task's seed. Equal-class recall is printed
@@ -924,16 +1018,72 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
     prevalence_weighted = {name: prevalence_metrics(list(read_jsonl(outdir / f"score_rows_{name}.jsonl")))
                            for name in control_defs}
     verdict = verdict_from_evidence(evidence)
+    instrument_finding = ("PROGRAMMATICALLY_SOLVED" if frame_comp["programmatic_ceiling"]["meets"]
+                          else "PROGRAMMATIC_CEILING_NOT_MET")
+    nuisance_boundedness_status = ("BOUNDED" if leak_obj.get("unweighted_verdict") == "BOUNDED"
+                                   else "NOT_ESTABLISHED")
+    not_run_status = "NOT_RUN_RESOURCE_INFEASIBLE" if resource_infeasible else "NOT_RUN_NO_BENCHMARK_COMPLETIONS"
+    evidence_verification = {}
+    ev_path = outdir / "evidence" / "evidence_verification.json"
+    if ev_path.exists():
+        evidence_verification = json.loads(ev_path.read_text())
+    corrective_effort = {
+        "deterministic_control_execution": "UNMETERED_SMALL_CPU; rows are exact but this corrective terminal writer was not wrapped in a separate CPU meter",
+        "evidence_verification": {
+            "status": "MEASURED" if evidence_verification else "NOT_RUN",
+            "cpu_seconds": evidence_verification.get("cpu_seconds"),
+            "wall_seconds": evidence_verification.get("wall_seconds"),
+            "regenerated_pngs_checked": evidence_verification.get("regenerated_pngs_checked"),
+        },
+        "corrective_implementation_documentation": "UNMETERED_NOT_ZERO",
+        "benchmark_model_inference": "0 calls; no model evidence exists",
+        "paid_api_usd": 0.0,
+        "gpu_seconds": 0.0,
+    }
     obj = base_artifact("plumb.v06_verdict/1")
     obj.update({
         "verdict": verdict,
+        "terminal_outcome": {
+            "model_lane_status": "RESOURCE_INFEASIBLE" if resource_infeasible else verdict,
+            "benchmark_model_evidence_status": "ABSENT_RESOURCE_INFEASIBLE" if resource_infeasible else "ABSENT_NO_COMPLETIONS",
+            "instrument_finding": instrument_finding,
+            "instrument_finding_scope": "exact frozen synthetic v0.6 scan packet frame only; no Qwen capability, practitioner, real-world, or general-OCR implication",
+            "nuisance_boundedness_status": nuisance_boundedness_status,
+            "nuisance_boundedness_note": (
+                "Raw unweighted NOT_BOUNDED and BALANCING_FAILED are negative feasibility facts. "
+                "The inverse-propensity table is a circular/post-treatment post hoc descriptive diagnostic, not boundedness validation."
+                if nuisance_boundedness_status != "BOUNDED" else
+                "Unweighted frozen boundedness gates passed."
+            ),
+        },
         "control_summaries": control_summaries,
+        "deterministic_control_details": deterministic_control_details,
+        "control_statuses": {
+            **{name: {"status": "EXECUTED", "rows_path": f"artifacts/v06/score_rows_{name}.jsonl"} for name in control_defs},
+            **{name: {"status": detail["status"], "rows_path": detail["rows_path"], "rows_sha256": detail["rows_sha256"]}
+               for name, detail in deterministic_control_details.items()},
+            "constant_modal": {"status": not_run_status, "reason": "requires benchmark model completions to materialize; none exist"},
+            "shuffled": {"status": not_run_status, "reason": "requires benchmark model completions; none exist"},
+            "template_ocr_decimal": {"status": "EXECUTED", "rows_path": "artifacts/v06/score_rows_template_ocr_decimal.jsonl"},
+            "single_page_g702_decimal": {"status": "EXECUTED", "rows_path": "artifacts/v06/score_rows_single_page_g702_decimal.jsonl"},
+        },
+        "endpoint_statuses": {
+            "verdict_accuracy_minus_constant_train_best": not_run_status,
+            "verdict_accuracy_minus_flag_all": not_run_status,
+            "sw_recall_minus_constant_train_best": not_run_status,
+            "form_dependence_shuffled": not_run_status,
+            "holm_multiplicity": not_run_status,
+            "hierarchical_bootstrap": not_run_status,
+            "power_recalculation": "NOT_RUN_RESOURCE_INFEASIBLE; frozen n=400 design-cell power remains a planning assumption, not an endpoint result",
+            "stability_audit": "NOT_RUN_RESOURCE_INFEASIBLE; zero benchmark completions exist, so no stability evidence is fabricated",
+            "oracle_gold": "EXECUTED_HARNESS_CEILING_ONLY",
+        },
         "prevalence_reweighted_secondary_metrics": prevalence_weighted,
         "zero_information_model_lane": True,
         "no_benchmark_model_inference_performed": True,
         "evidence": evidence,
         "resource_feasibility": feasibility,
-        "instrument_finding_if_resource_lane_not_run": "PROGRAMMATICALLY_SOLVED" if frame_comp["programmatic_ceiling"]["meets"] else "PROGRAMMATIC_CEILING_NOT_MET",
+        "instrument_finding_if_resource_lane_not_run": instrument_finding,
         "frame_comparator": frame_comp,
         "artifact_sha256": {
             "freeze": sha_file(outdir / "freeze.json") if (outdir / "freeze.json").exists() else None,
@@ -944,18 +1094,23 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
             "frame_comparator": sha_file(outdir / "frame_comparator.json") if (outdir / "frame_comparator.json").exists() else None,
         },
         "claims_allowed": [
-            "The scan-multidoc instrument as generated is programmatically solved by the mandatory image-only decimal comparator." if verdict == "PROGRAMMATICALLY_SOLVED" else "The lane terminated before benchmark inference."
+            "Benchmark model evidence is absent: the model lane terminated as RESOURCE_INFEASIBLE before any benchmark completion.",
+            (("On the exact frozen synthetic v0.6 scan packet frame, the mandatory blind image-only template-OCR+Decimal comparator meets the frozen programmatic ceiling; the instrument finding is PROGRAMMATICALLY_SOLVED for that bounded synthetic frame only.")
+             if instrument_finding == "PROGRAMMATICALLY_SOLVED" else
+             "The mandatory programmatic ceiling was not met on the exact frozen frame."),
         ],
         "claims_forbidden": [
             "Any claim about Qwen2.5-VL benchmark accuracy",
             "real-world pay-application accuracy",
             "frontier-model comparison",
             "proof no deterministic parser can solve any scan task",
+            "any positive model-skill claim or claim that nuisance leakage was bounded on this frozen frame",
         ],
         "cost_compute_ledger": effort_ledger(outdir),
+        "corrective_effort_accounting": corrective_effort,
         "negative_result_preservation": "The terminal negative/instrument result is reported without a decorative model row.",
     })
-    write_json(outdir / "verdict.json", obj)
+    write_json(outdir / output_name, obj)
     return obj
 
 
@@ -990,6 +1145,7 @@ def main() -> None:
     p.add_argument("--outdir", type=Path, default=ART)
     p.add_argument("--resource-infeasible", action="store_true")
     p.add_argument("--incomplete", action="store_true")
+    p.add_argument("--output-name", default="verdict.json")
     p = sub.add_parser("stability")
     p.add_argument("--outdir", type=Path, default=ART)
     p.add_argument("--primary-run", type=Path, required=True)
@@ -1027,8 +1183,8 @@ def main() -> None:
         obj = frame_comparator(args.outdir)
         print(json.dumps({"ceiling": obj["programmatic_ceiling"], "template": obj["template_ocr_decimal"]}, indent=2))
     elif args.cmd == "terminal-verdict":
-        obj = terminal_verdict(args.outdir, args.resource_infeasible, args.incomplete)
-        print(json.dumps({"verdict": obj["verdict"], "zero_information_model_lane": obj["zero_information_model_lane"]}, indent=2))
+        obj = terminal_verdict(args.outdir, args.resource_infeasible, args.incomplete, args.output_name)
+        print(json.dumps({"verdict": obj["verdict"], "terminal_outcome": obj["terminal_outcome"], "output": args.output_name}, indent=2))
     elif args.cmd == "stability":
         obj = stability_audit_rows(list(read_jsonl(args.primary_run)), list(read_jsonl(args.repeat_run)), 40)
         obj.update(base_artifact("plumb.v06_stability/1"))

@@ -52,6 +52,23 @@ RESOURCE_CAPS = {
     "generation_extra_threads": 4,
 }
 
+# The full operational stop/no-edit rules whose canonical JSON hash must be
+# carried by future freeze artifacts. The first registered freeze hashed only
+# RESOURCE_CAPS; R28C preserves that artifact and corrects the schema for
+# subsequent/supplemental provenance rather than rewriting frozen bytes.
+STOP_RULES = {
+    "resource_stop": "Stop before benchmark calls as RESOURCE_INFEASIBLE if projected primary inference exceeds 30 CPU-hours, 72 wall-clock hours, 12 GB RAM, or the frozen thread/process caps.",
+    "context_stop": "Stop before benchmark calls as RESOURCE_INFEASIBLE if measured prompt+images+reserved output do not fit the frozen context; no silent resizing.",
+    "generation_retry": "A page failing oracle or quantitative legibility acceptance is regenerated only within the frozen 40-attempt budget; exhaustion is generation failure, not silent acceptance.",
+    "inference_order": "Primary prompts run in frozen seed/task order. No new call starts after 72 wall-hours.",
+    "reduced_frame": "If clock exhaustion leaves a common answered prefix of 30-39 per seed, analysis is REDUCED_PREDECLARED and power is recomputed before unblinding; below 30 in any seed, report counts with no reading; never drop a slow seed after the fact.",
+    "transport_failure": "Three retries inside one run record; persistent failure is an error row and scores as a parse miss; rows are never deleted.",
+    "server_crash": "Restart the identical binary/flags once and resume at the next unanswered prompt; a second crash stops the lane as INCOMPLETE.",
+    "stability": "After primary completion, repeat the first 40 answered prompts once with identical inputs/settings; repeats are not pooled into primary scores.",
+    "no_post_output_edits": "No prompt, model, quantization, task, seed, parse-rule, threshold, scorer, or frame-enlargement edit after the first benchmark completion is read.",
+    "parse_failure": "Parse failure/output concentration routes to model-negative or format failure, never positive interpretation.",
+}
+
 MODEL = {
     "id": "ggml-org/Qwen2.5-VL-3B-Instruct-GGUF",
     "revision": "5037fcf163dd95d1e41d1974465f0898ed108ca2",
@@ -143,12 +160,14 @@ DIRECT_EVIDENCE_EXEMPTIONS = [
 NUISANCE_TOLERANCES = {
     # A stratum is balanced when positive and negative class proportions differ
     # by at most this absolute amount after generation selection. If unmet,
-    # the frozen fallback is inverse-probability weighting in the audit plus a
-    # BALANCING_FAILED marker; no positive model skill claim is permitted unless
-    # the reweighted multi-field and single-field boundedness gates pass.
+    # generation/audit status is BALANCING_FAILED. R28C downgrades the
+    # inverse-probability table to a diagnostic because it is circular and uses
+    # post-treatment covariates; it cannot rescue a positive skill claim.
     "marginal_abs_difference": 0.03,
     "max_generation_attempts_per_task": 40,
-    "fallback": "inverse_probability_weighted_audit_PLUS_BALANCING_FAILED_no_positive_claim_unless_reweighted_bounded",
+    # Historical frozen fallback text is superseded by R28C: the implemented
+    # inverse-propensity table is circular/post-treatment and descriptive only.
+    "fallback": "BALANCING_FAILED_plus_descriptive_inverse_probability_diagnostic_only_not_boundedness_validation",
 }
 
 PROMPT = """You are reviewing a construction payment application packet.

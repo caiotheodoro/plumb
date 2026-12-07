@@ -302,7 +302,7 @@ def _audit_one_class(args) -> tuple[str, dict, float | None, float | None, bool]
         "multi_field_depth3_tree": {**ms, "signflip_p": mp},
         "inverse_probability_reweighted_fallback": {
             "single_field": rss, "multi_field_depth3_tree": rms,
-            "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+            "interpretation": "descriptive sensitivity diagnostic only, not boundedness validation; the same tree supplies discrimination and propensity scores, categorical fields are ordinally encoded, and several covariates are post-injection consequences",
             "both_upper_pass": rss["upper_pass"] and rms["upper_pass"],
         },
     }

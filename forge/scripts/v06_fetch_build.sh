@@ -36,3 +36,4 @@ if [ ! -x "$BIN" ]; then
 fi
 sha256sum "$BIN" | tee "$ART/llama-server.sha256"
 printf 'binary=%s\n' "$BIN" | tee "$ART/llama-server.path"
+(cd "$ROOT/forge" && uv run --extra dev python ../forge/scripts/v06_record_runtime.py "$BIN")

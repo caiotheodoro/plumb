@@ -2384,3 +2384,51 @@ change generation, the oracle, task selection, comparator predictions, or any
 score. It applies only the fallback rule frozen before generation. The raw
 unweighted `NOT_BOUNDED` result remains preserved in `leak_audit.json`; it is
 not erased or relabeled as a pass.
+
+## R28C. v0.6 corrective evidence and claim-status repair
+
+Independent verification found that the first-pass branch was not self-contained
+and that the inverse-propensity fallback could not be treated as boundedness
+validation. The corrective commit does not alter the frozen protocol, raw
+measurement bytes, transport artifact, comparator artifact, task frame, oracle
+semantics, or any score. It adds immutable preservation and clearer negative
+status instead:
+
+1. All 20,000 raw task rows and 20,000 metadata rows are preserved in a
+   deterministic compressed evidence archive with exact per-file sha256/byte
+   counts. The 2,000 model-frame PNGs remain uncommitted derivative renderer
+   outputs, but `v06_evidence.py verify` regenerates every one from the
+   committed raw rows and requires exact PNG-byte and decoded-pixel hash/size
+   equality. The exact small DejaVu font files/license are committed as
+   rendering inputs, with renderer fallback only when the original system path
+   is absent. Multi-GB llama.cpp/model weights remain external hash-pinned
+   inputs and are unnecessary for this no-inference verification path.
+2. The raw unweighted leak result `NOT_BOUNDED` and `BALANCING_FAILED` remain
+   negative feasibility facts. Because the same discrimination tree supplied
+   propensities and detector scores, because several audited fields are
+   post-injection consequences, and because the fallback translation was fixed
+   after the unweighted outcome existed, the reweighted table is downgraded to
+   a circular/post-treatment post hoc descriptive diagnostic. Nuisance
+   boundedness is `NOT_ESTABLISHED`. A valid generation-time control would
+   require a newly frozen protocol and regenerated frame; it cannot be
+   retrospectively imputed to this frozen frame.
+3. `context_only`, `rule_program_text_v1`, and `oracle_gold` are executed as
+   cheap deterministic controls on the exact 400-task frame. The unmodified
+   text-v1 rule program is called on the scan prompt; its parse failure is
+   recorded row-by-row as an explicit empty prediction rather than hard-coded
+   away. Model-dependent controls/endpoints and stability are explicitly
+   `NOT_RUN_RESOURCE_INFEASIBLE`, never silently absent.
+4. Terminal reporting now separates two facts that must not suppress each
+   other: benchmark model evidence is absent as `RESOURCE_INFEASIBLE`, while
+   the independent exact-frame instrument finding is `PROGRAMMATICALLY_SOLVED`
+   for the frozen synthetic packet only. Neither fact implies anything about
+   Qwen2.5-VL capability, real-world review, practitioner validity, or
+   frontier models.
+5. Future artifact writers carry full provenance and a hash of the complete
+   stop-rule object. The original freeze/ledger bytes are preserved; their
+   schema defects are corrected by reference in
+   `artifacts/v06/provenance_correction.json` rather than rewritten.
+
+This is post-measurement corrective documentation/provenance and control
+execution. It is not a new registered measurement arm and does not make the
+nuisance-boundedness defect disappear.
