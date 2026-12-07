@@ -341,8 +341,22 @@ def validate(outdir: Path, legibility_sample: int) -> dict:
     ordered = []
     for seed, rows in sorted(by_seed.items()):
         ordered.extend(sorted(rows, key=lambda t: task_order_key(t.task_id)))
+    prevalence = {}
+    for seed, rows in sorted(by_seed.items()):
+        counts = {}
+        for t in rows:
+            for e in t.expected.exceptions:
+                counts[e.type.value] = counts.get(e.type.value, 0) + 1
+        prevalence[str(seed)] = {
+            "n": len(rows), "pass": sum(not t.expected.exceptions for t in rows),
+            "flag": sum(bool(t.expected.exceptions) for t in rows),
+            "class_counts": counts,
+            "class_prevalence": {k: v / len(rows) for k, v in counts.items()},
+            "flag_prevalence": sum(bool(t.expected.exceptions) for t in rows) / len(rows),
+        }
     obj = validate_oracle_frame(ordered, mutation_per_seed=5,
                                 legibility_sample=legibility_sample)
+    obj["natural_prevalence_by_seed"] = prevalence
     obj.update(base_artifact("plumb.oracle_validation_v06/1"))
     obj["hand_written_adversarial_cases"] = adversarial_cases()
     obj["wall_seconds"] = time.time() - wall0
@@ -810,10 +824,69 @@ def terminal_verdict(outdir: Path, resource_infeasible: bool = False, incomplete
         "all_primary_reject": False,
         "quality_gates_pass": False,
     }
+    # Frozen constant/floor controls on the exact frame. These are descriptive
+    # instrument measurements because the model lane is resource-infeasible.
+    tasks_by_id = _load_tasks_by_id(outdir)
+    frame = list(read_jsonl(outdir / "model_frame.jsonl"))
+    train_ids = []
+    train_path = outdir / "constant_train_best.json"
+    if train_path.exists():
+        train_ids = json.loads(train_path.read_text())["selection"]["ids"]
+    control_defs = {
+        "always_pass": control_prediction("always_pass"),
+        "flag_all": control_prediction("flag_all"),
+        "flag_high": control_prediction("flag_high"),
+        "constant_train_best": control_prediction("constant_train_best", train_constant=train_ids),
+    }
+    control_summaries = {}
+    for name, pred in control_defs.items():
+        rows = []
+        for fr in frame:
+            t = tasks_by_id[fr["task_id"]]
+            row = score_one(t, pred)
+            row.update({"task_id": t.task_id, "seed": t.seed, "arm": name})
+            rows.append(row)
+        control_summaries[name] = summarize_rows(rows)
+        write_jsonl(outdir / f"score_rows_{name}.jsonl", rows)
+
+    # Descriptive prevalence-reweighted secondary metrics. Class recall is
+    # computed from frozen type tuples; natural-prevalence weighting uses the
+    # audit-frame prevalence for the task's seed. Equal-class recall is printed
+    # beside it so the weighting direction is unambiguous.
+    prevalence = {}
+    val_path = outdir / "oracle_validation.json"
+    if val_path.exists():
+        prevalence = json.loads(val_path.read_text()).get("natural_prevalence_by_seed", {})
+    def prevalence_metrics(rows):
+        by_seed = {}
+        for row in rows:
+            by_seed.setdefault(str(row["seed"]), []).append(row)
+        out = {}
+        for sd, rr in sorted(by_seed.items()):
+            prev = prevalence.get(sd, {}).get("class_prevalence", {})
+            cls = sorted({x for r in rr for x in r["gold_types"]})
+            rec = {}
+            for c in cls:
+                den = sum(c in r["gold_types"] for r in rr)
+                rec[c] = (sum((c in r["gold_types"]) and (c in r["predicted_types"]) for r in rr) / den) if den else None
+            weights = {c: prev.get(c, 0.0) for c in cls}
+            wsum = sum(weights.values())
+            out[sd] = {
+                "class_recall": rec,
+                "natural_prevalence_weights": weights,
+                "prevalence_weighted_type_recall": (sum(weights[c] * (rec[c] or 0.0) for c in cls) / wsum) if wsum else None,
+                "equal_class_type_recall": (sum(rec[c] or 0.0 for c in cls) / len(cls)) if cls else 1.0,
+                "weighting_definition": "natural audit-frame class prevalence within seed; descriptive secondary metric only",
+            }
+        return out
+    prevalence_weighted = {name: prevalence_metrics(list(read_jsonl(outdir / f"score_rows_{name}.jsonl")))
+                           for name in control_defs}
     verdict = verdict_from_evidence(evidence)
     obj = base_artifact("plumb.v06_verdict/1")
     obj.update({
         "verdict": verdict,
+        "control_summaries": control_summaries,
+        "prevalence_reweighted_secondary_metrics": prevalence_weighted,
         "zero_information_model_lane": verdict == "PROGRAMMATICALLY_SOLVED",
         "no_benchmark_model_inference_performed": True,
         "evidence": evidence,

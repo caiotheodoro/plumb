@@ -204,6 +204,14 @@ def mutation_outcome(task: Task, mutation: str) -> dict:
             "types": sorted(e.type.value for e in prod.verdict.exceptions) if prod.valid else []}
 
 
+def task_agreement_status(t: Task) -> tuple[bool, bool]:
+    """Return (schema_invalid, oracle_disagreement) for one task."""
+    a = verify_v06(t.payapp, t.context)
+    bad, b = verify_v06_independent(t.payapp, t.context)
+    disagree = (sorted(a.invalid_reasons) != sorted(bad)) or (a.valid and key_verdict(a.verdict) != key_verdict(b))
+    return bool(a.invalid_reasons), disagree
+
+
 def validate_oracle_frame(tasks: list[Task], seeds: list[int] | None = None,
                           mutation_per_seed: int = 5,
                           legibility_sample: int = 0) -> dict:
@@ -213,14 +221,17 @@ def validate_oracle_frame(tasks: list[Task], seeds: list[int] | None = None,
     eligibility uses the input order, which the pipeline freezes as task-id
     order within each seed.
     """
+    # Four worker processes match the frozen shared-VM cap. map preserves the
+    # frozen input order, so disagreement indexes are deterministic.
+    import multiprocessing as mp
+    with mp.Pool(min(4, max(1, len(tasks)))) as pool:
+        statuses = pool.map(task_agreement_status, tasks, chunksize=10)
     disagreements = []
     invalid_schema = []
-    for t in tasks:
-        a = verify_v06(t.payapp, t.context)
-        bad, b = verify_v06_independent(t.payapp, t.context)
-        if a.invalid_reasons:
+    for t, (bad_schema, disagree) in zip(tasks, statuses):
+        if bad_schema:
             invalid_schema.append(t.task_id)
-        if (sorted(a.invalid_reasons) != sorted(bad)) or (a.valid and key_verdict(a.verdict) != key_verdict(b)):
+        if disagree:
             disagreements.append(t.task_id)
 
     by_seed: dict[int, list[Task]] = {}

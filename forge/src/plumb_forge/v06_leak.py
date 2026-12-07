@@ -227,6 +227,63 @@ def holm_adjust(pvals: dict[str, float]) -> dict[str, float]:
     return adj
 
 
+def _audit_one_class(args) -> tuple[str, dict, float | None, float | None, bool]:
+    """Audit one exception class. Top-level for deterministic process pooling."""
+    cls, x, fields, y, seeds, seed_index, exact_signflips = args
+    single_vals = []
+    multi_vals = []
+    reweighted_single_vals = []
+    reweighted_multi_vals = []
+    single_rules = []
+    exempt = CLASS_DIRECT_FIELD_EXEMPTIONS.get(cls.value, set())
+    use_cols = [j for j, f in enumerate(fields) if f not in exempt]
+    xc = x[:, use_cols]
+    fieldsc = [f for f in fields if f not in exempt]
+    for hold in seeds:
+        test = seed_index[hold]
+        train = np.array([i for s in seeds if s != hold for i in seed_index[s]], dtype=int)
+        rule = best_single_train(xc[train], y[train], fieldsc)
+        pred = apply_single(xc[test], fieldsc, rule)
+        single_vals.append(signed_gap(y[test], pred))
+        single_rules.append({"held_out_seed": hold, **rule, "heldout_signed_tpr_minus_fpr": single_vals[-1]})
+        tree = build_tree(xc[train], y[train], max_depth=3, min_leaf=max(20, len(train) // 200))
+        predm = tree_predict(tree, xc[test])
+        multi_vals.append(signed_gap(y[test], predm))
+        prop = tree_predict_proba(tree, xc[test])
+        reweighted_single_vals.append(weighted_signed_gap(y[test], pred, prop))
+        reweighted_multi_vals.append(weighted_signed_gap(y[test], predm, prop))
+    def summarize(vals):
+        arr = np.array(vals, dtype=float)
+        mean = float(arr.mean())
+        sd = float(arr.std(ddof=1)) if len(arr) > 1 else 0.0
+        sem = sd / math.sqrt(len(arr)) if arr.size else 0.0
+        upper = mean + 3.10 * sem
+        return {"values": vals, "mean": mean, "sd": sd, "min": float(arr.min()),
+                "max": float(arr.max()), "approx_student_t_upper_bonferroni": upper,
+                "upper_pass": upper <= LEAK_BOUND}
+    ss = summarize(single_vals)
+    ms = summarize(multi_vals)
+    rss = summarize(reweighted_single_vals)
+    rms = summarize(reweighted_multi_vals)
+    if exact_signflips:
+        sp = exact_signflip_positive(single_vals)["p"]
+        mp = exact_signflip_positive(multi_vals)["p"]
+    else:
+        sp = mp = None
+    result = {
+        "direct_field_exemptions": sorted(exempt),
+        "probe_fields": fieldsc,
+        "single_field": {**ss, "rules": single_rules, "signflip_p": sp},
+        "multi_field_depth3_tree": {**ms, "signflip_p": mp},
+        "inverse_probability_reweighted_fallback": {
+            "single_field": rss, "multi_field_depth3_tree": rms,
+            "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
+            "both_upper_pass": rss["upper_pass"] and rms["upper_pass"],
+        },
+    }
+    return cls.value, result, sp, mp, ss["upper_pass"] and ms["upper_pass"]
+
+
 def audit_leak(tasks: list[Task], metas: list[dict], exact_signflips: bool = True) -> dict:
     rows = extract_rows(tasks, metas)
     x, fields = encode_features(rows)
@@ -236,67 +293,20 @@ def audit_leak(tasks: list[Task], metas: list[dict], exact_signflips: bool = Tru
     all_sign_p_single = {}
     all_sign_p_multi = {}
     bounded = True
+    payloads = []
     for cls in CLASSES:
         y = np.array([1 if cls in r["types"] else 0 for r in rows], dtype=int)
-        single_vals = []
-        multi_vals = []
-        reweighted_single_vals = []
-        reweighted_multi_vals = []
-        single_rules = []
-        exempt = CLASS_DIRECT_FIELD_EXEMPTIONS.get(cls.value, set())
-        use_cols = [j for j, f in enumerate(fields) if f not in exempt]
-        xc = x[:, use_cols]
-        fieldsc = [f for f in fields if f not in exempt]
-        for hold in seeds:
-            test = seed_index[hold]
-            train = np.array([i for s in seeds if s != hold for i in seed_index[s]], dtype=int)
-            rule = best_single_train(xc[train], y[train], fieldsc)
-            pred = apply_single(xc[test], fieldsc, rule)
-            single_vals.append(signed_gap(y[test], pred))
-            single_rules.append({"held_out_seed": hold, **rule, "heldout_signed_tpr_minus_fpr": single_vals[-1]})
-            tree = build_tree(xc[train], y[train], max_depth=3, min_leaf=max(20, len(train) // 200))
-            predm = tree_predict(tree, xc[test])
-            multi_vals.append(signed_gap(y[test], predm))
-            prop = tree_predict_proba(tree, xc[test])
-            # Frozen balancing-failure fallback sensitivity: inverse-propensity
-            # reweighted probe gaps. This does not erase the unweighted verdict.
-            reweighted_single_vals.append(weighted_signed_gap(y[test], pred, prop))
-            reweighted_multi_vals.append(weighted_signed_gap(y[test], predm, prop))
-        def summarize(vals):
-            arr = np.array(vals, dtype=float)
-            mean = float(arr.mean())
-            sd = float(arr.std(ddof=1)) if len(arr) > 1 else 0.0
-            sem = sd / math.sqrt(len(arr)) if arr.size else 0.0
-            # Conservative Bonferroni Student-t critical for 18 one-sided
-            # class/probe upper statements at df=19. The exact inverse is
-            # about 3.08; 3.10 is deliberately slightly conservative.
-            upper = mean + 3.10 * sem
-            return {"values": vals, "mean": mean, "sd": sd, "min": float(arr.min()),
-                    "max": float(arr.max()), "approx_student_t_upper_bonferroni": upper,
-                    "upper_pass": upper <= LEAK_BOUND}
-        ss = summarize(single_vals)
-        ms = summarize(multi_vals)
-        rss = summarize(reweighted_single_vals)
-        rms = summarize(reweighted_multi_vals)
-        if exact_signflips:
-            sp = exact_signflip_positive(single_vals)["p"]
-            mp = exact_signflip_positive(multi_vals)["p"]
-        else:
-            sp = mp = None
-        all_sign_p_single[cls.value] = sp
-        all_sign_p_multi[cls.value] = mp
-        result_classes[cls.value] = {
-            "direct_field_exemptions": sorted(exempt),
-            "probe_fields": fieldsc,
-            "single_field": {**ss, "rules": single_rules, "signflip_p": sp},
-            "multi_field_depth3_tree": {**ms, "signflip_p": mp},
-            "inverse_probability_reweighted_fallback": {
-                "single_field": rss, "multi_field_depth3_tree": rms,
-                "interpretation": "sensitivity/fallback only; clipping propensities to [0.02,0.98] is frozen",
-                "both_upper_pass": rss["upper_pass"] and rms["upper_pass"],
-            },
-        }
-        bounded = bounded and ss["upper_pass"] and ms["upper_pass"]
+        payloads.append((cls, x, fields, y, seeds, seed_index, exact_signflips))
+    # Four worker processes match the frozen shared-VM cap. Output order is
+    # restored by class name, so process scheduling does not alter artifacts.
+    import multiprocessing as mp
+    with mp.Pool(min(4, len(payloads))) as pool:
+        results = pool.map(_audit_one_class, payloads, chunksize=1)
+    for cls_name, result, sp, mpv, class_bounded in sorted(results, key=lambda z: z[0]):
+        result_classes[cls_name] = result
+        all_sign_p_single[cls_name] = sp
+        all_sign_p_multi[cls_name] = mpv
+        bounded = bounded and class_bounded
     return {
         "schema": "plumb.leak_audit_v06/1",
         "n_tasks": len(tasks),

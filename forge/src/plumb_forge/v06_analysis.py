@@ -26,20 +26,47 @@ def discordance(model_correct: list[int], control_correct: list[int]) -> dict:
 
 
 def exact_power_mcnemar(n: int, p10: float, p01: float, alpha: float = 0.025) -> float:
-    """Exact independent-task design-cell power for one-sided McNemar."""
-    if p10 + p01 <= 0:
+    """Exact independent-task design-cell power for one-sided McNemar.
+
+    Computed in O(n^2) with binomial recurrences. For each discordant count d,
+    the rejection threshold is found under the conditional null pi=1/2, then
+    the tail mass is evaluated under the alternative pi=p10/(p10+p01).
+    """
+    q = p10 + p01
+    if q <= 0:
         return 0.0
-    pi = p10 / (p10 + p01)
+    pi = p10 / q
     power = 0.0
     for d in range(n + 1):
-        prob_d = comb(n, d) * ((p10 + p01) ** d) * ((1 - p10 - p01) ** (n - d))
-        reject = 0.0
+        prob_d = comb(n, d) * (q ** d) * ((1 - q) ** (n - d))
+        if d == 0 or prob_d == 0.0:
+            continue
+        # Null probabilities and upper tail, recurrence form.
+        null0 = 0.5 ** d
+        null_tail = 1.0
+        threshold = None
+        null_p = null0
         for b in range(d + 1):
-            c = d - b
-            pb = comb(d, b) * (pi ** b) * ((1 - pi) ** c)
-            if one_sided_mcnemar_p(b, c) <= alpha:
-                reject += pb
-        power += prob_d * reject
+            if null_tail <= alpha:
+                threshold = b
+                break
+            null_tail -= null_p
+            if b < d:
+                null_p *= (d - b) / (b + 1)
+        if threshold is None:
+            continue
+        if pi == 0.0:
+            alt_tail = 0.0
+        elif pi == 1.0:
+            alt_tail = 1.0 if threshold <= d else 0.0
+        else:
+            alt_p = (1 - pi) ** d
+            probs = [alt_p]
+            for b in range(d):
+                alt_p *= (pi / (1 - pi)) * (d - b) / (b + 1)
+                probs.append(alt_p)
+            alt_tail = sum(probs[threshold:])
+        power += prob_d * alt_tail
     return power
 
 
