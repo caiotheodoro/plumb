@@ -219,7 +219,8 @@ def freeze(out: Path) -> dict:
         obj["transport_smoke"] = None
         obj["token_context_feasibility"] = {"status": "MISSING_BEFORE_THIS_FREEZE"}
     obj["deviations"] = [
-        "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased."
+        "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased.",
+        "D-R28-ORACLE-SIGN-01: the first oracle-validation draft incorrectly schema-invalidated negative SOV balance, making OVERPAYMENT unreachable. Generation was stopped before any seed-frame artifact; both oracle implementations were corrected and the contract was re-frozen before restart.",
     ]
     write_json(out, obj)
     return obj

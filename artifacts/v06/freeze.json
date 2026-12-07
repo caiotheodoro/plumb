@@ -1,9 +1,9 @@
 {
   "balancing_fallback": "inverse_probability_weighted_audit_PLUS_BALANCING_FAILED_no_positive_claim_unless_reweighted_bounded",
   "benchmark_version": "0.6",
-  "code_commit": "75f78601e12fa5a8d7bb44d04f18333946e690dd",
-  "code_tree_sha256": "d58a2f5cd4d334169a367bc99611a189ff89d77dfb6c2cad622dd6b28ea060a7",
-  "created_at_utc": "2026-12-07T15:46:29.958371+00:00",
+  "code_commit": "d1efee194de0905f3ec16c8186da355bec737ace",
+  "code_tree_sha256": "889c6d5b4e7e0e30bcdae5bce034322eaa3fe31a732889e1c05f4af8cad34bec",
+  "created_at_utc": "2026-12-07T15:59:54.945632+00:00",
   "decoding": {
     "context_tokens": 8192,
     "max_tokens": 384,
@@ -14,7 +14,8 @@
     "top_p": 1.0
   },
   "deviations": [
-    "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased."
+    "D-R28-FREEZE-ORDER-01: an initial harness/freeze commit was made before the transport smoke because the local CMake dependency was missing; no benchmark inference or completed audit-frame artifact existed. The smoke/runtime/freeze ordering was corrected before registered measurement, and the deviation is preserved rather than erased.",
+    "D-R28-ORACLE-SIGN-01: the first oracle-validation draft incorrectly schema-invalidated negative SOV balance, making OVERPAYMENT unreachable. Generation was stopped before any seed-frame artifact; both oracle implementations were corrected and the contract was re-frozen before restart."
   ],
   "direct_evidence_exemptions": [
     "line.cumulative vs line.contract_amount",
@@ -128,7 +129,7 @@
     "pages_per_task": 5,
     "rotation_resample": "PIL nearest neighbour"
   },
-  "repo_commit": "75f78601e12fa5a8d7bb44d04f18333946e690dd",
+  "repo_commit": "d1efee194de0905f3ec16c8186da355bec737ace",
   "resource_caps": {
     "cpu_hours": 30.0,
     "cpu_threads": 4,
