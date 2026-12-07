@@ -1,0 +1,46 @@
+{
+  "benchmark_version": "0.6",
+  "completion_content_inspected": false,
+  "deviations": [
+    "R28C fresh-clone validation record; additive log/provenance commit only."
+  ],
+  "evidence_verify": {
+    "command": "cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py verify",
+    "decoded_raw_pixel_mismatches": 0,
+    "exact_png_byte_mismatches": 0,
+    "exit_code": 0,
+    "regenerated_pngs_checked": 2000,
+    "uses_model_inference": false,
+    "uses_untracked_production_artifacts": false,
+    "verification_pass": true
+  },
+  "files": {
+    "fresh_clone_evidence_verify.err": {
+      "bytes": 1507,
+      "sha256": "5877b44393ccf3888e8269e58e96b6f16ca99f9d944d3ccb4527c5366679560d"
+    },
+    "fresh_clone_evidence_verify.out": {
+      "bytes": 1263,
+      "sha256": "bd1d91239f50c94b9a2cd8cb721a2e68f13c5e7c9dcbc1f3add675d9a324cbaf"
+    },
+    "fresh_clone_validate.log": {
+      "bytes": 5769,
+      "sha256": "a99bf31f330da08457d65dc76efad30bf3a768702ad815b6e254d896f5529367"
+    }
+  },
+  "fresh_clone_path": "/tmp/plumb-fresh-r28c",
+  "make_validate": {
+    "command": "make validate",
+    "curriculum": "98 passed, 1 skipped",
+    "eval": "94 passed, 4 warnings",
+    "exit_code": 0,
+    "forge": "92 passed",
+    "model": "86 passed"
+  },
+  "model_inference_performed": false,
+  "paid_api_use": false,
+  "protocol_version": "v06-scan-r1",
+  "schema": "plumb.v06_fresh_clone_validation/1",
+  "tested_commit": "936e7f58e781d8346ad789f6f528d6d79439623f",
+  "validation_commit_note": "The fresh-clone validation ran before these validation-log files were added. The final commit that stores them is additive provenance only; no source, test, protocol, evidence, or measurement bytes changed after validation."
+}
