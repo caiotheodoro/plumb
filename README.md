@@ -10,7 +10,7 @@
 The 27B model it was planned for has not been trained. What is measured is in <a href="#status">Status</a>.</p>
 
 <p align="center">
-  <a href="https://github.com/caiotheodoro/plumb/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/caiotheodoro/plumb/ci.yml?branch=main&style=flat-square&label=ci&labelColor=111111&color=666660" alt="ci status"></a>
+  <a href="https://github.com/caiotheodoro/plumb/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/caiotheodoro/plumb/ci.yml?branch=main&style=flat-square&label=ci&labelColor=111111" alt="ci status"></a>
   <img src="https://img.shields.io/badge/python-3.12-666660?style=flat-square&labelColor=111111" alt="Python 3.12">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-666660?style=flat-square&labelColor=111111" alt="License: Apache-2.0"></a>
 </p>
