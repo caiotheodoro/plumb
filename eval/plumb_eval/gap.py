@@ -157,7 +157,8 @@ def excludes_zero(ci: list[float]) -> bool:
     return ci[0] > 0 or ci[1] < 0
 
 
-def build_report(a: list[Task], b: list[Task], floor_seed: int = 0) -> dict:
+def build_report(a: list[Task], b: list[Task], floor_seed: int = 0,
+                 legacy_vacuous_precision: bool = False) -> dict:
     """Gap for every model-free predictor, with the control verdict."""
     rows: dict[str, dict] = {}
     pa, pb = F.predictors(floor_seed), F.predictors(floor_seed)
@@ -167,8 +168,13 @@ def build_report(a: list[Task], b: list[Task], floor_seed: int = 0) -> dict:
         g = paired_gap(ra, rb)
         g["role"] = ("positive_control" if name in POSITIVE_CONTROLS else
                      "negative_control" if name in NEGATIVE_CONTROLS else "floor")
-        g["precision"] = {"v" + BENCHMARK_VERSION: round(summarize(ra)["precision"], 4),
-                          "v" + POSITION_TWIN_VERSION: round(summarize(rb)["precision"], 4)}
+        prec_a = summarize(
+            ra, legacy_vacuous_precision=legacy_vacuous_precision)["precision"]
+        prec_b = summarize(
+            rb, legacy_vacuous_precision=legacy_vacuous_precision)["precision"]
+        g["precision"] = {
+            "v" + BENCHMARK_VERSION: None if prec_a is None else round(prec_a, 4),
+            "v" + POSITION_TWIN_VERSION: None if prec_b is None else round(prec_b, 4)}
         g["line_type_recall"] = {"v" + BENCHMARK_VERSION: line_type_recall(a, preds_a),
                                  "v" + POSITION_TWIN_VERSION: line_type_recall(b, preds_b)}
         rows[name] = g

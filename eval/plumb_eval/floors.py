@@ -282,12 +282,15 @@ METRICS = ("severity_weighted_recall", "high_recall", "precision",
            "verdict_accuracy", "flag_rate", "parse_rate", "n_emitted")
 
 
-def run_floors(tasks: list[Task], seed: int = 0) -> dict[str, dict[str, float]]:
+def run_floors(tasks: list[Task], seed: int = 0,
+               legacy_vacuous_precision: bool = False
+               ) -> dict[str, dict[str, float | None]]:
     out = {}
     for name, predict in predictors(seed).items():
         rows = [score_predictions(t.expected, predict(t)) for t in tasks]
-        s = summarize(rows)
-        out[name] = {k: round(s[k], 6) for k in METRICS}
+        s = summarize(rows, legacy_vacuous_precision=legacy_vacuous_precision)
+        out[name] = {k: (None if s[k] is None else round(s[k], 6))
+                     for k in METRICS}
         assert abs(s["verdict_accuracy"]
                    - sum(verdict_correct(r) for r in rows) / len(rows)) < 1e-12
     return out
@@ -330,7 +333,7 @@ def image_digest(tasks: list[Task]) -> str:
         t.image_payapp_sha256 for t in tasks).encode()).hexdigest()
 
 
-def best_cheap_floor(floors: dict[str, dict[str, float]]) -> dict:
+def best_cheap_floor(floors: dict[str, dict[str, float | None]]) -> dict:
     """The comparator for a model row on this file: the model-free row with
     the highest verdict accuracy among the floors that read no gold."""
     names = ("always_pass", "flag_all", "flag_high", "random_one",
@@ -393,9 +396,10 @@ def position_audit(tasks: list[Task]) -> dict:
 POSITION_SEED = 303  # docs/DECISIONS.md, 2026-12-02: v0.3 position seed
 
 
-def _version_block(tasks: list[Task], prefix: int, floor_seed: int) -> dict:
+def _version_block(tasks: list[Task], prefix: int, floor_seed: int,
+                   legacy_vacuous_precision: bool = False) -> dict:
     head = tasks[:prefix]
-    floors = run_floors(tasks, floor_seed)
+    floors = run_floors(tasks, floor_seed, legacy_vacuous_precision)
     return {
         "floors": floors,
         "best_cheap_floor": best_cheap_floor(floors),
@@ -408,14 +412,15 @@ def _version_block(tasks: list[Task], prefix: int, floor_seed: int) -> dict:
         "prefix": {
             "n": prefix,
             "signature_digest_sha256": signature_digest(head),
-            "floors": run_floors(head, floor_seed),
+            "floors": run_floors(head, floor_seed, legacy_vacuous_precision),
             "gold_figure_audit": gold_figure_audit(head),
         },
     }
 
 
 def build_report(seed: int = 777, n: int = 1000, prefix: int = 200,
-                 floor_seed: int = 0, position_seed: int = POSITION_SEED) -> dict:
+                 floor_seed: int = 0, position_seed: int = POSITION_SEED,
+                 legacy_vacuous_precision: bool = False) -> dict:
     from plumb_forge.version import POSITION_TWIN_VERSION, tasks_version
     tasks = generate_benchmark(seed, n)
     twin = generate_benchmark(seed, n, position_seed)
@@ -434,7 +439,7 @@ def build_report(seed: int = 777, n: int = 1000, prefix: int = 200,
         "random_one_seed": floor_seed,
         "verdict_accuracy_definition":
             "predicted FLAG iff >=1 exception emitted; unparseable = wrong",
-        **_version_block(tasks, prefix, floor_seed),
+        **_version_block(tasks, prefix, floor_seed, legacy_vacuous_precision),
         # The position twin. Same seed, ids and gold types; line-level
         # injections at positions drawn from `position_seed`.
         "v" + POSITION_TWIN_VERSION: {
@@ -446,6 +451,6 @@ def build_report(seed: int = 777, n: int = 1000, prefix: int = 200,
                 "image_digest_sha256": image_digest(twin),
             },
             "pairing_with_v" + BENCHMARK_VERSION: pairing_audit(tasks, twin),
-            **_version_block(twin, prefix, floor_seed),
+            **_version_block(twin, prefix, floor_seed, legacy_vacuous_precision),
         },
     }

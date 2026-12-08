@@ -25,3 +25,11 @@ def test_bootstrap_metrics_point_matches_summarize():
     assert out["n"] == 40
     assert out["resamples"] == 200
     assert out["seed"] == 11
+
+
+def test_zero_emission_precision_is_null_not_a_bootstrap_crash():
+    rows = [_row(total=0.0, emitted=0.0, exact_total=0.0) for _ in range(8)]
+    out = bootstrap_metrics(rows, resamples=50, seed=11)
+    assert out["precision"]["point"] is None
+    assert out["precision"]["ci95"] == [None, None]
+    assert out["precision"]["n_defined_resamples"] == 0

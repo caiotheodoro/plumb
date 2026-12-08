@@ -11,7 +11,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_serializer
+from pydantic import BaseModel, Field, FiniteFloat, model_serializer
 
 
 class Severity(str, Enum):
@@ -63,30 +63,30 @@ HISTORICAL_EXCEPTION_TYPES = tuple(
 
 class SOVLine(BaseModel):
     description: str
-    contract_amount: float
-    percent_complete: float      # 0..1
-    this_period: float
-    cumulative: float
-    balance: float
+    contract_amount: FiniteFloat
+    percent_complete: FiniteFloat  # 0..1
+    this_period: FiniteFloat
+    cumulative: FiniteFloat
+    balance: FiniteFloat
 
 
 class ChangeOrder(BaseModel):
     number: str
-    approved_amount: float
-    applied_amount: float
+    approved_amount: FiniteFloat
+    applied_amount: FiniteFloat
 
 
 class ContractContext(BaseModel):
-    contract_sum: float
-    retainage_pct: float
-    prior_cumulative: dict[str, float]  # line description -> prior cumulative
+    contract_sum: FiniteFloat
+    retainage_pct: FiniteFloat
+    prior_cumulative: dict[str, FiniteFloat]  # line description -> prior cumulative
     change_orders: list[ChangeOrder] = Field(default_factory=list)
-    waiver_amount: float = 0.0
+    waiver_amount: FiniteFloat = 0.0
     # v0.6 evidence-page total for payments certified before this application.
     # None preserves pre-v0.6 files byte-identically; v0.6 always populates it.
-    prior_payment_certified: float | None = None
+    prior_payment_certified: FiniteFloat | None = None
     state: str = "DEFAULT"       # rule-registry state; DEFAULT == flat CONTRACTS §3
-    difficulty: float = 0.5      # generation difficulty 0..1 (drives augmentation)
+    difficulty: FiniteFloat = 0.5  # generation difficulty 0..1 (drives augmentation)
 
     @model_serializer(mode="wrap")
     def _omit_unset_evidence(self, handler):
@@ -98,10 +98,10 @@ class ContractContext(BaseModel):
 
 class PayApplication(BaseModel):
     lines: list[SOVLine] = Field(default_factory=list)
-    completed_stored: float      # G702 line 2
-    less_retainage: float        # G702 line 4
-    prior_payments: float        # G702 line 6
-    current_due: float           # G702 line 8
+    completed_stored: FiniteFloat  # G702 line 2
+    less_retainage: FiniteFloat    # G702 line 4
+    prior_payments: FiniteFloat    # G702 line 6
+    current_due: FiniteFloat       # G702 line 8
 
 
 class Exception_(BaseModel):
@@ -136,7 +136,7 @@ class Task(BaseModel):
     image_payapp_sha256: str
     expected: Verdict
     signature: str
-    difficulty: float = 0.5
+    difficulty: FiniteFloat = 0.5
     partition: str = "pilot"  # "train" | "val" | "benchmark" | "pilot"
     # Provenance of the position mode (docs/DECISIONS.md, benchmark v0.3).
     # Both are None on a fixed-position (v0.2) task and are then left out of

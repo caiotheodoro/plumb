@@ -11,6 +11,7 @@ from plumb_forge.generate import task
 from plumb_forge.version import BenchmarkVersionError
 from plumb_model.benchmark_eval import (
     APIProvider,
+    BenchmarkInputError,
     _load_done_ids,
     _predict_one,
     make_provider,
@@ -89,8 +90,9 @@ def test_mock_provider_full_parse_rate(tmp_path: Path):
 
 
 def test_checkpoint_resume_second_run_processes_zero(tmp_path: Path):
-    tasks = [task(random.Random(7), seed=7, n_exceptions=1)
-             for _ in range(3)]
+    rng = random.Random(7)
+    tasks = [task(rng, seed=7 + i, n_exceptions=1)
+             for i in range(3)]
     tasks_file = tmp_path / "tasks.jsonl"
     _write_tasks(tasks_file, *tasks)
     out = tmp_path / "results.jsonl"
@@ -424,3 +426,86 @@ def test_position_twin_rows_are_stamped_v03_and_do_not_mix_with_v02(tmp_path: Pa
     with pytest.raises(BenchmarkVersionError):
         run_benchmark(f3, "mock", 1, out2)          # v0.3 tasks into v0.2 rows
     assert out2.read_text() == before
+
+
+@pytest.mark.parametrize("mode", ["verdict", "extract"])
+def test_mutated_image_hash_is_refused_before_inference_or_checkpoint(tmp_path: Path, mode):
+    """The hash is the identity of the official scan derived from the same
+    structured task. A mutated hash invalidates the input in every mode;
+    benchmark_eval must fail before provider inference and before writing."""
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    t.image_payapp_sha256 = "0" * 64
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "results.jsonl"
+
+    with pytest.raises(BenchmarkInputError, match="official scan sha256 mismatch"):
+        run_benchmark(tasks_file, "mock", 1, out, mode=mode)
+    assert not out.exists()
+
+
+def test_checkpoint_duplicate_and_unknown_ids_are_refused(tmp_path: Path):
+    rng = random.Random(7)
+    t1 = task(rng, seed=7, n_exceptions=1)
+    t2 = task(rng, seed=8, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t1, t2)
+    base = {"model": "mock", "predicted": None, "raw": "", "score": {},
+            "benchmark_version": BENCHMARK_VERSION}
+
+    for tid_rows, match in (
+            ([t1.task_id, t1.task_id], "duplicate checkpoint task_id"),
+            (["not-in-this-task-file"], "unknown checkpoint task_id")):
+        out = tmp_path / ("dupe.jsonl" if "duplicate" in match else "unknown.jsonl")
+        out.write_text("".join(
+            json.dumps({**base, "task_id": tid}) + "\n" for tid in tid_rows))
+        before = out.read_text()
+        with pytest.raises(BenchmarkInputError, match=match):
+            run_benchmark(tasks_file, "mock", 1, out)
+        assert out.read_text() == before
+
+
+def test_malformed_checkpoint_json_is_a_structured_input_error(tmp_path: Path):
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "results.jsonl"
+    out.write_text('{"task_id": ' + "\n")
+    with pytest.raises(BenchmarkInputError) as ei:
+        run_benchmark(tasks_file, "mock", 1, out)
+    assert ei.value.path == str(out) and ei.value.line == 1
+    assert "malformed JSON" in ei.value.problem
+
+
+def test_malformed_task_json_is_a_structured_input_error(tmp_path: Path):
+    tasks_file = tmp_path / "tasks.jsonl"
+    tasks_file.write_text('{"task_id": ' + "\n")
+    with pytest.raises(BenchmarkInputError) as ei:
+        run_benchmark(tasks_file, "mock", 1, tmp_path / "results.jsonl")
+    assert ei.value.path == str(tasks_file) and ei.value.line == 1
+    assert "malformed JSON" in ei.value.problem
+
+
+def test_duplicate_task_ids_are_refused_before_inference(tmp_path: Path):
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t, t)
+    out = tmp_path / "results.jsonl"
+    with pytest.raises(BenchmarkInputError, match="duplicate task_id"):
+        run_benchmark(tasks_file, "mock", 1, out)
+    assert not out.exists()
+
+
+def test_mutated_payapp_content_is_refused_by_scan_hash(tmp_path: Path):
+    """The hash binds the structured fields, not merely the hash string."""
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    old = t.payapp.lines[0].description
+    t.payapp.lines[0].description = old + " (mutated)"
+    t.context.prior_cumulative[old + " (mutated)"] = \
+        t.context.prior_cumulative.pop(old)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "results.jsonl"
+    with pytest.raises(BenchmarkInputError, match="official scan sha256 mismatch"):
+        run_benchmark(tasks_file, "mock", 1, out)
+    assert not out.exists()

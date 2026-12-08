@@ -244,31 +244,33 @@ cues_blind_without_presence = F._cue_set(
     F._cue_dup_any, F._cue_pct_any, F._cue_negative_balance_any)
 
 
-def _floors(tasks: list[Task]) -> dict:
+def _floors(tasks: list[Task], legacy_vacuous_precision: bool = False) -> dict:
     from plumb_forge.score import score_predictions, summarize
-    fl = F.run_floors(tasks, 0)
+    fl = F.run_floors(tasks, 0, legacy_vacuous_precision)
     out = {k: {m: fl[k][m] for m in FLOOR_METRICS} for k in FLOOR_ROWS}
     s = summarize([score_predictions(t.expected, cues_blind_without_presence(t))
-                   for t in tasks])
+                   for t in tasks], legacy_vacuous_precision)
     out["cues_position_blind_without_presence_cues"] = {
-        m: round(s[m], 6) for m in FLOOR_METRICS}
+        m: (None if s[m] is None else round(s[m], 6)) for m in FLOOR_METRICS}
     return out
 
 
-def _block(tasks: list[Task]) -> dict:
+def _block(tasks: list[Task], legacy_vacuous_precision: bool = False) -> dict:
     return {
         "presence_cues": presence_cues(tasks),
         "best_single_field_threshold_in_sample": {
             c.value: best_single_field_threshold(tasks, c)
             for c in (T.CO_EXCEEDED, T.WAIVER_MISSING)},
         "rule_comparison": rule_comparison(tasks),
-        "floors": _floors(tasks),
+        "floors": _floors(tasks, legacy_vacuous_precision),
         "rounding": rounding_audit(tasks),
     }
 
 
-def build_report(v03: list[Task], v04: list[Task], prefix: int = 100) -> dict:
-    blk3, blk4 = _block(v03), _block(v04)
+def build_report(v03: list[Task], v04: list[Task], prefix: int = 100,
+                 legacy_vacuous_precision: bool = False) -> dict:
+    blk3, blk4 = (_block(v03, legacy_vacuous_precision),
+                  _block(v04, legacy_vacuous_precision))
     pc = blk4["presence_cues"]
     worst = max(abs(pc[c]["tpr_minus_fpr"]) for c in PRESENCE_CUES)
     return {

@@ -327,8 +327,10 @@ def cmd_aggregate(opts) -> int:
     floors_json = json.loads((ROOT / "docs" / "FLOORS.json").read_text())
     a, b = gap.benchmark_pair(opts.data_dir, expect=gap.committed_digests())
     data = json.loads((ART / "DATA.json").read_text())
+    # The committed aggregation is frozen scorer-2 evidence; reproduce it
+    # byte-exactly under the explicit compatibility flag.
     rep = trained.aggregate({"0.2": a, "0.3": b}, trained.load_runs(ART),
-                            data, floors_json)
+                            data, floors_json, legacy_vacuous_precision=True)
     text = json.dumps(rep, indent=2) + "\n"
     out = Path(opts.out)
     if opts.check:

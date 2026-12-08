@@ -30,7 +30,8 @@ def test_committed_v03_prefix_matches_a_fresh_run(twin):
     block = FLOORS["v0.3"]["prefix"]
     assert POS == F.POSITION_SEED == 303
     assert F.signature_digest(twin) == block["signature_digest_sha256"]
-    assert F.run_floors(twin, FLOORS["random_one_seed"]) == block["floors"]
+    assert F.run_floors(twin, FLOORS["random_one_seed"],
+                        legacy_vacuous_precision=True) == block["floors"]
     assert F.gold_figure_audit(twin) == block["gold_figure_audit"]
 
 

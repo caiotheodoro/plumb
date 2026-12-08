@@ -119,6 +119,12 @@ def test_verdict_accuracy_and_n_emitted():
     assert s["flag_rate"] == 2 / 5
     always_pass = summarize([score_predictions(flag.expected, empty),
                              score_predictions(ok.expected, empty)])
-    # precision stays 1.0 by contract when nothing is emitted; n_emitted
-    # is what exposes the degenerate case.
-    assert always_pass["precision"] == 1.0 and always_pass["n_emitted"] == 0.0
+    # Precision is undefined, not vacuously perfect, when nothing is emitted;
+    # machine-readable summaries expose that as JSON null plus n_emitted=0.
+    assert always_pass["precision"] is None and always_pass["n_emitted"] == 0.0
+    import json
+    assert '"precision": null' in json.dumps(always_pass)
+    legacy = summarize([score_predictions(flag.expected, empty),
+                        score_predictions(ok.expected, empty)],
+                       legacy_vacuous_precision=True)
+    assert legacy["precision"] == 1.0  # only for frozen scorer-2 artifacts

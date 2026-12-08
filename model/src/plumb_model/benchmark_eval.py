@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -443,6 +444,55 @@ def _is_local(model: str, adapter_path: str | None = None) -> bool:
 
 # --- eval --------------------------------------------------------------------
 
+class BenchmarkInputError(ValueError):
+    """Malformed benchmark input or checkpoint rows, with file/line context."""
+
+    def __init__(self, problem: str, path: str | Path | None = None,
+                 line: int | None = None):
+        self.path = None if path is None else str(path)
+        self.line = line
+        self.problem = problem
+        where = self.path or "benchmark input"
+        if line is not None:
+            where += f":{line}"
+        super().__init__(f"{where}: {problem}")
+
+
+def _read_jsonl_objects(path: Path) -> list[tuple[dict, int]]:
+    rows: list[tuple[dict, int]] = []
+    if not path.exists():
+        return rows
+    for lineno, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as e:
+            raise BenchmarkInputError(
+                f"malformed JSON ({e.msg})", path, lineno) from e
+        if not isinstance(row, dict):
+            raise BenchmarkInputError(
+                f"JSONL row is {type(row).__name__}, not an object", path, lineno)
+        rows.append((row, lineno))
+    return rows
+
+
+def _load_tasks_jsonl(path: Path) -> list:
+    """Validated task objects, with file/line context for input defects."""
+    if not path.exists():
+        raise BenchmarkInputError("task file does not exist", path)
+    from plumb_forge.schema import Task
+    from pydantic import ValidationError
+    tasks = []
+    for row, lineno in _read_jsonl_objects(path):
+        try:
+            tasks.append(Task.model_validate(row))
+        except ValidationError as e:
+            raise BenchmarkInputError(
+                f"invalid task row ({e})", path, lineno) from e
+    return tasks
+
+
 def _score_task(task, model: str, img_bytes: bytes, adapter_path: str | None = None,
                 post=None, model_name: str | None = None) -> tuple[str, VerdictOut | None]:
     provider = make_provider(model, adapter_path=adapter_path, model_name=model_name)
@@ -459,13 +509,22 @@ def _predict_one(task, model: str, img_bytes: bytes,
     return parsed
 
 
-def _load_done_ids(out: Path) -> set[str]:
+def _load_done_ids(out: Path, expected_ids: set[str] | None = None) -> set[str]:
     done: set[str] = set()
-    if not out.exists():
-        return done
-    for line in out.read_text().splitlines():
-        if line.strip():
-            done.add(json.loads(line)["task_id"])
+    for row, lineno in _read_jsonl_objects(out):
+        tid = row.get("task_id")
+        if not isinstance(tid, str) or not tid:
+            raise BenchmarkInputError(
+                "checkpoint row has no non-empty string task_id", out, lineno)
+        if tid in done:
+            raise BenchmarkInputError(
+                f"duplicate checkpoint task_id {tid!r}; refusing to choose one "
+                "row silently", out, lineno)
+        if expected_ids is not None and tid not in expected_ids:
+            raise BenchmarkInputError(
+                f"unknown checkpoint task_id {tid!r} for this task file",
+                out, lineno)
+        done.add(tid)
     return done
 
 
@@ -477,8 +536,8 @@ def _require_current_version(out: Path, version: str | None = None) -> None:
     from plumb_forge.version import BENCHMARK_VERSION, require_current
     if not out.exists():
         return
-    require_current((json.loads(ln) for ln in out.read_text().splitlines()
-                     if ln.strip()), str(out), version or BENCHMARK_VERSION)
+    require_current((row for row, _ in _read_jsonl_objects(out)),
+                    str(out), version or BENCHMARK_VERSION)
 
 
 def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
@@ -500,16 +559,23 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
     Returns summary/scored_now.
     """
     from plumb_forge.generate import render_app
-    from plumb_forge.schema import Task
     from .extract import extract_image_png
     from plumb_forge.score import score_predictions, summarize
 
-    tasks = [Task.model_validate_json(ln) for ln in
-             tasks_jsonl.read_text().splitlines() if ln.strip()]
+    tasks = _load_tasks_jsonl(tasks_jsonl)
+    task_ids: set[str] = set()
+    for t in tasks:
+        if t.task_id in task_ids:
+            raise BenchmarkInputError(
+                f"duplicate task_id {t.task_id!r} in task input", tasks_jsonl)
+        task_ids.add(t.task_id)
     # Benchmark v0.2: score against gold recomputed from the stored fields,
     # so a v0.1 task file (lossy `:g` gold figures) is not scored as-is.
     from plumb_forge.verify import regold
-    n_stale = regold(tasks)
+    try:
+        n_stale = regold(tasks)
+    except ValueError as e:
+        raise BenchmarkInputError(str(e), tasks_jsonl) from e
     if n_stale:
         print(f"[regold] {n_stale}/{len(tasks)} stored gold verdicts were "
               "stale (pre-v0.2); scoring against recomputed gold", flush=True)
@@ -518,7 +584,7 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
     from plumb_forge.version import stamp, tasks_version
     BENCHMARK_VERSION = tasks_version(tasks, str(tasks_jsonl))
     _require_current_version(out, BENCHMARK_VERSION)
-    remaining = [t for t in tasks if t.task_id not in _load_done_ids(out)]
+    remaining = [t for t in tasks if t.task_id not in _load_done_ids(out, task_ids)]
     out.parent.mkdir(parents=True, exist_ok=True)
 
     lock = threading.Lock()
@@ -538,9 +604,31 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
     # the task input.
     use_view = (render or ("view" if mode == "extract" else "official")) == "view"
 
+    # The official scan is the identity object committed in
+    # `image_payapp_sha256`, even when extract mode deliberately sends the
+    # large-type view to the provider: both images are derived from the same
+    # structured pay application. A mutated hash therefore means either the
+    # task content or its identity claim was edited, and no inference or
+    # checkpoint write may start.
+    from plumb_forge.generate import _raw_pixels
+    remaining_ids = {t.task_id for t in remaining}
+    official_images = {}
+    for t in tasks:
+        img = render_app(t.payapp, t.context)
+        got = hashlib.sha256(_raw_pixels(img)).hexdigest()
+        if got != t.image_payapp_sha256:
+            raise BenchmarkInputError(
+                f"{t.task_id}: official scan sha256 mismatch "
+                f"(got {got}, stored {t.image_payapp_sha256})",
+                tasks_jsonl)
+        if not use_view and t.task_id in remaining_ids:
+            # Send the exact bytes whose raw-pixel hash was just verified,
+            # not a second render that merely ought to be deterministic.
+            official_images[t.task_id] = img
+
     def score_one(t) -> None:
         img = (extract_image_png(t.payapp, t.context) if use_view
-               else render_app(t.payapp, t.context))
+               else official_images[t.task_id])
         if provider is not None:
             raw = provider.predict(t, img)
         else:
@@ -638,10 +726,14 @@ def main() -> None:
             model_name=args.model_name or cfg.base_model,
             adapter_path=args.adapter_path, mode=args.mode)
         provider._load()
-    run_benchmark(Path(args.tasks_file), args.model, args.concurrency, out,
-                  render=args.render or "",
-                  adapter_path=args.adapter_path, model_name=args.model_name,
-                  provider=provider, mode=args.mode)
+    from plumb_forge.version import BenchmarkVersionError
+    try:
+        run_benchmark(Path(args.tasks_file), args.model, args.concurrency, out,
+                      render=args.render or "",
+                      adapter_path=args.adapter_path, model_name=args.model_name,
+                      provider=provider, mode=args.mode)
+    except (BenchmarkInputError, BenchmarkVersionError) as e:
+        raise SystemExit(f"error: {e}") from None
 
 
 if __name__ == "__main__":

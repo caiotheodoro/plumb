@@ -47,13 +47,22 @@ Severity-weighted recall `R_w = Σ w·caught / Σ w` over exception-bearing
 tasks; caught iff type matches (HIGH classes also match severity). Precision =
 (emitted − false positives) / emitted. Unparseable = parse miss.
 
-**Scorer 2** (2026-12-03, `docs/DECISIONS.md` R13; `score.SCORER_VERSION`):
+**Scorer 2** (2026-12-03, `docs/DECISIONS.md` R13; introduced as
+`score.SCORER_VERSION = 2`):
 a predicted exception is a true positive only when it is matched one-to-one
 with an expected exception of the same type (HIGH: same severity); every
 other predicted instance is a false positive. Scorer 1 counted an instance
 as a true positive when *some* expected exception had its type, so repeating
 a correct type raised precision. Recall is unchanged. One committed row
 moves, `oracle_rounded` (R13 has both columns).
+
+**Scorer 3** (2026-12-08, `docs/DECISIONS.md` R31; `score.SCORER_VERSION`):
+scorer 2's matching rule is unchanged, but aggregate precision over zero
+emitted predictions is undefined and serializes as JSON null, never as the
+vacuously perfect 1.0. Committed pre-correction artifacts remain historical
+scorer-2 evidence; where their bytes encode the vacuous value, the
+artifact-reproduction scripts use an explicit legacy compatibility flag
+rather than rewriting those bytes.
 
 These registered metrics do not read `line`, `observed`, `corrected`,
 `citation` or the `verdict` string: a model that names the right type on the

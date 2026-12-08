@@ -17,10 +17,11 @@ DEFAULT_SEED = 11
 
 
 def bootstrap_metrics(rows: list[dict], resamples: int = DEFAULT_RESAMPLES,
-                      seed: int = DEFAULT_SEED) -> dict:
+                      seed: int = DEFAULT_SEED,
+                      legacy_vacuous_precision: bool = False) -> dict:
     if not rows:
         raise ValueError("no score rows")
-    point = summarize(rows)
+    point = summarize(rows, legacy_vacuous_precision)
     rng = random.Random(seed)
     n = len(rows)
     keys = ("parse_rate", "severity_weighted_recall", "high_recall",
@@ -28,15 +29,24 @@ def bootstrap_metrics(rows: list[dict], resamples: int = DEFAULT_RESAMPLES,
     acc: dict[str, list[float]] = {k: [] for k in keys}
     for _ in range(resamples):
         sample = [rows[rng.randrange(n)] for _ in range(n)]
-        s = summarize(sample)
+        s = summarize(sample, legacy_vacuous_precision)
         for k in keys:
             acc[k].append(s[k])
     out = {"n": n, "resamples": resamples, "seed": seed}
     for k in keys:
-        vals = sorted(acc[k])
-        lo = vals[int(0.025 * (resamples - 1))]
-        hi = vals[int(0.975 * (resamples - 1))]
+        vals = sorted(v for v in acc[k] if v is not None)
+        if not vals:
+            out[k] = {"point": point[k], "ci95": [None, None],
+                      "n_defined_resamples": 0}
+            continue
+        lo = vals[int(0.025 * (len(vals) - 1))]
+        hi = vals[int(0.975 * (len(vals) - 1))]
         out[k] = {"point": point[k], "ci95": [lo, hi]}
+        if len(vals) != resamples:
+            # Zero-emission resamples have undefined precision. They are not
+            # numerically imputed; the percentile is conditional on the
+            # resamples for which the ratio exists.
+            out[k]["n_defined_resamples"] = len(vals)
     return out
 
 
@@ -56,7 +66,8 @@ PAIRED_KEYS = ("severity_weighted_recall", "high_recall", "precision",
 def paired_bootstrap(rows_a: list[dict], rows_b: list[dict],
                      resamples: int = DEFAULT_RESAMPLES,
                      seed: int = DEFAULT_SEED,
-                     keys: tuple[str, ...] = PAIRED_KEYS) -> dict:
+                     keys: tuple[str, ...] = PAIRED_KEYS,
+                     legacy_vacuous_precision: bool = False) -> dict:
     """Paired bootstrap of metric(A) - metric(B) over tasks.
 
     `rows_a[i]` and `rows_b[i]` must score the SAME task. Each resample draws
@@ -68,36 +79,48 @@ def paired_bootstrap(rows_a: list[dict], rows_b: list[dict],
     covered: each arm here is one training run.
 
     Returns per metric: the point difference, a 95% percentile interval, the
-    share of resamples <= 0, and a two-sided bootstrap p (floored at
-    1/resamples).
+    share of resamples <= 0, and a two-sided bootstrap p. Undefined ratios
+    (precision with zero emitted predictions) are never numerically imputed:
+    the interval/p are conditional on defined resamples and
+    `n_defined_resamples` says how many those were.
     """
     if len(rows_a) != len(rows_b):
         raise ValueError("paired bootstrap needs equal-length, aligned rows")
     if not rows_a:
         raise ValueError("no score rows")
     n = len(rows_a)
-    pa, pb = summarize(rows_a), summarize(rows_b)
+    pa = summarize(rows_a, legacy_vacuous_precision)
+    pb = summarize(rows_b, legacy_vacuous_precision)
     rng = random.Random(seed)
     acc: dict[str, list[float]] = {k: [] for k in keys}
     for _ in range(resamples):
         idx = [rng.randrange(n) for _ in range(n)]
-        sa = summarize([rows_a[i] for i in idx])
-        sb = summarize([rows_b[i] for i in idx])
+        sa = summarize([rows_a[i] for i in idx], legacy_vacuous_precision)
+        sb = summarize([rows_b[i] for i in idx], legacy_vacuous_precision)
         for k in keys:
-            acc[k].append(sa[k] - sb[k])
+            acc[k].append(None if sa[k] is None or sb[k] is None
+                          else sa[k] - sb[k])
     out: dict = {"n": n, "resamples": resamples, "seed": seed,
                  "unit": "benchmark task (paired); one training run per arm"}
     for k in keys:
-        vals = sorted(acc[k])
-        le0 = sum(1 for v in vals if v <= 0) / resamples
-        ge0 = sum(1 for v in vals if v >= 0) / resamples
+        vals = sorted(v for v in acc[k] if v is not None)
+        diff = None if pa[k] is None or pb[k] is None else pa[k] - pb[k]
+        if not vals:
+            out[k] = {"diff": diff, "ci95": [None, None],
+                      "share_le_zero": None, "p_two_sided": None,
+                      "n_defined_resamples": 0}
+            continue
+        le0 = sum(1 for v in vals if v <= 0) / len(vals)
+        ge0 = sum(1 for v in vals if v >= 0) / len(vals)
         out[k] = {
-            "diff": pa[k] - pb[k],
-            "ci95": [vals[int(0.025 * (resamples - 1))],
-                     vals[int(0.975 * (resamples - 1))]],
+            "diff": diff,
+            "ci95": [vals[int(0.025 * (len(vals) - 1))],
+                     vals[int(0.975 * (len(vals) - 1))]],
             "share_le_zero": le0,
-            "p_two_sided": max(1.0 / resamples, min(1.0, 2 * min(le0, ge0))),
+            "p_two_sided": max(1.0 / len(vals), min(1.0, 2 * min(le0, ge0))),
         }
+        if len(vals) != resamples:
+            out[k]["n_defined_resamples"] = len(vals)
     return out
 
 
