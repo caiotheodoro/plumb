@@ -1,19 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320" role="img" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 244" role="img" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="23" style="font-variant-numeric:tabular-nums">
 <title>Verdict accuracy minus the always-FLAG floor: hand-seeded +0.001 [-0.010, 0.012]; Ornith-only -0.002 [-0.005, 0.000]; blend -0.050 [-0.074, -0.026]</title>
-<text x="8" y="34" fill="#111111" font-size="23" text-anchor="start">Verdict accuracy minus the always-FLAG floor</text>
-<text x="8" y="66" fill="#666660" font-size="23" text-anchor="start">1000 tasks, 95% paired-bootstrap intervals</text>
-<path fill="#111111" d="M493.1 96h2v172h-2z"/>
-<text x="494.1" y="302" fill="#666660" font-size="23" text-anchor="middle">always FLAG, 0.770</text>
-<text x="8" y="136" fill="#111111" font-size="23" text-anchor="start">hand-seeded</text>
-<path fill="none" stroke="#666660" stroke-width="3" d="M455.7 128H540.2M455.7 119v18M540.2 119v18"/>
-<circle cx="497.9" cy="128" r="7" fill="#111111"/>
-<text x="872" y="136" fill="#111111" font-size="23" text-anchor="end">+0.001 [-0.010, 0.012]</text>
-<text x="8" y="192" fill="#111111" font-size="23" text-anchor="start">Ornith-only</text>
-<path fill="none" stroke="#666660" stroke-width="3" d="M474.9 184H494.1M474.9 175v18M494.1 175v18"/>
-<circle cx="486.4" cy="184" r="7" fill="#111111"/>
-<text x="872" y="192" fill="#111111" font-size="23" text-anchor="end">-0.002 [-0.005, 0.000]</text>
-<text x="8" y="248" fill="#111111" font-size="23" text-anchor="start">blend</text>
-<path fill="none" stroke="#666660" stroke-width="3" d="M209.8 240H394.2M209.8 231v18M394.2 231v18"/>
-<circle cx="302.0" cy="240" r="7" fill="#111111"/>
-<text x="872" y="248" fill="#111111" font-size="23" text-anchor="end">-0.050 [-0.074, -0.026]</text>
+<path fill="none" stroke="#d9d8cb" stroke-width="2" d="M200 74H560M200 122H560M200 170H560"/>
+<path fill="none" stroke="#111111" stroke-width="2" d="M495.9 46V194"/>
+<text x="495.9" y="30" fill="#666660" text-anchor="middle">always FLAG, 0.770</text>
+<text x="8" y="82" fill="#111111" text-anchor="start">hand-seeded</text>
+<path fill="none" stroke="#666660" stroke-width="2" d="M458.5 74H540.7M458.5 67v14M540.7 67v14"/>
+<circle cx="499.6" cy="74" r="6" fill="#111111"/>
+<text x="664" y="82" fill="#111111" text-anchor="end">+0.001</text>
+<text x="872" y="82" fill="#666660" text-anchor="end">[-0.010, 0.012]</text>
+<text x="8" y="130" fill="#111111" text-anchor="start">Ornith-only</text>
+<path fill="none" stroke="#666660" stroke-width="2" d="M477.2 122H495.9M477.2 115v14M495.9 115v14"/>
+<circle cx="488.4" cy="122" r="6" fill="#111111"/>
+<text x="664" y="130" fill="#111111" text-anchor="end">-0.002</text>
+<text x="872" y="130" fill="#666660" text-anchor="end">[-0.005, 0.000]</text>
+<text x="8" y="178" fill="#111111" text-anchor="start">blend</text>
+<path fill="none" stroke="#666660" stroke-width="2" d="M219.3 170H398.7M219.3 163v14M398.7 163v14"/>
+<circle cx="309.0" cy="170" r="6" fill="#111111"/>
+<text x="664" y="178" fill="#111111" text-anchor="end">-0.050</text>
+<text x="872" y="178" fill="#666660" text-anchor="end">[-0.074, -0.026]</text>
+<text x="8" y="230" fill="#666660" text-anchor="start">verdict accuracy minus the floor, 1000 tasks; line is the 95% interval</text>
 </svg>

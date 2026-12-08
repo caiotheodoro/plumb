@@ -18,18 +18,23 @@ SOURCE = ROOT / "docs" / "PATH_A_PAIRED.json"
 OUT = ROOT / "docs" / "assets"
 ARMS = [("handseeded", "hand-seeded"), ("ornith", "Ornith-only"), ("blended", "blend")]
 THEMES = {
-    "light": {"ink": "#111111", "muted": "#666660"},
-    "dark": {"ink": "#fffff5", "muted": "#9a9a90"},
+    "light": {"loud": "#111111", "muted": "#666660", "hairline": "#d9d8cb", "stroke": 2},
+    "dark": {"loud": "#fffff5", "muted": "#9a9a90", "hairline": "#2f3742", "stroke": 1.8},
 }
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
-W, H = 880, 320
+W, H = 880, 244
 SIZE = 23                    # 10 px when the README shows the figure 390 px wide
-PLOT_L, PLOT_R = 190, 560    # the interval axis
-ROW_Y = [128, 184, 240]
+LEFT = 8                     # arm names and the note share this edge
+PLOT_L, PLOT_R = 200, 560    # the interval axis
+DIFF_R, CI_R = 664, W - 8    # right edges of the two number columns
+ROW_Y = [74, 122, 170]
+FLOOR_Y = (46, 194)          # the floor line runs past the first and last row
+NOTE_Y = 230
 
 
 def render(data: dict, theme: str) -> str:
     c = THEMES[theme]
+    sw = c["stroke"]
     floor = data["always_flag_floor"]["verdict_accuracy"]
     rows = [(label, data["vs_always_flag_verdict_accuracy"][key]) for key, label in ARMS]
     lo = min(min(r["ci95"][0], 0.0) for _, r in rows)
@@ -41,33 +46,33 @@ def render(data: dict, theme: str) -> str:
         return f"{PLOT_L + (v - lo) / (hi - lo) * (PLOT_R - PLOT_L):.1f}"
 
     def text(px, py, s, fill, anchor="start"):
-        return (f'<text x="{px}" y="{py}" fill="{fill}" font-size="{SIZE}" '
-                f'text-anchor="{anchor}">{s}</text>')
+        return f'<text x="{px}" y="{py}" fill="{fill}" text-anchor="{anchor}">{s}</text>'
+
+    def line(d, stroke):
+        return f'<path fill="none" stroke="{stroke}" stroke-width="{sw}" d="{d}"/>'
 
     title = "Verdict accuracy minus the always-FLAG floor"
-    sub = f"{data['n']} tasks, 95% paired-bootstrap intervals"
+    note = f"verdict accuracy minus the floor, {data['n']} tasks; line is the 95% interval"
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" role="img" '
-        f'font-family="{FONT}">',
+        f'font-family="{FONT}" font-size="{SIZE}" style="font-variant-numeric:tabular-nums">',
         f"<title>{title}: " + "; ".join(
             f"{label} {r['diff']:+.3f} [{r['ci95'][0]:.3f}, {r['ci95'][1]:.3f}]"
             for label, r in rows) + "</title>",
-        text(8, 34, title, c["ink"]),
-        text(8, 66, sub, c["muted"]),
-        f'<path fill="{c["ink"]}" d="M{float(x(0.0)) - 1:.1f} 96h2v172h-2z"/>',
-        text(x(0.0), 302, f"always FLAG, {floor:.3f}", c["muted"], "middle"),
+        line("".join(f"M{PLOT_L} {y}H{PLOT_R}" for y in ROW_Y), c["hairline"]),
+        line(f"M{x(0.0)} {FLOOR_Y[0]}V{FLOOR_Y[1]}", c["loud"]),
+        text(x(0.0), FLOOR_Y[0] - 16, f"always FLAG, {floor:.3f}", c["muted"], "middle"),
     ]
     for (label, r), y in zip(rows, ROW_Y):
         a, b = x(r["ci95"][0]), x(r["ci95"][1])
         out += [
-            text(8, y + 8, label, c["ink"]),
-            f'<path fill="none" stroke="{c["muted"]}" stroke-width="3" '
-            f'd="M{a} {y}H{b}M{a} {y - 9}v18M{b} {y - 9}v18"/>',
-            f'<circle cx="{x(r["diff"])}" cy="{y}" r="7" fill="{c["ink"]}"/>',
-            text(W - 8, y + 8,
-                 f"{r['diff']:+.3f} [{r['ci95'][0]:.3f}, {r['ci95'][1]:.3f}]",
-                 c["ink"], "end"),
+            text(LEFT, y + 8, label, c["loud"]),
+            line(f"M{a} {y}H{b}M{a} {y - 7}v14M{b} {y - 7}v14", c["muted"]),
+            f'<circle cx="{x(r["diff"])}" cy="{y}" r="6" fill="{c["loud"]}"/>',
+            text(DIFF_R, y + 8, f"{r['diff']:+.3f}", c["loud"], "end"),
+            text(CI_R, y + 8, f"[{r['ci95'][0]:.3f}, {r['ci95'][1]:.3f}]", c["muted"], "end"),
         ]
+    out.append(text(LEFT, NOTE_Y, note, c["muted"]))
     out.append("</svg>")
     return "\n".join(out) + "\n"
 

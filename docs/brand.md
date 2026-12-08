@@ -6,11 +6,13 @@ A plumb line and its bob: the tool that tells you whether a wall is true. Here t
 
 | Role | Light ground `#ffffff` | Dark ground `#0d1117` |
 |---|---|---|
-| Ink | `#111111` | `#fffff5` |
-| Muted | `#666660` | `#9a9a90` |
+| Loud: lines, labels, the flagged amount | `#111111` | `#fffff5` |
+| Mass: description cells | `#ecebe0` | `#212830` |
+| Mass, second step: amount cells, figure hairlines | `#d9d8cb` | `#2f3742` |
+| Muted: secondary labels, thin rules | `#666660` | `#9a9a90` |
 | Brass (the bob only) | `#a97a0c` (3.83:1) | `#dcae32` (9.14:1) |
 
-Flat fills only. Brass appears on the bob and nowhere else; the figure is ink and muted.
+Flat fills, square corners, no background. Light and dark files share every shape; only the tones change, and the dark strokes are a tenth thinner. Brass appears on the bob and nowhere else.
 
 ## Mark
 
@@ -23,18 +25,16 @@ It carries no letters. In one colour, fill both shapes with ink.
 
 ## Hero
 
-`docs/assets/hero-light.svg`, `hero-dark.svg`. A 900 x 300 box built from the
-same two shapes. A schedule of values is drawn as eight ledger rows under a
-header rule. Each row is a set of bars 6 high: item, description, and five
-figure cells that are right aligned in their columns. The plumb line hangs
-from the end of the header rule, 14 off the right edge of the rows, and ends
-in the mark's kite at 1.5 times its size. Five rows are true and muted. Three
-are shifted sideways by +28, -34 and +18, drawn in ink, and stand off the
-line. Mark and hero are static files; edit the paths to change them.
+`docs/assets/hero-light.svg`, `hero-dark.svg`, an 880 x 312 box. No build step: both are static files.
+A pay application is five ledger rows, 22 high on a 34 pitch, under a thin header rule. Each row is a
+description cell on the left edge and an amount cell, right aligned, that stops 10 short of the plumb
+line. The line hangs from the end of the rule and ends in the mark's kite at 1.3 times its size. The
+fourth amount runs 52 past the line, and that excess is loud. Two stroke weights, 2 and 4. Three labels
+in outlined Satoshi Medium at one size: `pay application`, `adds up` and `flagged`.
 
 ## Figure
 
-`docs/assets/fig-verdict-floor-*.svg` is drawn from `docs/PATH_A_PAIRED.json`:
+`docs/assets/fig-verdict-floor-*.svg` is drawn from `docs/PATH_A_PAIRED.json`. Loud for the floor line, the arm names and the differences; muted for intervals and the note.
 
     python3 scripts/make_readme_figure.py            # write both themes
     python3 scripts/make_readme_figure.py --check    # fail if they are stale

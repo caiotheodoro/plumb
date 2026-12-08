@@ -20,9 +20,11 @@ The 27B model it was planned for has not been trained. What is measured is in <a
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-    <img src="docs/assets/hero-light.svg" alt="A schedule of values drawn as ledger rows with a plumb line dropped beside it. Three rows stand off the line." width="880">
+    <img src="docs/assets/hero-light.svg" alt="A pay application drawn as five ledger rows under a header rule, with a plumb line hung from the end of the rule. Four amounts stop at the line and add up; one runs past it and is flagged." width="880">
   </picture>
 </p>
+
+<p align="center"><sub>Schematic. Each benchmark task is a synthetic pay application; the oracle recomputes it, and a line that does not add up makes the form a FLAG.</sub></p>
 
 **A seeded, recomputable benchmark for AIA G702/G703 pay-application review,
 with a generator, an arithmetic/entitlement oracle, a scorer, model-free
