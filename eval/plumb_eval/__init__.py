@@ -1,6 +1,7 @@
 """Plumb deterministic golden eval harness (workstream D)."""
 
 from .harness import (
+    HarnessPredictionError,
     aggregate,
     load_predictions,
     load_tasks,
@@ -12,6 +13,7 @@ from .harness import (
 )
 
 __all__ = [
+    "HarnessPredictionError",
     "aggregate",
     "load_predictions",
     "load_tasks",

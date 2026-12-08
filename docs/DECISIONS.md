@@ -2432,3 +2432,38 @@ status instead:
 This is post-measurement corrective documentation/provenance and control
 execution. It is not a new registered measurement arm and does not make the
 nuisance-boundedness defect disappear.
+
+## R29. Generic-harness contract hardening (non-measurement)
+
+Three narrow conformances of the generic eval harness (`eval/plumb_eval`) and
+the canonical schema to CONTRACTS.md §1/§6, with no effect on any committed
+evidence: no benchmark inference was run, no artifact byte changed, and no
+score is recomputed differently for any in-vocabulary input.
+
+1. **Rows are version-stamped.** `run_predictor` now writes
+   `benchmark_version` (the task file's version, per `tasks_version`) on every
+   checkpoint row, as `plumb_model.benchmark_eval` and
+   `plumb_curriculum.evalrun` already did. Resuming a results file whose rows
+   carry another version — or none — raises `BenchmarkVersionError` instead of
+   silently mixing gold versions, which is what CONTRACTS §6 already required
+   of every scoring path. No committed data files exist in this format, so no
+   stored rows are invalidated.
+2. **The verdict vocabulary is closed.** `Verdict.verdict` is
+   `Literal["PASS", "FLAG"]`. An out-of-vocabulary string fails validation at
+   the parse seam and becomes a parse miss ("unparseable = miss", §6) rather
+   than reaching the scorer as a third outcome. Every parse path already in
+   the tree (`plumb_eval.recorder`, `plumb_model.schema`,
+   `v06_score.parse_completion`) pre-filtered to the same vocabulary, so no
+   committed prediction parses differently.
+3. **Child evaluation failures propagate exactly.** A predictor that raises
+   inside a worker previously produced a null-verdict row — a parse miss the
+   model never emitted — fabricating model behavior from a harness failure.
+   Now no row is written for the task, and `HarnessPredictionError` raises
+   after the remaining workers finish, chaining the original exception and
+   naming every failed task id; checkpointed rows stay valid for resume. A
+   predictor *returning* garbage is unchanged: that is model behavior and
+   remains a scored parse miss.
+
+Adversarial contract tests for all three live in
+`eval/tests/test_harness.py` (unstamped/wrong-version/mixed-version refusal,
+exact failure propagation, vocabulary closure, garbage-vs-crash boundary).

@@ -6,6 +6,7 @@ from click.testing import CliRunner
 
 from plumb_eval.cli import cli
 from plumb_eval.harness import (
+    HarnessPredictionError,
     aggregate,
     load_predictions,
     load_tasks,
@@ -142,9 +143,14 @@ def test_checkpoint_resume_partial(tmp_path):
     task_path = tmp_path / "tasks.jsonl"
     out = tmp_path / "results.jsonl"
     _dump(task_path, tasks)
+    # Pre-existing rows are valid checkpoint rows: version-stamped, as
+    # run_predictor writes them (CONTRACTS §6).
+    from plumb_forge.version import BENCHMARK_VERSION
     with open(out, "w") as f:
-        f.write(json.dumps(_pred("t0", {"verdict": "PASS", "exceptions": []})) + "\n")
-        f.write(json.dumps(_pred("t1", None)) + "\n")
+        for p in (_pred("t0", {"verdict": "PASS", "exceptions": []}),
+                  _pred("t1", None)):
+            p["benchmark_version"] = BENCHMARK_VERSION
+            f.write(json.dumps(p) + "\n")
     loaded = load_tasks(str(task_path))
 
     n1, s1 = run_predictor(loaded, mock_predictor("oracle"), out, workers=2)
@@ -218,3 +224,144 @@ def test_score_table_names_the_version_of_the_task_file(tmp_path):
         assert f"| Benchmark version (gold) | {v} |" in _score(str(tf), str(pf))
         row = _score(str(tf), str(pf), model="m", as_row=True)
         assert ("[benchmark v0.3]" in row) == (v == "0.3")
+
+
+# --- adversarial contract fixtures (CONTRACTS §1, §6) -----------------------
+
+
+def _stamped_tasks_file(tmp_path, n=4, position_seed=None):
+    """A tiny task file; position_seed=303 makes it a v0.3 position twin."""
+    from plumb_forge.generate import benchmark_tasks
+    tasks = benchmark_tasks(777, n, position_seed)
+    tf = tmp_path / "tasks.jsonl"
+    tf.write_text("".join(t.model_dump_json() + "\n" for t in tasks))
+    return tf, tasks
+
+
+def test_rows_written_carry_benchmark_version(tmp_path):
+    """Every row the harness writes is stamped with the task file's version."""
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    out = tmp_path / "results.jsonl"
+    run_predictor(load_tasks(str(tf)), mock_predictor("oracle"), out, workers=2)
+    rows = [json.loads(ln) for ln in out.read_text().splitlines()]
+    assert rows and all(r["benchmark_version"] == "0.2" for r in rows)
+
+
+def test_rows_written_carry_position_twin_version(tmp_path):
+    """A v0.3 task file produces v0.3-stamped rows, never v0.2 ones."""
+    tf, tasks = _stamped_tasks_file(tmp_path, position_seed=303)
+    out = tmp_path / "results.jsonl"
+    run_predictor(load_tasks(str(tf)), mock_predictor("oracle"), out, workers=2)
+    rows = [json.loads(ln) for ln in out.read_text().splitlines()]
+    assert rows and all(r["benchmark_version"] == "0.3" for r in rows)
+
+
+def test_resume_refuses_unstamped_rows(tmp_path):
+    """A results file written before the stamp existed is not resumable."""
+    import pytest
+    from plumb_forge.version import BenchmarkVersionError
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    out = tmp_path / "results.jsonl"
+    out.write_text(json.dumps(
+        {"task_id": tasks[0].task_id,
+         "verdict": {"verdict": "PASS", "exceptions": []}}) + "\n")
+    with pytest.raises(BenchmarkVersionError, match="unstamped"):
+        run_predictor(load_tasks(str(tf)), mock_predictor("oracle"), out)
+
+
+def test_resume_refuses_wrong_version_rows(tmp_path):
+    """v0.3 rows must not mix into a v0.2 results file (or vice versa)."""
+    import pytest
+    from plumb_forge.version import BenchmarkVersionError
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    out = tmp_path / "results.jsonl"
+    out.write_text(json.dumps(
+        {"task_id": tasks[0].task_id, "benchmark_version": "0.3",
+         "verdict": {"verdict": "PASS", "exceptions": []}}) + "\n")
+    with pytest.raises(BenchmarkVersionError, match="v0.3"):
+        run_predictor(load_tasks(str(tf)), mock_predictor("oracle"), out)
+
+
+def test_mixed_version_task_file_refused(tmp_path):
+    """One summary over fixed- and random-position tasks is not a score."""
+    import pytest
+    from plumb_forge.generate import benchmark_tasks
+    from plumb_forge.version import BenchmarkVersionError
+    v2 = benchmark_tasks(777, 2, None)
+    v3 = benchmark_tasks(777, 2, 303)
+    tf = tmp_path / "mixed.jsonl"
+    tf.write_text("".join(t.model_dump_json() + "\n" for t in [*v2, *v3]))
+    with pytest.raises(BenchmarkVersionError):
+        run_predictor(load_tasks(str(tf)), mock_predictor("oracle"),
+                      tmp_path / "out.jsonl")
+
+
+def test_crashing_predictor_propagates_exactly(tmp_path):
+    """A child evaluation failure is never degraded to a parse-miss row."""
+    import pytest
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    out = tmp_path / "results.jsonl"
+    loaded = load_tasks(str(tf))
+    victim = loaded[1].task_id
+
+    class Boom(Exception):
+        pass
+
+    def flaky(task):
+        if task.task_id == victim:
+            raise Boom("provider endpoint died")
+        return task.expected
+
+    with pytest.raises(HarnessPredictionError) as ei:
+        run_predictor(loaded, flaky, out, workers=2)
+    err = ei.value
+    # The failure is exact: original exception type chained, task id named.
+    assert isinstance(err.__cause__, Boom)
+    assert "provider endpoint died" in str(err.__cause__)
+    assert [tid for tid, _ in err.failures] == [victim]
+    # No fabricated row for the crashed task; good rows stayed checkpointed.
+    rows = [json.loads(ln) for ln in out.read_text().splitlines()]
+    assert victim not in {r["task_id"] for r in rows}
+    assert {r["task_id"] for r in rows} == {t.task_id for t in loaded} - {victim}
+    # After the fix the run resumes: only the crashed task is re-attempted.
+    n_ran, n_skipped = run_predictor(loaded, mock_predictor("oracle"), out,
+                                   workers=2)
+    assert n_ran == 1 and n_skipped == len(loaded) - 1
+    rows = [json.loads(ln) for ln in out.read_text().splitlines()]
+    assert {r["task_id"] for r in rows} == {t.task_id for t in loaded}
+
+
+def test_returned_garbage_is_a_parse_miss_not_a_crash(tmp_path):
+    """The failure/parse-miss boundary: returning garbage is model behavior
+    (a scored miss); raising is harness failure (an error)."""
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    out = tmp_path / "results.jsonl"
+
+    def garbage(task):
+        return {"verdict": "not-a-verdict", "exceptions": "nope"}
+
+    n_ran, _ = run_predictor(load_tasks(str(tf)), garbage, out, workers=2)
+    assert n_ran == len(tasks)
+    rows = [json.loads(ln) for ln in out.read_text().splitlines()]
+    assert all(r["verdict"] is None for r in rows)
+
+
+def test_verdict_vocabulary_is_closed():
+    """CONTRACTS §1 declares exactly PASS/FLAG; everything else is invalid."""
+    import pytest
+    from pydantic import ValidationError
+    for bad in ("MAYBE", "pass", "flag", "", "PASS ", "FLAG\n", "REVIEW"):
+        with pytest.raises(ValidationError):
+            Verdict(verdict=bad, exceptions=[])
+    for good in ("PASS", "FLAG"):
+        assert Verdict(verdict=good, exceptions=[]).verdict == good
+
+
+def test_out_of_vocabulary_verdict_is_a_parse_miss():
+    """An out-of-vocabulary verdict string never reaches the scorer."""
+    body = ('"exceptions": [{"type": "MATH_ERROR", "severity": "HIGH",'
+            ' "line": "", "observed": "", "corrected": "", "citation": "",'
+            ' "correction": ""}]')
+    assert parse_verdict('{"verdict": "MAYBE", ' + body + '}') is None
+    assert parse_verdict('{"verdict": "pass", ' + body + '}') is None
+    assert parse_verdict('{"verdict": "FLAG", ' + body + '}') is not None
