@@ -1,8 +1,9 @@
 """Scoring per CONTRACTS.md §2.
 
-`SCORER_VERSION` 2 (docs/DECISIONS.md R13): a predicted exception is a true
-positive only when matched one-to-one with an expected exception. Recall is
-unchanged from scorer 1.
+`SCORER_VERSION` 3: scorer 2's one-to-one true-positive rule plus the
+correction that aggregate precision is undefined (null), not 1.0, when no
+prediction is emitted. Historical artifacts can be reproduced only through
+the explicit legacy compatibility flag.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from .schema import SEVERITY_WEIGHTS, ExceptionType, Severity, Verdict
 from .verify import types_of
 
 _HIGH = Severity.HIGH
-SCORER_VERSION = 2
+SCORER_VERSION = 3
 
 
 def _nums(s: str) -> list[float]:
@@ -97,7 +98,14 @@ def score_predictions(expected: Verdict, predicted: Verdict | None) -> dict[str,
             "exact_total": exact_total, "exact_hit": exact_hit}
 
 
-def summarize(results: list[dict[str, float]]) -> dict[str, float]:
+def summarize(results: list[dict[str, float]],
+              legacy_vacuous_precision: bool = False) -> dict[str, float | None]:
+    """Aggregate per-task score rows.
+
+    `legacy_vacuous_precision` exists only to reproduce historical artifacts
+    written before the zero-emission precision correction. New scoring must
+    use the default: undefined precision is null, never 1.0.
+    """
     n = len(results)
     if not n:
         return {}
@@ -114,14 +122,18 @@ def summarize(results: list[dict[str, float]]) -> dict[str, float]:
         "high_recall": sum(r["high_caught"] for r in results) / high_w
         if high_w else 1.0,
         # Precision is a count ratio (CONTRACTS §2): (emitted − fp) / emitted.
-        "precision": (emitted - fp) / emitted if emitted else 1.0,
+        # With zero emitted predictions the ratio is undefined, not perfect:
+        # serializing 1.0 paid an always-PASS predictor a precision it never
+        # demonstrated. JSON consumers see null here; `n_emitted` is the
+        # machine-readable reason.
+        "precision": ((emitted - fp) / emitted if emitted else
+                      (1.0 if legacy_vacuous_precision else None)),
         "corrected_figure_exact_match": sum(r["exact_hit"] for r in results) / exact_w
         if exact_w else 1.0,
         "n_exception_tasks": float(sum(1 for r in results if r["total"] > 0)),
         "false_positives_per_task": fp / n,
-        # Additions (2026 refinement pass; see docs/DECISIONS.md). `precision`
-        # above is 1.0 when nothing is emitted, so an always-PASS predictor
-        # "meets" a precision target; `n_emitted` makes that case visible.
+        # Additions (2026 refinement pass; see docs/DECISIONS.md).
+        # `n_emitted` is the machine-readable reason precision is null.
         "n_emitted": float(emitted),
         "verdict_accuracy": sum(verdict_correct(r) for r in results) / n,
         "flag_rate": sum(1 for r in results
@@ -208,7 +220,7 @@ def score_located(expected: Verdict, predicted: Verdict | None) -> dict[str, flo
                 and said_flag == bool(predicted.exceptions))}
 
 
-def summarize_located(rows: list[dict[str, float]]) -> dict[str, float]:
+def summarize_located(rows: list[dict[str, float]]) -> dict[str, float | None]:
     n = len(rows)
     if not n:
         return {}

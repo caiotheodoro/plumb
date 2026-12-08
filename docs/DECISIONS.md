@@ -2501,3 +2501,50 @@ Adversarial scoring tests (unstamped, wrong-version in both directions, a
 single bad row among good ones, unknown version, both-version roundtrip)
 live in `eval/tests/test_harness.py`. No measurement rerun, no inference,
 no evidence-byte mutation.
+
+## R31. Harness input validation, finite numbers, scan-hash enforcement, and scorer 3 (non-measurement)
+
+Round-75 adversarial review exposed concrete correctness traps in the
+generic harness and one model scoring path. This entry corrects them without
+rewriting any committed measurement artifact and without calling a model.
+
+1. **Malformed input is structured, identity is checked, and overwrite is
+   explicit.** `plumb_eval.harness` now raises `HarnessInputError` carrying
+   file, JSONL line and problem for malformed/non-object rows, schema-invalid
+   task rows, missing ids, duplicate prediction ids, unknown prediction ids,
+   duplicate task ids at the scoring/run seam, and duplicate or foreign
+   checkpoint rows. Public scoring passes the task file's id set, so foreign
+   rows are never silently ignored; missing rows remain scored misses.
+   `resume=False` truncates/overwrites the output instead of appending a
+   second copy of every row, while `resume=True` refuses an ambiguous or
+   foreign cache before writing. The click CLI reports these as operator
+   errors, not Python tracebacks. `plumb_model.benchmark_eval` applies the
+   same duplicate/unknown/malformed checkpoint checks.
+2. **Non-finite numeric input is invalid, never a PASS.** Canonical schema
+   money/rate fields are finite floats. Because pydantic models can be
+   mutated after construction, `verify` independently raises
+   `NonFiniteInputError` naming the offending field before any comparison;
+   Python's false NaN comparisons previously let a NaN-filled application
+   oracle-verify as PASS.
+3. **Zero-emission precision is null (scorer 3).** CONTRACTS §2 scorer 2 is
+   unchanged for every nonzero-emission input. Scorer 3 corrects only the
+   undefined denominator case: aggregate precision with zero emitted
+   predictions is JSON null and tables render `n/a`, rather than vacuous
+   1.0. `SCORER_VERSION = 3`. Committed artifacts whose bytes encode scorer
+   2's vacuous precision are not rewritten; their byte-exact reproduction
+   scripts pass the explicit `legacy_vacuous_precision=True` compatibility
+   flag. Report paths that already post-corrected that display to null (the
+   language-model row/control aggregators) need no legacy flag. New scoring
+   uses the corrected default.
+4. **The scan hash is enforced before inference.**
+   `plumb_model.benchmark_eval` re-renders the official scan and compares
+   raw-pixel sha256 with `image_payapp_sha256` for every task before any
+   provider call or checkpoint write, in extract and verdict modes alike. A
+   mutated hash is invalid input (`BenchmarkInputError`), not a cosmetic
+   provenance mismatch.
+
+Adversarial regression tests live in `eval/tests/test_harness.py`,
+`model/tests/test_benchmark_eval.py`, `forge/tests/test_finite_input.py`,
+and the updated zero-emission precision test in
+`forge/tests/test_gold_figures.py`. No measurement rerun, no inference, no
+evidence-byte mutation.

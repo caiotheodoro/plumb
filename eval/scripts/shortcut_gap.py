@@ -31,7 +31,9 @@ def main() -> int:
                     help="exit 1 if --out differs from a fresh run")
     opts = ap.parse_args()
     a, b = gap.benchmark_pair(opts.data_dir, expect=gap.committed_digests())
-    rep = gap.build_report(a, b)
+    # As with FLOORS.json, reproduce the frozen historical artifact under
+    # the explicit legacy precision flag; new analyses use null semantics.
+    rep = gap.build_report(a, b, legacy_vacuous_precision=True)
     text = json.dumps(rep, indent=2) + "\n"
     out = Path(opts.out)
     if not rep["controls"]["instrument_valid"]:

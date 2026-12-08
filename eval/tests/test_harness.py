@@ -6,6 +6,7 @@ from click.testing import CliRunner
 
 from plumb_eval.cli import cli
 from plumb_eval.harness import (
+    HarnessInputError,
     HarnessPredictionError,
     aggregate,
     load_predictions,
@@ -477,3 +478,129 @@ def test_scoring_rejects_unknown_version_stamp(tmp_path):
          "verdict": {"verdict": "PASS", "exceptions": []}}) + "\n")
     with pytest.raises(BenchmarkVersionError):
         _score(str(tf), str(pf))
+
+
+# --- adversarial: structured input errors, id uniqueness, overwrite --------
+
+
+def test_malformed_prediction_jsonl_is_a_structured_input_error(tmp_path):
+    """The round-75 probe hit a raw JSONDecodeError. The scorer now names
+    file and JSONL line in a HarnessInputError, and the CLI prints a click
+    error rather than a traceback."""
+    import pytest
+    from plumb_eval.cli import _score
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    pf = tmp_path / "broken.jsonl"
+    pf.write_text('{"task_id": ' + "\n")
+    with pytest.raises(HarnessInputError) as ei:
+        _score(str(tf), str(pf))
+    err = ei.value
+    assert err.path == str(pf) and err.line == 1
+    assert "malformed JSON" in err.problem
+
+    result = CliRunner().invoke(cli, ["score", "--tasks", str(tf),
+                                      "--predictions", str(pf)])
+    assert result.exit_code != 0
+    assert "Traceback" not in result.output
+    assert f"{pf}:1: malformed JSON" in result.output
+
+
+def test_malformed_task_jsonl_is_a_structured_input_error(tmp_path):
+    import pytest
+    tf = tmp_path / "tasks.jsonl"
+    tf.write_text('{"task_id": ' + "\n")
+    with pytest.raises(HarnessInputError) as ei:
+        load_tasks(str(tf))
+    assert ei.value.line == 1 and "malformed JSON" in ei.value.problem
+
+
+def test_duplicate_prediction_ids_are_refused_not_overwritten(tmp_path):
+    import pytest
+    row = _pred("same", {"verdict": "PASS", "exceptions": []})
+    pf = tmp_path / "dupes.jsonl"
+    pf.write_text(json.dumps(row) + "\n" + json.dumps(row) + "\n")
+    with pytest.raises(HarnessInputError) as ei:
+        load_predictions(str(pf), "0.2")
+    assert ei.value.line == 2
+    assert "duplicate prediction task_id" in ei.value.problem
+
+
+def test_unknown_prediction_ids_are_refused_by_public_scoring(tmp_path):
+    """Missing predictions score as misses; foreign rows do not. An unknown
+    id means the predictions file belongs to another task file (or is corrupt)
+    and must not be silently ignored."""
+    import pytest
+    from plumb_eval.cli import _score
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    pf = tmp_path / "foreign.jsonl"
+    pf.write_text(json.dumps(_pred(
+        "not-in-this-task-file", {"verdict": "PASS", "exceptions": []})) + "\n")
+    with pytest.raises(HarnessInputError, match="unknown prediction task_id"):
+        _score(str(tf), str(pf))
+
+
+def test_prediction_rows_must_have_ids(tmp_path):
+    import pytest
+    pf = tmp_path / "missing-id.jsonl"
+    pf.write_text(json.dumps({"benchmark_version": "0.2", "verdict": None}) + "\n")
+    with pytest.raises(HarnessInputError, match="no non-empty string task_id"):
+        load_predictions(str(pf), "0.2")
+
+
+def test_duplicate_task_ids_are_refused(tmp_path):
+    import pytest
+    t = _task("same", Verdict(verdict="PASS", exceptions=[]))
+    tf = tmp_path / "tasks.jsonl"
+    _dump(tf, [t, t])
+    with pytest.raises(HarnessInputError, match="duplicate task_id"):
+        run_predictor(load_tasks(str(tf)), mock_predictor("oracle"),
+                      tmp_path / "out.jsonl")
+
+
+def test_resume_refuses_duplicate_and_unknown_checkpoint_ids(tmp_path):
+    """A checkpoint cache follows the same identity rules as scoring input:
+    duplicated rows are ambiguous and foreign rows mean the wrong cache."""
+    import pytest
+    tasks = [_task(f"t{i}", Verdict(verdict="PASS", exceptions=[]))
+             for i in range(2)]
+    for rows, match in (
+            ([_pred("t0", None), _pred("t0", None)], "duplicate prediction"),
+            ([_pred("ghost", None)], "unknown prediction")):
+        out = tmp_path / ("out-dupe.jsonl" if "dupe" in match else "out-unknown.jsonl")
+        out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        with pytest.raises(HarnessInputError, match=match):
+            run_predictor(tasks, mock_predictor("oracle"), out)
+        # Refusal happens before truncation or append: the bad cache is evidence.
+        assert len(out.read_text().splitlines()) == len(rows)
+
+
+def test_resume_false_overwrites_instead_of_appending_duplicates(tmp_path):
+    tasks = [_task(f"t{i}", Verdict(verdict="PASS", exceptions=[]))
+             for i in range(4)]
+    out = tmp_path / "results.jsonl"
+    run_predictor(tasks, mock_predictor("oracle"), out, workers=2)
+    n_ran, n_skipped = run_predictor(tasks, mock_predictor("oracle"), out,
+                                     workers=2, resume=False)
+    assert (n_ran, n_skipped) == (4, 0)
+    rows = [json.loads(ln) for ln in out.read_text().splitlines()]
+    assert len(rows) == 4
+    assert len({r["task_id"] for r in rows}) == 4
+
+
+def test_zero_emission_precision_is_null_and_rendered_na(tmp_path):
+    """A valid PASS prediction emits zero exceptions. Its precision is
+    undefined, so machine-readable output is null and the table says n/a."""
+    tasks = [
+        _task("flag", Verdict(verdict="FLAG", exceptions=[
+            _exc(ExceptionType.MATH_ERROR, Severity.HIGH)])),
+        _task("pass", Verdict(verdict="PASS", exceptions=[])),
+    ]
+    preds = {t.task_id: Verdict(verdict="PASS", exceptions=[]) for t in tasks}
+    scores = [score_task(t, preds[t.task_id]) for t in tasks]
+    m = aggregate(scores, [t.expected for t in tasks],
+                  [preds[t.task_id] for t in tasks])
+    assert m["precision"] is None and m["n_emitted"] == 0.0
+    assert '"precision": null' in json.dumps(m)
+    assert "| Precision | n/a |" in render_table(m)
+    assert "| model | 0.000 | 0.000 | n/a | 1.000 |" in render_table(
+        m, as_row=True)

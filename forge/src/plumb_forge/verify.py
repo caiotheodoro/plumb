@@ -7,6 +7,7 @@ fields per CONTRACTS.md §3.
 
 from __future__ import annotations
 
+import math
 from decimal import ROUND_HALF_UP, Decimal
 
 from .schema import (
@@ -57,6 +58,55 @@ def _exc(t: ExceptionType, line: str, observed: str, corrected: str,
 _CENT = Decimal("0.01")
 
 
+class NonFiniteInputError(ValueError):
+    """A pay-application numeric input is NaN, infinite, or non-numeric.
+
+    NaN comparisons are false in Python, so without an explicit gate a NaN-
+    filled application can oracle-verify as PASS. The schema rejects these
+    values at validation time; this second check is the oracle seam for
+    objects mutated after construction or produced by another implementation.
+    """
+
+
+def _finite_errors(payapp: PayApplication, ctx: ContractContext) -> list[str]:
+    bad: list[str] = []
+
+    def check(path: str, value) -> None:
+        try:
+            ok = math.isfinite(value)
+        except TypeError:
+            ok = False
+        if not ok:
+            bad.append(path)
+
+    for i, line in enumerate(payapp.lines):
+        for field in ("contract_amount", "percent_complete", "this_period",
+                      "cumulative", "balance"):
+            check(f"payapp.lines[{i}].{field}", getattr(line, field))
+    for field in ("completed_stored", "less_retainage", "prior_payments",
+                  "current_due"):
+        check(f"payapp.{field}", getattr(payapp, field))
+    for field in ("contract_sum", "retainage_pct", "waiver_amount",
+                  "difficulty"):
+        check(f"ctx.{field}", getattr(ctx, field))
+    for key, value in ctx.prior_cumulative.items():
+        check(f"ctx.prior_cumulative[{key!r}]", value)
+    for i, co in enumerate(ctx.change_orders):
+        check(f"ctx.change_orders[{i}].approved_amount", co.approved_amount)
+        check(f"ctx.change_orders[{i}].applied_amount", co.applied_amount)
+    if ctx.prior_payment_certified is not None:
+        check("ctx.prior_payment_certified", ctx.prior_payment_certified)
+    return bad
+
+
+def require_finite_input(payapp: PayApplication, ctx: ContractContext) -> None:
+    bad = _finite_errors(payapp, ctx)
+    if bad:
+        raise NonFiniteInputError(
+            "non-finite numeric input at " + ", ".join(bad[:8])
+            + (f" and {len(bad) - 8} more" if len(bad) > 8 else ""))
+
+
 def retainage_due(completed_stored: float, retainage_pct: float,
                   rounding: str = "float") -> float:
     """`completed_stored x retainage_pct` to the cent.
@@ -81,7 +131,10 @@ def verify(payapp: PayApplication, ctx: ContractContext,
            rounding: str = "float") -> Verdict:
     """`rounding` is the retainage rounding rule (`retainage_due`). The
     default is the v0.2 / v0.3 rule; pass `version.task_rounding(task)`, or
-    call `verify_task`, for a task of any version."""
+    call `verify_task`, for a task of any version. Non-finite numeric input
+    is invalid input, not a PASS: it raises `NonFiniteInputError` before any
+    arithmetic comparison can fail closed by accident."""
+    require_finite_input(payapp, ctx)
     out: list[Exception_] = []
     sums = {"contract": 0.0, "cumulative": 0.0, "this_period": 0.0}
     for i, line in enumerate(payapp.lines):

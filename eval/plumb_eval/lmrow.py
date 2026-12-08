@@ -53,13 +53,11 @@ def _metrics(tasks: list[Task], preds: list[Verdict | None]) -> tuple[dict, list
     rows = [score_predictions(t.expected, p) for t, p in zip(tasks, preds)]
     loc = [score_located(t.expected, p) for t, p in zip(tasks, preds)]
     s, sl = summarize(rows), summarize_located(loc)
-    m = {k: round(s[k], 4) for k in (
+    m = {k: (None if s[k] is None else round(s[k], 4)) for k in (
         "severity_weighted_recall", "high_recall", "precision",
         "false_positives_per_task", "verdict_accuracy", "flag_rate",
         "parse_rate")}
     m["n_emitted"] = int(s["n_emitted"])
-    if not m["n_emitted"]:
-        m["precision"] = None
     m.update({k: (None if v is None else round(v, 4)) for k, v in sl.items()})
     return m, rows
 

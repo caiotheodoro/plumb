@@ -92,7 +92,8 @@ def load_runs(art: Path = ART) -> dict:
 
 
 def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
-              floors_json: dict) -> dict:
+              floors_json: dict,
+              legacy_vacuous_precision: bool = False) -> dict:
     """`tasks` maps version -> task list (gold already verified)."""
     rng = np.random.default_rng(BOOT_SEED)
     n = len(tasks[BENCHMARK_VERSION])
@@ -123,7 +124,7 @@ def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
                 rows = score_masks(tasks[v], m)
                 a = row_arrays(rows)
                 c.append(a[0]); t.append(a[1]); vv.append(a[2])
-                summ.append(summarize(rows)); masks.append(m)
+                summ.append(summarize(rows, legacy_vacuous_precision)); masks.append(m)
             c, t, vv = np.array(c), np.array(t), np.array(vv)
             C[arch, tr, v], T[arch, tr, v], V[arch, tr, v] = c, t, vv
             M = np.array(masks)
@@ -141,7 +142,8 @@ def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
                 "severity_weighted_recall": _stats(sw),
                 "verdict_accuracy": _stats(vv.mean(1)),
                 "high_recall_mean": _r(np.mean([s["high_recall"] for s in summ])),
-                "precision_mean": _r(np.mean([s["precision"] for s in summ])),
+                "precision_mean": (None if any(s["precision"] is None for s in summ)
+                                   else _r(np.mean([s["precision"] for s in summ]))),
                 "false_positives_per_task_mean":
                     _r(np.mean([s["false_positives_per_task"] for s in summ])),
                 "flag_rate_mean": _r(np.mean([s["flag_rate"] for s in summ])),

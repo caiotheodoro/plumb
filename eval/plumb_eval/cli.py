@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import click
 
+from plumb_forge.version import BenchmarkVersionError
+
 from .harness import (
+    HarnessInputError,
     aggregate,
     load_predictions,
     load_tasks,
@@ -14,6 +17,7 @@ from .harness import (
     tasks_version,
     run_predictor,
     score_task,
+    _unique_task_ids,
 )
 
 
@@ -21,7 +25,8 @@ def _score(tasks_path: str, preds_path: str, model: str = "model",
            as_row: bool = False) -> str:
     tasks = load_tasks(tasks_path)
     v = tasks_version(tasks, tasks_path)
-    preds = load_predictions(preds_path, v)
+    task_ids = _unique_task_ids(tasks, tasks_path)
+    preds = load_predictions(preds_path, v, task_ids)
     scores = [score_task(t, preds.get(t.task_id)) for t in tasks]
     m = aggregate(scores, [t.expected for t in tasks],
                   [preds.get(t.task_id) for t in tasks])
@@ -41,7 +46,12 @@ def cli():
 @click.option("--row", is_flag=True, help="emit a single BENCHMARK.md row")
 @click.option("--model", default="model")
 def score(tasks: str, predictions: str, row: bool, model: str) -> None:
-    click.echo(_score(tasks, predictions, model=model, as_row=row))
+    try:
+        click.echo(_score(tasks, predictions, model=model, as_row=row))
+    except (HarnessInputError, BenchmarkVersionError) as e:
+        # Input errors are operator-correctable facts about a file/line, not
+        # Python tracebacks. Internal scorer defects still propagate normally.
+        raise click.ClickException(str(e)) from e
 
 
 @cli.command()
@@ -59,14 +69,20 @@ def score(tasks: str, predictions: str, row: bool, model: str) -> None:
 def mock(tasks: str, out: str, mode: str, workers: int, seed: int,
          drop_rate: float, miss_rate: float, phantom_rate: float,
          no_resume: bool, show_score: bool) -> None:
-    tasks_l = load_tasks(tasks)
-    predict = mock_predictor(mode, seed, drop_rate, miss_rate, phantom_rate)
-    n_ran, n_skipped = run_predictor(tasks_l, predict, out, workers,
-                                     resume=not no_resume)
+    try:
+        tasks_l = load_tasks(tasks)
+        predict = mock_predictor(mode, seed, drop_rate, miss_rate, phantom_rate)
+        n_ran, n_skipped = run_predictor(tasks_l, predict, out, workers,
+                                         resume=not no_resume)
+    except (HarnessInputError, BenchmarkVersionError) as e:
+        raise click.ClickException(str(e)) from e
     click.echo(f"scored {n_ran} new tasks, skipped {n_skipped} cached; "
                f"results in {out}")
     if show_score:
-        click.echo("\n" + _score(tasks, out))
+        try:
+            click.echo("\n" + _score(tasks, out))
+        except (HarnessInputError, BenchmarkVersionError) as e:
+            raise click.ClickException(str(e)) from e
 
 
 @cli.command()
@@ -76,11 +92,17 @@ def mock(tasks: str, out: str, mode: str, workers: int, seed: int,
 @click.option("--sleep", default=0.05)
 def checkpoint_resume(tasks: str, out: str, workers: int, sleep: float) -> None:
     """Demo: run twice; the second pass must skip every completed id."""
-    tasks_l = load_tasks(tasks)
+    try:
+        tasks_l = load_tasks(tasks)
+    except HarnessInputError as e:
+        raise click.ClickException(str(e)) from e
     predict = mock_predictor("oracle", sleep=sleep)
-    n1, s1 = run_predictor(tasks_l, predict, out, workers)
-    click.echo(f"pass 1: scored {n1}, skipped {s1}")
-    n2, s2 = run_predictor(tasks_l, predict, out, workers)
+    try:
+        n1, s1 = run_predictor(tasks_l, predict, out, workers)
+        click.echo(f"pass 1: scored {n1}, skipped {s1}")
+        n2, s2 = run_predictor(tasks_l, predict, out, workers)
+    except (HarnessInputError, BenchmarkVersionError) as e:
+        raise click.ClickException(str(e)) from e
     click.echo(f"pass 2 (resume): scored {n2}, skipped {s2}")
     if n2 == 0 and s2 == len(tasks_l):
         click.echo("checkpoint/resume OK: pass 2 skipped all completed ids")

@@ -21,7 +21,8 @@ def tasks():
 
 @pytest.fixture(scope="module")
 def floors(tasks):
-    return F.run_floors(tasks, COMMITTED["random_one_seed"])
+    return F.run_floors(tasks, COMMITTED["random_one_seed"],
+                        legacy_vacuous_precision=True)
 
 
 def test_committed_prefix_matches_a_fresh_run(tasks, floors):

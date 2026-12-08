@@ -49,7 +49,10 @@ def main() -> int:
     o = ap.parse_args()
     _, v03 = gap.benchmark_pair(o.data_dir, expect=gap.committed_digests())
     v04 = v04_tasks(Path(o.data_dir))
-    text = json.dumps(cuetwin.build_report(v03, v04), indent=2) + "\n"
+    # The committed v0.4 audit is frozen scorer-2 evidence; reproduce it
+    # byte-exactly under the explicit compatibility flag.
+    text = json.dumps(cuetwin.build_report(
+        v03, v04, legacy_vacuous_precision=True), indent=2) + "\n"
     out = Path(o.out)
     if o.check:
         if not out.exists() or out.read_text() != text:

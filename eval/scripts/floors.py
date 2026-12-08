@@ -27,7 +27,13 @@ def main() -> int:
     ap.add_argument("--check", action="store_true",
                     help="exit 1 if --out differs from a fresh run")
     opts = ap.parse_args()
-    text = json.dumps(build_report(opts.seed, opts.n), indent=2) + "\n"
+    # docs/FLOORS.json is a frozen historical artifact written before the
+    # zero-emission precision correction. Reproduce that byte-exact artifact
+    # under the explicit legacy compatibility flag; new scoring uses the
+    # default null semantics.
+    text = json.dumps(build_report(opts.seed, opts.n,
+                                   legacy_vacuous_precision=True),
+                      indent=2) + "\n"
     out = Path(opts.out)
     if opts.check:
         if not out.exists() or out.read_text() != text:

@@ -62,10 +62,12 @@ def always_flag_rows(rows: list[dict]) -> list[dict]:
     return [dict(r, parsed=1.0, emitted=1.0) for r in rows]
 
 
-def arm_summary(rows: list[dict], resamples: int, seed: int) -> dict:
-    s = summarize(rows)
+def arm_summary(rows: list[dict], resamples: int, seed: int,
+                legacy_vacuous_precision: bool = False) -> dict:
+    s = summarize(rows, legacy_vacuous_precision)
     pass_rows = [r for r in rows if r["total"] == 0]
-    b = bootstrap_metrics(rows, resamples=resamples, seed=seed)
+    b = bootstrap_metrics(rows, resamples=resamples, seed=seed,
+                          legacy_vacuous_precision=legacy_vacuous_precision)
     return {
         "n": len(rows),
         "point": {k: s[k] for k in (
@@ -82,7 +84,7 @@ def arm_summary(rows: list[dict], resamples: int, seed: int) -> dict:
 
 
 def build(resamples: int = DEFAULT_RESAMPLES, seed: int = DEFAULT_SEED,
-          art: Path = ART) -> dict:
+          art: Path = ART, legacy_vacuous_precision: bool = False) -> dict:
     data = load_rows(art)
     rows = {a: data[a]["rows"] for a in ARMS}
     n = len(rows[ARMS[0]])
@@ -105,21 +107,25 @@ def build(resamples: int = DEFAULT_RESAMPLES, seed: int = DEFAULT_SEED,
         ],
         "always_flag_floor": {"verdict_accuracy": flag_fraction},
         "train_tasks": TRAIN_TASKS,
-        "arms": {a: arm_summary(rows[a], resamples, seed) for a in ARMS},
+        "arms": {a: arm_summary(rows[a], resamples, seed,
+                                legacy_vacuous_precision) for a in ARMS},
         "paired": {},
         "vs_always_flag_verdict_accuracy": {},
     }
     family: dict[str, float] = {}
     for a, b in COMPARISONS:
         key = f"{a}_minus_{b}"
-        res = paired_bootstrap(rows[a], rows[b], resamples, seed)
+        res = paired_bootstrap(rows[a], rows[b], resamples, seed,
+                               legacy_vacuous_precision=legacy_vacuous_precision)
         out["paired"][key] = res
         for k in PAIRED_KEYS:
-            family[f"{key}:{k}"] = res[k]["p_two_sided"]
+            if res[k]["p_two_sided"] is not None:
+                family[f"{key}:{k}"] = res[k]["p_two_sided"]
     floor = always_flag_rows(rows[ARMS[0]])
     for a in ARMS:
         res = paired_bootstrap(rows[a], floor, resamples, seed,
-                               keys=("verdict_accuracy",))
+                               keys=("verdict_accuracy",),
+                               legacy_vacuous_precision=legacy_vacuous_precision)
         out["vs_always_flag_verdict_accuracy"][a] = res["verdict_accuracy"]
         family[f"{a}_minus_always_flag:verdict_accuracy"] = \
             res["verdict_accuracy"]["p_two_sided"]
@@ -141,7 +147,11 @@ def main() -> int:
     ap.add_argument("--out", default=str(ROOT / "docs" / "PATH_A_PAIRED.json"))
     ap.add_argument("--check", action="store_true")
     opts = ap.parse_args()
-    text = json.dumps(build(opts.resamples, opts.seed), indent=2) + "\n"
+    # The committed report is frozen scorer-2 evidence; reproduce it
+    # byte-exactly under the explicit compatibility flag.
+    text = json.dumps(build(opts.resamples, opts.seed,
+                            legacy_vacuous_precision=True),
+                      indent=2) + "\n"
     out = Path(opts.out)
     if opts.check:
         if not out.exists() or out.read_text() != text:
