@@ -9,6 +9,7 @@ then injects N exceptions and runs the self-check gate.
 from __future__ import annotations
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_serializer
 
@@ -113,8 +114,17 @@ class Exception_(BaseModel):
     correction: str
 
 
+# CONTRACTS.md §1 declares exactly two verdict strings. Anything else a
+# model emits is not a verdict; accepting it would score a string outside
+# the declared vocabulary as if it were one. `Verdict` therefore validates
+# the vocabulary itself: an out-of-vocabulary string fails validation at the
+# parse seam, where it becomes a parse miss ("unparseable = miss", §6),
+# never a silently coerced PASS/FLAG or a third outcome.
+VERDICT_VOCABULARY = ("PASS", "FLAG")
+
+
 class Verdict(BaseModel):
-    verdict: str  # "PASS" | "FLAG"
+    verdict: Literal["PASS", "FLAG"]
     exceptions: list[Exception_] = Field(default_factory=list)
 
 

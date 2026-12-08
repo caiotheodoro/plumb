@@ -33,7 +33,32 @@ from plumb_forge.schema import (  # noqa: E402
 )
 from plumb_forge.score import class_recall, score_predictions, summarize  # noqa: E402
 from plumb_forge.verify import regold  # noqa: E402
-from plumb_forge.version import BENCHMARK_VERSION, tasks_version  # noqa: E402,F401
+from plumb_forge.version import (  # noqa: E402,F401
+    BENCHMARK_VERSION,
+    require_current,
+    stamp,
+    tasks_version,
+)
+
+
+class HarnessPredictionError(RuntimeError):
+    """A predictor raised inside a worker instead of returning a verdict.
+
+    This is a harness/child failure, not model output: degrading it to a
+    null verdict would write a parse-miss row the model never produced and
+    the run would silently score a crashed evaluation as model behavior.
+    The original exception is chained (`__cause__`) and every failed task id
+    is named in `failures`.
+    """
+
+    def __init__(self, failures: list[tuple[str, BaseException]]):
+        self.failures = list(failures)
+        detail = "; ".join(
+            f"{tid}: {type(e).__name__}: {e}" for tid, e in self.failures[:5])
+        super().__init__(
+            f"predictor raised on {len(self.failures)} task(s) ({detail}). "
+            "No rows were written for these tasks; fix the predictor and "
+            "resume the run.")
 
 Predictor = Callable[[Task], Verdict | dict | str | None]
 
@@ -133,11 +158,33 @@ def aggregate(scores: list[TaskScore], expected: list[Verdict],
 
 def run_predictor(tasks: list[Task], predict: Predictor, out: str | Path,
                   workers: int = 8, resume: bool = True) -> tuple[int, int]:
+    """Run `predict` over `tasks`, checkpointing one row per task.
+
+    CONTRACTS §6: every written row carries `benchmark_version` of the task
+    file (a mixed-version task file is refused by `tasks_version`), and
+    resuming a results file whose rows carry another version - or none - is
+    an error, never a silent mix of gold versions.
+
+    A predictor that returns an out-of-vocabulary or malformed verdict is a
+    parse miss (row with null verdict). A predictor that *raises* is a
+    child evaluation failure: no row is written for the task and a
+    `HarnessPredictionError` propagates the exact failure after the
+    remaining workers finish, so a crashed run cannot masquerade as model
+    behavior. Rows already checkpointed stay valid for resume.
+    """
     out = Path(out)
-    done = load_predictions(out) if resume and out.exists() else {}
+    version = tasks_version(tasks, "tasks")
+    done: dict[str, Verdict | None] = {}
+    if resume and out.exists():
+        raw_rows = [json.loads(ln) for ln in out.read_text().splitlines()
+                    if ln.strip()]
+        require_current(raw_rows, str(out), version)
+        done = {row["task_id"]: parse_verdict(row.get("verdict"))
+                for row in raw_rows}
     todo = [t for t in tasks if t.task_id not in done]
     out.parent.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()
+    failures: list[tuple[str, BaseException]] = []
     with open(out, "a") as fh:
         with ThreadPoolExecutor(max_workers=workers) as ex:
             futures = {ex.submit(predict, t): t for t in todo}
@@ -145,14 +192,18 @@ def run_predictor(tasks: list[Task], predict: Predictor, out: str | Path,
                 t = futures[fut]
                 try:
                     v = parse_verdict(fut.result())
-                except Exception:
-                    v = None
-                row = json.dumps({"task_id": t.task_id,
-                                  "verdict": None if v is None
-                                  else v.model_dump(mode="json")})
+                except Exception as e:
+                    failures.append((t.task_id, e))
+                    continue
+                row = json.dumps(stamp({"task_id": t.task_id,
+                                        "verdict": None if v is None
+                                        else v.model_dump(mode="json")},
+                                       version))
                 with lock:
                     fh.write(row + "\n")
                     fh.flush()
+    if failures:
+        raise HarnessPredictionError(failures) from failures[0][1]
     return len(todo), len(done)
 
 
