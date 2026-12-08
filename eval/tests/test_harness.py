@@ -49,8 +49,13 @@ def _dump(path, rows) -> None:
             f.write(r.model_dump_json() + "\n")
 
 
-def _pred(task_id, verdict) -> dict:
-    return {"task_id": task_id, "verdict": verdict}
+def _pred(task_id, verdict, version: str | None = "0.2") -> dict:
+    """A prediction row. Stamped by default, as run_predictor writes rows;
+    pass version=None for the pre-stamp adversarial shape."""
+    row = {"task_id": task_id, "verdict": verdict}
+    if version is not None:
+        row["benchmark_version"] = version
+    return row
 
 
 def _tiny_pair(tmp_path):
@@ -84,7 +89,7 @@ def _tiny_pair(tmp_path):
 
 def _metrics(task_path, pred_path):
     tasks = load_tasks(str(task_path))
-    preds = load_predictions(str(pred_path))
+    preds = load_predictions(str(pred_path), "0.2")
     scores = [score_task(t, preds.get(t.task_id)) for t in tasks]
     return aggregate(scores, [t.expected for t in tasks],
                      [preds.get(t.task_id) for t in tasks])
@@ -134,7 +139,7 @@ def test_checkpoint_resume_skips_done(tmp_path):
     assert n1 == 4 and s1 == 0
     n2, s2 = run_predictor(loaded, predict, out, workers=2)
     assert n2 == 0 and s2 == 4
-    assert set(load_predictions(str(out))) == {"t0", "t1", "t2", "t3"}
+    assert set(load_predictions(str(out), "0.2")) == {"t0", "t1", "t2", "t3"}
 
 
 def test_checkpoint_resume_partial(tmp_path):
@@ -181,7 +186,7 @@ def test_mock_noisy_degrades(tmp_path):
 def test_prefers_extended_forge_summarize(tmp_path, monkeypatch):
     task_path, pred_path = _tiny_pair(tmp_path)
     tasks = load_tasks(str(task_path))
-    preds = load_predictions(str(pred_path))
+    preds = load_predictions(str(pred_path), "0.2")
     scores = [score_task(t, preds.get(t.task_id)) for t in tasks]
     expected = [t.expected for t in tasks]
     predicted = [preds.get(t.task_id) for t in tasks]
@@ -219,7 +224,8 @@ def test_score_table_names_the_version_of_the_task_file(tmp_path):
         tf.write_text("".join(t.model_dump_json() + "\n" for t in tasks))
         pf = tmp_path / f"p{v}.jsonl"
         pf.write_text("".join(json.dumps(
-            {"task_id": t.task_id, "verdict": t.expected.model_dump(mode="json")})
+            {"task_id": t.task_id, "benchmark_version": v,
+             "verdict": t.expected.model_dump(mode="json")})
             + "\n" for t in tasks))
         assert f"| Benchmark version (gold) | {v} |" in _score(str(tf), str(pf))
         row = _score(str(tf), str(pf), model="m", as_row=True)
@@ -365,3 +371,109 @@ def test_out_of_vocabulary_verdict_is_a_parse_miss():
     assert parse_verdict('{"verdict": "MAYBE", ' + body + '}') is None
     assert parse_verdict('{"verdict": "pass", ' + body + '}') is None
     assert parse_verdict('{"verdict": "FLAG", ' + body + '}') is not None
+
+
+# --- adversarial: scoring validates stamps exactly as resume does ---------
+
+
+def _v3_pair(tmp_path):
+    """A v0.3 position-twin task file and its correctly stamped predictions."""
+    sub = tmp_path / "v3"
+    sub.mkdir(exist_ok=True)
+    tf, tasks = _stamped_tasks_file(sub, position_seed=303)
+    pf = tmp_path / "preds.jsonl"
+    pf.write_text("".join(json.dumps(
+        {"task_id": t.task_id, "benchmark_version": "0.3",
+         "verdict": t.expected.model_dump(mode="json")})
+        + "\n" for t in tasks))
+    return tf, pf
+
+
+def test_scoring_refuses_unstamped_rows(tmp_path):
+    """A predictions file written before the stamp existed must not score:
+    the same rows resume validation refuses cannot reach the table either."""
+    import pytest
+    from plumb_eval.cli import _score
+    from plumb_forge.version import BenchmarkVersionError
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    pf = tmp_path / "preds.jsonl"
+    pf.write_text(json.dumps(
+        {"task_id": tasks[0].task_id,
+         "verdict": {"verdict": "PASS", "exceptions": []}}) + "\n")
+    with pytest.raises(BenchmarkVersionError, match="unstamped"):
+        _score(str(tf), str(pf))
+    result = CliRunner().invoke(cli, ["score", "--tasks", str(tf),
+                                      "--predictions", str(pf)])
+    assert result.exit_code != 0
+
+
+def test_scoring_refuses_wrong_version_rows_both_directions(tmp_path):
+    """v0.3 rows against v0.2 gold and v0.2 rows against v0.3 gold are both
+    silent cross-benchmark mixtures; scoring must refuse each direction."""
+    import pytest
+    from plumb_eval.cli import _score
+    from plumb_forge.version import BenchmarkVersionError
+    tf2, tasks = _stamped_tasks_file(tmp_path)
+    tf3, pf3 = _v3_pair(tmp_path)
+
+    pf_wrong = tmp_path / "wrong.jsonl"
+    pf_wrong.write_text(json.dumps(
+        {"task_id": tasks[0].task_id, "benchmark_version": "0.3",
+         "verdict": {"verdict": "PASS", "exceptions": []}}) + "\n")
+    with pytest.raises(BenchmarkVersionError, match="v0.3"):
+        _score(str(tf2), str(pf_wrong))
+
+    rows = [json.loads(ln) for ln in pf3.read_text().splitlines()]
+    pf_v2shape = tmp_path / "v2shape.jsonl"
+    pf_v2shape.write_text("".join(json.dumps({**r, "benchmark_version": "0.2"})
+                                  + "\n" for r in rows))
+    with pytest.raises(BenchmarkVersionError, match="v0.2"):
+        _score(str(tf3), str(pf_v2shape))
+
+
+def test_scoring_refuses_a_single_bad_row_among_good_ones(tmp_path):
+    """The check is per-row, not per-file: one unstamped row in a stamped
+    file poisons the score exactly as it poisons a resume."""
+    import pytest
+    from plumb_eval.cli import _score
+    from plumb_forge.version import BenchmarkVersionError
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    lines = []
+    for i, t in enumerate(tasks):
+        row = {"task_id": t.task_id,
+               "verdict": t.expected.model_dump(mode="json")}
+        if i != len(tasks) - 1:
+            row["benchmark_version"] = "0.2"
+        lines.append(json.dumps(row))
+    pf = tmp_path / "preds.jsonl"
+    pf.write_text("\n".join(lines) + "\n")
+    with pytest.raises(BenchmarkVersionError, match="unstamped"):
+        _score(str(tf), str(pf))
+
+
+def test_scoring_accepts_correctly_stamped_rows_roundtrip(tmp_path):
+    """Rows run_predictor writes score without complaint on either version:
+    the writer and the scorer agree on the stamp, v0.2 and v0.3 alike."""
+    from plumb_eval.cli import _score
+    for pos in (None, 303):
+        tf, tasks = _stamped_tasks_file(tmp_path, position_seed=pos)
+        out = tmp_path / f"results{pos}.jsonl"
+        run_predictor(load_tasks(str(tf)), mock_predictor("oracle"), out,
+                      workers=2)
+        table = _score(str(tf), str(out))
+        assert "1.0000" in table  # oracle predictor, perfect recall
+
+
+def test_scoring_rejects_unknown_version_stamp(tmp_path):
+    """A row stamped with a version string the tree does not know is not a
+    v0.2 row either; it must not pass silently."""
+    import pytest
+    from plumb_eval.cli import _score
+    from plumb_forge.version import BenchmarkVersionError
+    tf, tasks = _stamped_tasks_file(tmp_path)
+    pf = tmp_path / "preds.jsonl"
+    pf.write_text(json.dumps(
+        {"task_id": tasks[0].task_id, "benchmark_version": "9.9",
+         "verdict": {"verdict": "PASS", "exceptions": []}}) + "\n")
+    with pytest.raises(BenchmarkVersionError):
+        _score(str(tf), str(pf))
