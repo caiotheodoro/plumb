@@ -20,11 +20,11 @@ from .harness import (
 def _score(tasks_path: str, preds_path: str, model: str = "model",
            as_row: bool = False) -> str:
     tasks = load_tasks(tasks_path)
-    preds = load_predictions(preds_path)
+    v = tasks_version(tasks, tasks_path)
+    preds = load_predictions(preds_path, v)
     scores = [score_task(t, preds.get(t.task_id)) for t in tasks]
     m = aggregate(scores, [t.expected for t in tasks],
                   [preds.get(t.task_id) for t in tasks])
-    v = tasks_version(tasks, tasks_path)
     if as_row and v != BENCHMARK_VERSION:
         model = f"{model} [benchmark v{v}]"
     return render_table(m, model=model, as_row=as_row, version=v)

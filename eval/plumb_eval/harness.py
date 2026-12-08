@@ -122,16 +122,22 @@ def parse_verdict(raw) -> Verdict | None:
     return None
 
 
-def load_predictions(path: str | Path) -> dict[str, Verdict | None]:
-    out: dict[str, Verdict | None] = {}
+def load_predictions(path: str | Path, version: str) -> dict[str, Verdict | None]:
+    """Rows of a predictions JSONL keyed by task_id. `version` is the
+    benchmark version of the tasks the rows are scored against
+    (`tasks_version(tasks)`): scoring is a scoring path under CONTRACTS §6,
+    so every row must carry `benchmark_version == version` — unstamped rows
+    and rows stamped with another version raise `BenchmarkVersionError`,
+    exactly as resume validation does. Without this a v0.3 results file
+    scored against v0.2 gold (or the reverse) is a silently wrong table."""
+    rows: list[dict] = []
     with open(path) as f:
         for line in f:
             line = line.strip()
-            if not line:
-                continue
-            row = json.loads(line)
-            out[row["task_id"]] = parse_verdict(row.get("verdict"))
-    return out
+            if line:
+                rows.append(json.loads(line))
+    require_current(rows, str(path), version)
+    return {row["task_id"]: parse_verdict(row.get("verdict")) for row in rows}
 
 
 @dataclass

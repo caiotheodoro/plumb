@@ -112,8 +112,7 @@ TORCH_PY ?= python3
 trained-baseline-data:
 	cd eval && uv run python scripts/trained_baseline.py data
 trained-baseline-train:
-	cd eval && for a in pos nopos; do for t in fixed random; do \
-	  $(TORCH_PY) scripts/trained_baseline.py train --arch $$a --train $$t & done; done; wait
+	cd eval && TORCH_PY="$(TORCH_PY)" sh scripts/train_cells.sh
 trained-baseline:
 	cd eval && uv run python scripts/trained_baseline.py aggregate --data-dir ../forge/data
 trained-baseline-check:

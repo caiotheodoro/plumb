@@ -2467,3 +2467,37 @@ score is recomputed differently for any in-vocabulary input.
 Adversarial contract tests for all three live in
 `eval/tests/test_harness.py` (unstamped/wrong-version/mixed-version refusal,
 exact failure propagation, vocabulary closure, garbage-vs-crash boundary).
+
+## R30. Scoring-path stamp validation and parallel-training failure propagation (non-measurement)
+
+Two narrow conformances to CONTRACTS.md §6 left open by R29, with no effect
+on any committed evidence: no benchmark inference was run, no artifact byte
+changed, and no in-compliance input scores differently.
+
+1. **Scoring validates row stamps exactly as resume does.** R29 made
+   `run_predictor` refuse to resume unstamped or wrong-version results
+   files, but the public scoring path (`plumb_eval score` /
+   `load_predictions`) still accepted them: a v0.3 results file scored
+   against v0.2 gold — or rows written before the stamp existed — produced a
+   table with no error. `load_predictions` now takes the benchmark version
+   of the tasks being scored and applies the same `require_current` check
+   resume applies, so an unstamped, wrong-version, or unknown-version row
+   raises `BenchmarkVersionError` at the scoring seam. Rows written by
+   `run_predictor` are already stamped, so the `make eval` roundtrip is
+   unchanged.
+2. **Parallel trained-baseline child failures propagate nonzero.** The
+   `trained-baseline-train` recipe ran the four training cells
+   (arch x train) as background children and ended in bare `wait`, which
+   POSIX defines as exiting 0 once all children finish however they exited:
+   even a total failure of all four cells let the target exit 0, after
+   which `aggregate` would re-score missing or stale prediction files as if
+   training had succeeded. The driver now lives in
+   `eval/scripts/train_cells.sh`, waits each child pid individually, and
+   exits nonzero if any cell failed. `eval/tests/test_train_cells_driver.py`
+   exercises it end to end with a fake interpreter: total failure, single
+   failure, a per-cell sweep, and the success path.
+
+Adversarial scoring tests (unstamped, wrong-version in both directions, a
+single bad row among good ones, unknown version, both-version roundtrip)
+live in `eval/tests/test_harness.py`. No measurement rerun, no inference,
+no evidence-byte mutation.
