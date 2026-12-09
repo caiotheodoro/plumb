@@ -15,6 +15,8 @@ Three checks, from strict to coarse:
          money field agrees within `tol` dollars, with per-line and
          per-change-order amount tuples aligned as exact one-to-one tolerant
          multisets (no tuple is used twice and tuple order is irrelevant).
+         Tolerant comparisons use exact decimal arithmetic, so the inclusive
+         written boundary cannot be lost to floating-point prefilter rounding.
    (a) survives any edit to amounts; (b) survives renamed descriptions and
    edits to state or difficulty. The choice of keys was settled by
    measurement (docs/DECISIONS.md, contamination entry): both flag 0 of 1000
@@ -33,13 +35,16 @@ Three checks, from strict to coarse:
    Shape-changing padding is handled separately. Exact zero-only schedule
    lines and zero-only change orders carry no monetary evidence, so they are
    ignored when the fixed summary fields match and the remaining non-zero
-   money multisets align. Independently, when raw shapes differ and the
-   complete non-zero line-money multiset of either payload is contained in
-   the other's under the same one-to-one tolerant alignment, the pair
-   is an embedded-copy near-duplicate even if totals were recomputed. This
-   catches copied structural noise without treating legitimate zero rows as
-   evidence by themselves. Independent continuous money tuples keep the
-   false-alarm rate at zero in the published clean audit.
+   money multisets align. Independently, when the complete non-zero
+   line-money multiset of either payload is contained in the other's under
+   the same one-to-one tolerant alignment, the pair is an embedded-copy
+   near-duplicate even if totals were recomputed. Different raw shapes use
+   that subset rule directly; equal raw shapes require the narrower witness
+   that the extra non-zero rows exactly account for legitimate exact-zero
+   rows replaced by noise. This catches copied structural noise without
+   treating legitimate zero rows as evidence by themselves. Independent
+   continuous money tuples keep the false-alarm rate at zero in the
+   published clean audit.
 
 3. Template overlap (reported, never enforced): share of eval tasks whose
    coarse key (type set, state, line count) occurs in train. This is high by
@@ -51,11 +56,13 @@ from __future__ import annotations
 import hashlib
 import json
 from bisect import bisect_left, bisect_right
+from decimal import Decimal
+from functools import lru_cache
 
 from .schema import Task
 
 DEFAULT_TOL = 100.0
-DETECTOR_VERSION = "2026-12-09.r35-tolerant-multiset-subset"
+DETECTOR_VERSION = "2026-12-09.r36-exact-decimal-zero-replacement"
 
 
 def signature_of(task: Task) -> str:
@@ -145,8 +152,26 @@ def money_vector(task: Task) -> list[float]:
     return v
 
 
+@lru_cache(maxsize=100_000)
+def _decimal_value(x: float) -> Decimal:
+    """The exact decimal written by Python/JSON for a finite float.
+
+    Money fields are serialized as decimal dollars. Comparing those decimal
+    values directly makes the inclusive tolerance boundary exact: unlike a
+    floating-point expression such as `x - tol`, decimal subtraction cannot
+    round inward at exactly $100. `repr`/`str` of a float is the shortest
+    decimal that round-trips to it, which is also the written value for the
+    cent-precision figures this schema carries.
+    """
+    return Decimal(str(x))
+
+
+def _money_close(x: float, y: float, tol: float) -> bool:
+    return abs(_decimal_value(x) - _decimal_value(y)) <= _decimal_value(tol)
+
+
 def _tuple_close(a: tuple[float, ...], b: tuple[float, ...], tol: float) -> bool:
-    return len(a) == len(b) and all(abs(x - y) <= tol for x, y in zip(a, b))
+    return len(a) == len(b) and all(_money_close(x, y, tol) for x, y in zip(a, b))
 
 
 def _adjacent_matches(small: list[tuple[float, ...]],
@@ -157,12 +182,14 @@ def _adjacent_matches(small: list[tuple[float, ...]],
     remains exact across every coordinate. Sorting is solely an implementation
     index and never assigns a pair by sorted position.
     """
-    order = sorted(range(len(big)), key=lambda j: (big[j][0], big[j], j))
-    keys = [big[j][0] for j in order]
+    order = sorted(range(len(big)), key=lambda j: (_decimal_value(big[j][0]), big[j], j))
+    keys = [_decimal_value(big[j][0]) for j in order]
+    tol_decimal = _decimal_value(tol)
     adjacency: list[list[int]] = []
     for row in small:
-        lo = bisect_left(keys, row[0] - tol)
-        hi = bisect_right(keys, row[0] + tol)
+        center = _decimal_value(row[0])
+        lo = bisect_left(keys, center - tol_decimal)
+        hi = bisect_right(keys, center + tol_decimal)
         adjacency.append([order[k] for k in range(lo, hi)
                           if _tuple_close(row, big[order[k]], tol)])
     return adjacency
@@ -212,7 +239,7 @@ def _multiset_contained(small: list[tuple[float, ...]], big: list[tuple[float, .
 
 
 def _summary_close(a: Task, b: Task, tol: float) -> bool:
-    return all(abs(x - y) <= tol
+    return all(_money_close(x, y, tol)
                for x, y in zip(summary_vector(a), summary_vector(b)))
 
 
@@ -250,19 +277,51 @@ def _canonical_or_zero_padded_match(a: Task, b: Task, tol: float) -> str | None:
 def _embedded_line_subset_match(a: Task, b: Task, tol: float) -> bool:
     """One complete non-zero line payload embedded in the other.
 
-    This control is only for different raw shapes. It does not require the
-    summary fields to agree, because non-zero copied structural noise normally
-    forces totals to be recomputed. Requiring the *complete* smaller payload
-    (not merely one shared line) keeps the rule task-level; zero-only rows are
-    excluded because they carry no monetary identity.
+    The control does not require the summary fields to agree, because non-zero
+    copied structural noise normally forces totals to be recomputed. Requiring
+    the *complete* smaller payload (not merely one shared line) keeps the rule
+    task-level; zero-only rows are excluded because they carry no monetary
+    identity.
+
+    Different raw shapes use the subset rule directly. Equal raw shapes are
+    admitted only for the narrower zero-replacement witness: the side with
+    fewer non-zero rows must have exactly the additional exact zero rows whose
+    positions the other side can occupy with non-zero noise. Since the raw
+    line counts are equal, that zero-count accounting is exact rather than a
+    loose partial-overlap rule.
     """
-    if _shape(a) == _shape(b):
-        return False
     la = line_money_tuples(a, nonzero_only=True)
     lb = line_money_tuples(b, nonzero_only=True)
     if not la or not lb:
         return False
-    small, big = (la, lb) if len(la) <= len(lb) else (lb, la)
+    if len(la) == len(lb):
+        # Equal-size non-zero payloads add nothing to the canonical rule when
+        # raw shapes are equal. When raw shapes differ they can still be a
+        # multiset embedded under padding, as in R35.
+        if _shape(a) == _shape(b):
+            return False
+        return _multiset_contained(la, lb, tol)
+
+    small, big = (la, lb) if len(la) < len(lb) else (lb, la)
+    if _shape(a) != _shape(b):
+        return _multiset_contained(small, big, tol)
+
+    raw_a = line_money_tuples(a)
+    raw_b = line_money_tuples(b)
+    zero_a = sum(1 for row in raw_a if not any(v != 0.0 for v in row))
+    zero_b = sum(1 for row in raw_b if not any(v != 0.0 for v in row))
+    zero_small, zero_big = ((zero_a, zero_b) if len(la) < len(lb)
+                            else (zero_b, zero_a))
+    # Equal raw line counts make this identity exact:
+    #   len(big_nonzero) - len(small_nonzero)
+    #   == zero_small - zero_big.
+    # Requiring it (and at least one disappearing legitimate zero row) means
+    # the embedded payload is explained specifically by replacement of exact
+    # zero rows, not by an unconstrained equal-shape subset rule.
+    if zero_small <= zero_big:
+        return False
+    if len(big) - len(small) != zero_small - zero_big:
+        return False
     return _multiset_contained(small, big, tol)
 
 
@@ -270,8 +329,10 @@ def money_match_kind(a: Task, b: Task, tol: float = DEFAULT_TOL) -> str | None:
     """The money-rule match kind between two tasks, or None.
 
     `canonical_tolerant_multiset` is the registered equal-shape rule.
-    `zero_padded_tolerant_multiset` and `embedded_line_subset` are the
-    shape-changing padding/subset controls added in R35.
+    `zero_padded_tolerant_multiset` is the shape-changing zero-padding
+    control added in R35. `embedded_line_subset` is the subset control:
+    direct for different raw shapes, and restricted to exact zero-row
+    replacement when raw shapes are equal (R36).
     """
     kind = _canonical_or_zero_padded_match(a, b, tol)
     if kind is not None:
@@ -281,17 +342,17 @@ def money_match_kind(a: Task, b: Task, tol: float = DEFAULT_TOL) -> str | None:
     return None
 
 
-def _train_line_index(train: list[Task]) -> tuple[list[tuple[float, tuple[float, ...], int]], list[float]]:
-    entries: list[tuple[float, tuple[float, ...], int]] = []
+def _train_line_index(train: list[Task]) -> tuple[list[tuple[Decimal, tuple[float, ...], int]], list[Decimal]]:
+    entries: list[tuple[Decimal, tuple[float, ...], int]] = []
     for i, task in enumerate(train):
         for row in line_money_tuples(task, nonzero_only=True):
-            entries.append((row[0], row, i))
+            entries.append((_decimal_value(row[0]), row, i))
     entries.sort(key=lambda x: (x[0], x[1], x[2]))
     return entries, [x[0] for x in entries]
 
 
-def _embedded_candidates(index: list[tuple[float, tuple[float, ...], int]],
-                         keys: list[float], task: Task, tol: float) -> set[int]:
+def _embedded_candidates(index: list[tuple[Decimal, tuple[float, ...], int]],
+                         keys: list[Decimal], task: Task, tol: float) -> set[int]:
     """Train indices with at least one exact tolerant line-tuple edge.
 
     If a complete payload containment exists, at least one such edge exists,
@@ -299,9 +360,11 @@ def _embedded_candidates(index: list[tuple[float, tuple[float, ...], int]],
     matching scan.
     """
     out: set[int] = set()
+    tol_decimal = _decimal_value(tol)
     for row in line_money_tuples(task, nonzero_only=True):
-        lo = bisect_left(keys, row[0] - tol)
-        hi = bisect_right(keys, row[0] + tol)
+        center = _decimal_value(row[0])
+        lo = bisect_left(keys, center - tol_decimal)
+        hi = bisect_right(keys, center + tol_decimal)
         for _, other, train_index in index[lo:hi]:
             if _tuple_close(row, other, tol):
                 out.add(train_index)
@@ -460,6 +523,122 @@ def plant_noise_padded_copy(task: Task, noise_task: Task, seed: int = 0) -> Task
     c.waiver_amount = p.current_due
     t.signature = signature_of(t)
     return t
+
+
+def plant_tolerance_boundary_copy(task: Task, seed: int = 0) -> Task:
+    """An oracle-valid copy with one line exactly at the inclusive $100 edge.
+
+    The first line's contract amount and balance move by exactly +$100, the
+    contract-sum total is recomputed, and descriptions/state/difficulty are
+    changed so only exact tolerant money alignment can catch the copy. This
+    fixture exercises the written decimal boundary rather than an approximate
+    floating-point prefilter boundary.
+    """
+    t = task.model_copy(deep=True)
+    t.task_id = task.task_id + f"-boundarycopy{seed}"
+    line = t.payapp.lines[0]
+    line.contract_amount = round(line.contract_amount + DEFAULT_TOL, 2)
+    line.balance = round(line.contract_amount - line.cumulative, 2)
+    t.context.contract_sum = round(t.context.contract_sum + DEFAULT_TOL, 2)
+
+    names: dict[str, str] = {}
+    for line in t.payapp.lines:
+        names.setdefault(line.description, f"Boundary item {len(names) + 1}")
+        line.description = names[line.description]
+    t.context.prior_cumulative = {
+        names.get(k, k): v for k, v in t.context.prior_cumulative.items()}
+    t.context.state = "ZZ"
+    t.difficulty = round(1.0 - t.difficulty, 2)
+    t.signature = signature_of(t)
+    return t
+
+
+def plant_zero_replaced_noise_copy(task: Task, noise_task: Task, seed: int = 0) -> tuple[Task, Task]:
+    """Return `(zero_rows_source, same_shape_copy)` for zero-row replacement.
+
+    The source first gains one exact zero-only schedule row and one exact
+    zero-only change order, both of which are oracle-neutral. The copy then
+    replaces those zero rows in place with internally coherent non-zero noise
+    copied from `noise_task`, keeping raw line/change-order counts unchanged
+    while retaining every original non-zero source schedule line. Totals are
+    recomputed and descriptions/state/difficulty are changed. This is the
+    combined zero-padding/subset evasion: the raw shapes are equal, but the
+    smaller non-zero payload is complete and its missing rows are exactly the
+    legitimate zero rows replaced by noise.
+    """
+    from .schema import ChangeOrder, SOVLine
+
+    src = task.model_copy(deep=True)
+    src.task_id = task.task_id + f"-zerosource{seed}"
+    zero_desc = f"Legitimate zero row {seed}"
+    while zero_desc in {l.description for l in src.payapp.lines}:
+        zero_desc += "x"
+    src.payapp.lines.insert(1, SOVLine(
+        description=zero_desc, contract_amount=0.0, percent_complete=0.0,
+        this_period=0.0, cumulative=0.0, balance=0.0))
+    src.context.prior_cumulative[zero_desc] = 0.0
+    zero_co_number = f"CO-LEGIT-ZERO-{seed}"
+    while zero_co_number in {co.number for co in src.context.change_orders}:
+        zero_co_number += "x"
+    src.context.change_orders.append(ChangeOrder(
+        number=zero_co_number, approved_amount=0.0, applied_amount=0.0))
+    src.signature = signature_of(src)
+
+    copy = src.model_copy(deep=True)
+    copy.task_id = task.task_id + f"-zeroreplacedcopy{seed}"
+
+    noise_line = noise_task.payapp.lines[seed % len(noise_task.payapp.lines)].model_copy(deep=True)
+    noise_prior = noise_task.context.prior_cumulative.get(noise_line.description, 0.0)
+    noise_desc = f"Replacement structural noise {seed}"
+    existing = {l.description for l in copy.payapp.lines}
+    while noise_desc in existing:
+        noise_desc += "x"
+    copy.context.prior_cumulative[noise_desc] = noise_prior
+    zero_index = next(i for i, line in enumerate(copy.payapp.lines)
+                      if line.description == zero_desc)
+    noise_line.description = noise_desc
+    copy.payapp.lines[zero_index] = noise_line
+
+    zero_co_index = next(i for i, co in enumerate(copy.context.change_orders)
+                         if co.number == zero_co_number)
+    if noise_task.context.change_orders:
+        noise_co = noise_task.context.change_orders[
+            seed % len(noise_task.context.change_orders)].model_copy(deep=True)
+        if noise_co.approved_amount == 0.0 and noise_co.applied_amount == 0.0:
+            noise_co.approved_amount = round(1000.0 + seed, 2)
+    else:
+        noise_co = ChangeOrder(number=f"CO-NOISE-{seed}",
+                               approved_amount=round(1000.0 + seed, 2),
+                               applied_amount=0.0)
+    noise_co.number = f"CO-REPLACEMENT-{seed}"
+    while noise_co.number in {co.number for i, co in enumerate(copy.context.change_orders)
+                              if i != zero_co_index}:
+        noise_co.number += "x"
+    copy.context.change_orders[zero_co_index] = noise_co
+
+    # Recompute the oracle-visible totals changed by non-zero replacement
+    # noise, using the same v0.2/v0.3 rounding equations as the PASS fixtures.
+    c, p = copy.context, copy.payapp
+    c.contract_sum = round(sum(l.contract_amount for l in p.lines), 2)
+    p.completed_stored = round(sum(l.cumulative for l in p.lines), 2)
+    p.less_retainage = round(p.completed_stored * c.retainage_pct, 2)
+    p.current_due = round(p.completed_stored - p.less_retainage - p.prior_payments, 2)
+    c.waiver_amount = p.current_due
+
+    # Rename every row consistently with prior-cumulative keys, then defeat
+    # the remaining structural-key fields.
+    names: dict[str, str] = {}
+    for line in copy.payapp.lines:
+        names.setdefault(line.description, f"Zero-replaced item {len(names) + 1}")
+        line.description = names[line.description]
+    copy.context.prior_cumulative = {
+        names.get(k, k): v for k, v in copy.context.prior_cumulative.items()}
+    copy.context.state = "ZZ"
+    copy.difficulty = round(1.0 - copy.difficulty, 2)
+
+    src.signature = signature_of(src)
+    copy.signature = signature_of(copy)
+    return src, copy
 
 
 def sorted_vector_crossover_fixture(task: Task, seed: int = 0) -> tuple[Task, Task]:

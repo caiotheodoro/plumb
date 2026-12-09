@@ -172,6 +172,8 @@ def main() -> int:
             "sorted_vector_crossover": [],
             "zero_value_padding_subset": [],
             "copied_noise_subset": [],
+            "tolerance_boundary": [],
+            "zero_row_replacement_subset": [],
         },
     }
     trains = {"fresh_seed7_n2000": (_gen(7, 2000), None)}
@@ -224,6 +226,35 @@ def main() -> int:
     out["positive_control_coverage"]["sorted_vector_crossover"] = [key]
 
     from plumb_forge.verify import verify_task
+    boundary = [C.plant_tolerance_boundary_copy(t, i)
+                for i, t in enumerate(pass_head)]
+    r = C.report(boundary, pass_head)
+    key = "tolerance_boundary@100"
+    out["planted"][key] = {
+        "n": len(boundary), "exact_overlap": r["exact_overlap"],
+        "near_duplicates_caught": r["near_duplicates"],
+        "oracle_valid_pass": sum(
+            1 for t in boundary if not verify_task(t).exceptions),
+    }
+    out["positive_control_coverage"]["tolerance_boundary"] = [key]
+
+    zero_replaced_pairs = [C.plant_zero_replaced_noise_copy(
+        t, pass_head[(i + 7) % len(pass_head)], i)
+        for i, t in enumerate(pass_head)]
+    zero_replaced_sources = [x for x, _ in zero_replaced_pairs]
+    zero_replaced_copies = [x for _, x in zero_replaced_pairs]
+    r = C.report(zero_replaced_copies, zero_replaced_sources)
+    key = "zero_row_replacement_subset@recomputed"
+    out["planted"][key] = {
+        "n": len(zero_replaced_pairs), "exact_overlap": r["exact_overlap"],
+        "near_duplicates_caught": r["near_duplicates"],
+        "oracle_valid_pass": sum(
+            1 for t in zero_replaced_copies if not verify_task(t).exceptions),
+        "oracle_valid_source_pass": sum(
+            1 for t in zero_replaced_sources if not verify_task(t).exceptions),
+    }
+    out["positive_control_coverage"]["zero_row_replacement_subset"] = [key]
+
     zero_padded = [C.plant_zero_padded_copy(t, i)
                    for i, t in enumerate(pass_head)]
     r = C.report(zero_padded, pass_head)

@@ -131,13 +131,18 @@ money field must agree within $100 and the per-line
 per-change-order `(approved_amount, applied_amount)` tuples must align as
 exact one-to-one tolerant multisets: tuple order is irrelevant, each tuple
 is used at most once, and the matcher tests the existence of a complete
-bipartite alignment rather than pairing sorted positions. Revised
-2026-12-09 (DECISIONS.md R35): R34's sorted-vector fingerprint was
+bipartite alignment rather than pairing sorted positions. "Within $100" is
+inclusive and is evaluated on the exact decimal values represented in the
+structured task data; any indexing or prefiltering implementation must
+preserve that edge predicate exactly at the boundary. Revised 2026-12-09
+(DECISIONS.md R35/R36): R34's sorted-vector fingerprint was
 permutation-invariant but could pair the wrong tuples when within-tolerance
 perturbations changed tuple sort order; the vector remains only a
-fingerprint, never the decision procedure.
+fingerprint, never the decision procedure. A floating-point bisect bound
+was likewise rejected because it could round inward and drop an edge that
+the inclusive decimal predicate accepts.
 
-Two shape-changing copy controls are additive. First, exact zero-only
+Padding and embedded-copy controls are additive. First, exact zero-only
 schedule rows `(0, 0, 0, 0)` and exact zero-only change orders `(0, 0)` are
 ignored when raw shapes differ, but only if the fixed summary fields still
 agree within $100 and the complete non-zero line and change-order multisets
@@ -147,7 +152,14 @@ raw shapes differ and the complete non-zero line-money multiset of either
 payload is contained in the other's under the same one-to-one tolerant
 alignment (multiset equality when the payloads are the same size), the pair
 is an embedded-copy near-duplicate even if summary totals were
-recomputed. This covers copied structural noise; partial overlap short of a
+recomputed. Third, when raw shapes are equal, the same embedded-copy rule
+applies only under the narrower zero-row-replacement witness: one side has
+strictly fewer non-zero schedule rows, its complete non-zero line-money
+multiset is contained in the other's, and the row-count difference is
+exactly accounted for by exact zero-only schedule rows present on the
+smaller-payload side but absent on the other. This covers replacement of a
+legitimate zero row by non-zero structural noise at unchanged raw shape.
+These rules cover copied structural noise; partial overlap short of a
 complete payload is outside the rule.
 
 `benchmark` refuses to write when the train file is absent (unless

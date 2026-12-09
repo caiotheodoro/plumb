@@ -254,3 +254,166 @@ def test_zero_padded_copy_beyond_tolerance_is_not_flagged():
             line.contract_amount += 2 * C.DEFAULT_TOL
             line.balance += 2 * C.DEFAULT_TOL
     assert C.near_duplicates([leak], PASS_EVAL[:1]) == []
+
+
+def test_inclusive_tolerance_boundary_is_exact_and_symmetric_in_the_prefilter():
+    """The round-82 boundary evasion: 110.73 - 10.73 is exactly $100 in the
+    written decimal values, while the old float prefilter lower bound rounded
+    inward to 10.730000000000004 and dropped the edge in one direction."""
+    row = (110.73, 0.0)
+    big = (10.73, 0.0)
+    assert row[0] - big[0] == 100.0
+    assert row[0] - 100.0 == 10.730000000000004
+    assert C._tuple_close(row, big, 100.0)
+    assert C._tuple_close(big, row, 100.0)
+    assert C._adjacent_matches([row], [big], 100.0) == [[0]]
+    assert C._adjacent_matches([big], [row], 100.0) == [[0]]
+    assert C._covers_all([row], [big], 100.0)
+    assert C._covers_all([big], [row], 100.0)
+    assert C._multiset_close([row], [big], 100.0)
+    assert C._multiset_close([big], [row], 100.0)
+
+
+def test_oracle_valid_boundary_copy_is_caught_in_both_directions():
+    """A complete PASS copy at exactly the inclusive tolerance boundary is a
+    near-duplicate whichever side of the train/eval comparison it occupies."""
+    from plumb_forge.verify import verify_task
+    for i, src in enumerate(PASS_EVAL[:10]):
+        copy = C.plant_tolerance_boundary_copy(src, seed=i)
+        assert not verify_task(src).exceptions
+        assert not verify_task(copy).exceptions
+        assert C.structural_key(copy) != C.structural_key(src)
+        assert C.money_match_kind(src, copy) == "canonical_tolerant_multiset"
+        assert C.money_match_kind(copy, src) == "canonical_tolerant_multiset"
+        assert C.near_duplicates([copy], [src]) == [src.task_id]
+        assert C.near_duplicates([src], [copy]) == [copy.task_id]
+
+
+def test_decimal_prefilter_exactly_matches_bruteforce_edges_randomized():
+    """The sorted first-coordinate index is only a prefilter: for randomized
+    boundary-heavy decimal cases it must return exactly the brute-force tolerant
+    edge set, never a rounded subset or superset."""
+    rng = random.Random(8201)
+    for case in range(200):
+        small = []
+        big = []
+        for _ in range(rng.randint(1, 5)):
+            base = round(rng.uniform(0, 5000), 2)
+            row = [base]
+            for _ in range(3):
+                row.append(round(rng.uniform(0, 5000), 2))
+            small.append(tuple(row))
+        for _ in range(rng.randint(1, 7)):
+            if small and rng.random() < 0.45:
+                source = rng.choice(small)
+                row = []
+                for x in source:
+                    delta = rng.choice([-100.0, 100.0, round(rng.uniform(-100, 100), 2)])
+                    row.append(round(x + delta, 2))
+            else:
+                row = [round(rng.uniform(0, 5000), 2) for _ in range(4)]
+            big.append(tuple(row))
+        got = C._adjacent_matches(small, big, C.DEFAULT_TOL)
+        want = [[j for j, other in enumerate(big)
+                 if C._tuple_close(row, other, C.DEFAULT_TOL)]
+                for row in small]
+        assert [sorted(x) for x in got] == [sorted(x) for x in want], case
+        # Tolerant equality itself is symmetric even when the two multiset
+        # arguments are presented in the opposite order.
+        reverse_got = C._adjacent_matches(big, small, C.DEFAULT_TOL)
+        reverse_want = [[j for j, other in enumerate(small)
+                         if C._tuple_close(row, other, C.DEFAULT_TOL)]
+                        for row in big]
+        assert [sorted(x) for x in reverse_got] == [sorted(x) for x in reverse_want], case
+
+
+def test_covers_all_matches_exhaustive_bipartite_oracle_randomized():
+    """Brute-force oracle for maximum one-to-one containment on small integer
+    matrices. This guards the augmenting-path implementation and its index
+    together; `_tuple_close` remains the sole edge predicate."""
+    rng = random.Random(8202)
+
+    def exhaustive(small, big, tol):
+        adjacency = [[j for j, other in enumerate(big)
+                      if C._tuple_close(row, other, tol)] for row in small]
+        used = set()
+
+        def search(i):
+            if i == len(small):
+                return True
+            for j in adjacency[i]:
+                if j not in used:
+                    used.add(j)
+                    if search(i + 1):
+                        return True
+                    used.remove(j)
+            return False
+
+        return len(small) <= len(big) and search(0)
+
+    for case in range(250):
+        small = [tuple(rng.randint(0, 8) for _ in range(2))
+                 for _ in range(rng.randint(1, 4))]
+        big = [tuple(rng.randint(0, 8) for _ in range(2))
+               for _ in range(rng.randint(len(small), 6))]
+        assert C._covers_all(small, big, 2.0) == exhaustive(small, big, 2.0), case
+
+
+def test_multiset_close_is_directionally_symmetric_randomized():
+    rng = random.Random(8203)
+    for case in range(200):
+        rows = [tuple(round(rng.uniform(0, 3000), 2) for _ in range(4))
+                for _ in range(rng.randint(1, 5))]
+        copy = []
+        for row in rows:
+            copy.append(tuple(round(x + rng.choice([-100.0, 100.0,
+                                                    round(rng.uniform(-100, 100), 2)]), 2)
+                              for x in row))
+        rng.shuffle(copy)
+        assert C._multiset_close(rows, copy, C.DEFAULT_TOL)
+        assert C._multiset_close(copy, rows, C.DEFAULT_TOL)
+        # Independent random equal-size multisets must give the same answer in
+        # both directions too (almost always false; the assertion is symmetry,
+        # not a particular sign).
+        other = [tuple(round(rng.uniform(0, 3000), 2) for _ in range(4))
+                 for _ in range(len(rows))]
+        assert (C._multiset_close(rows, other, C.DEFAULT_TOL)
+                == C._multiset_close(other, rows, C.DEFAULT_TOL)), case
+
+
+def test_equal_shape_zero_row_replacement_is_caught_in_both_directions():
+    """The round-82 combined evasion: a legitimate exact zero row is replaced
+    in place by coherent non-zero noise, raw shape is unchanged, totals are
+    recomputed, and every original non-zero source line remains embedded."""
+    from plumb_forge.verify import verify_task
+    for i, base in enumerate(PASS_EVAL):
+        noise = PASS_EVAL[(i + 7) % len(PASS_EVAL)]
+        src, copy = C.plant_zero_replaced_noise_copy(base, noise, seed=i)
+        assert C._shape(src) == C._shape(copy)
+        assert len(C.line_money_tuples(copy, nonzero_only=True)) == \
+            len(C.line_money_tuples(src, nonzero_only=True)) + 1
+        assert not verify_task(src).exceptions
+        assert not verify_task(copy).exceptions
+        assert C.structural_key(copy) != C.structural_key(src)
+        small = C.line_money_tuples(src, nonzero_only=True)
+        big = C.line_money_tuples(copy, nonzero_only=True)
+        assert C._multiset_contained(small, big, C.DEFAULT_TOL)
+        assert C.money_match_kind(src, copy) == "embedded_line_subset"
+        assert C.money_match_kind(copy, src) == "embedded_line_subset"
+        assert C.near_duplicates([src], [copy]) == [copy.task_id]
+        assert C.near_duplicates([copy], [src]) == [src.task_id]
+
+
+def test_zero_row_replacement_still_requires_the_complete_nonzero_payload():
+    """The equal-shape replacement witness is precise: if any original
+    non-zero line moves beyond tolerance, the remaining overlap is partial
+    and the embedded-subset control must not fire."""
+    src, copy = C.plant_zero_replaced_noise_copy(PASS_EVAL[0], PASS_EVAL[7], seed=0)
+    line = copy.payapp.lines[0]  # an original non-zero row; index 1 is the replacement
+    line.contract_amount = round(line.contract_amount + 2 * C.DEFAULT_TOL, 2)
+    line.balance = round(line.balance + 2 * C.DEFAULT_TOL, 2)
+    copy.signature = C.signature_of(copy)
+    assert C._embedded_line_subset_match(src, copy, C.DEFAULT_TOL) is False
+    assert C._embedded_line_subset_match(copy, src, C.DEFAULT_TOL) is False
+    assert C.near_duplicates([src], [copy]) == []
+    assert C.near_duplicates([copy], [src]) == []
