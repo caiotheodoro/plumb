@@ -24,6 +24,11 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
+      - name: install tesseract
+        if: matrix.package == 'eval'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
       - name: sync
         working-directory: ${{ matrix.package }}
         run: uv sync --no-editable --extra dev

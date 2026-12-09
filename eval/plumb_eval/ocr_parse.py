@@ -16,6 +16,8 @@ import subprocess
 from collections import defaultdict
 from collections.abc import Iterable
 
+from PIL import Image
+
 from plumb_forge.generate import WORK
 from plumb_forge.schema import PayApplication, SOVLine
 
@@ -36,11 +38,26 @@ def _money(text: str) -> float:
     return float(text.replace(",", ""))
 
 
+def _ocr_input(png: bytes) -> bytes:
+    """Deterministically upscale small renders for Tesseract.
+
+    The frozen official renderer's body font is close to Tesseract's small-text
+    floor.  A fixed 2x Lanczos resample is parser-side preprocessing only: it
+    uses no task or gold information, and the pinned code commit records it.
+    """
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+    if img.width < 1500:
+        img = img.resize((img.width * 2, img.height * 2), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def ocr_lines(png: bytes) -> list[str]:
     """Run Tesseract TSV on PNG bytes and reconstruct printed text lines."""
     proc = subprocess.run(
         ["tesseract", "stdin", "stdout", "--psm", "6", "tsv"],
-        input=png,
+        input=_ocr_input(png),
         capture_output=True,
         check=True,
     )

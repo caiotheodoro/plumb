@@ -12,11 +12,16 @@ or registration commit. No evaluation scan was read by any arm.
   `task_rounding(t)` and future extract rows carry `field_prf` beside
   `field_accuracy`.
 - `model/src/plumb_model/train_config.py` / `train.py`: explicit seed and
-  data seed are threaded into trainer kwargs; `--seed` writes recipe metadata
-  as `plumb_train.json` when training is actually run elsewhere.
+  data seed are threaded into trainer kwargs; `--seed` resolves the base model
+  to an immutable full Hub commit SHA (or an explicit `--base-revision` commit)
+  and fails closed when no immutable revision can be resolved. Recipe metadata
+  is written as `plumb_train.json` only with that non-null pin.
 - `eval/plumb_eval/ocr_parse.py`: gold-blind Tesseract TSV fixed-layout
   parser. It accepts PNG bytes plus context, never gold or task internals;
-  description snapping uses only public `WORK` vocabulary.
+  description snapping uses only public `WORK` vocabulary. Its acceptance test
+  is exactly 30 difficulty-below-0.3 clean renders with no success-count
+  reduction; missing Tesseract fails the test explicitly, and the eval CI job
+  installs `tesseract-ocr` before pytest.
 - `eval/plumb_eval/h2h.py` and `eval/scripts/h2h.py`: compact-row schema,
   freeze-payload validation, perfect-extraction ceiling helper, fixture
   validation interface, and fail-closed refusal modes.

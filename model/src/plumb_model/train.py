@@ -20,6 +20,8 @@ import hashlib
 import json
 import logging
 import os
+import re
+from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
 
@@ -28,6 +30,70 @@ from .extract import IMAGE_MAX_SIDE, resize_image
 from .train_config import lora_config, trainer_kwargs
 
 _log = logging.getLogger(__name__)
+
+_COMMIT_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _is_commit_sha(revision: str) -> bool:
+    return bool(_COMMIT_SHA_RE.fullmatch(revision))
+
+
+def resolve_base_revision(model_id: str, revision: str | None = None) -> str:
+    """Resolve the base model to an immutable Hub commit SHA, or fail closed.
+
+    Branch and tag names are mutable and therefore are not acceptable recipe
+    pins.  When no explicit commit is supplied, ask the Hub for the model's
+    current commit and use that commit for both processor and model loading.
+    Resolution failure is a training error: writing no run is honest, while
+    writing `base_revision: null` would make the adapter recipe unpinned.
+    """
+    if revision:
+        revision = revision.lower()
+        if not _is_commit_sha(revision):
+            raise ValueError(
+                "base revision must be an immutable full hex commit SHA, "
+                f"not {revision!r}"
+            )
+        return revision
+    try:
+        from huggingface_hub import HfApi
+    except ImportError as exc:
+        raise RuntimeError(
+            "huggingface_hub is required to resolve an immutable base model revision"
+        ) from exc
+    try:
+        info = HfApi().model_info(model_id)
+    except Exception as exc:
+        raise RuntimeError(
+            f"could not resolve an immutable base revision for {model_id!r}; "
+            "pass --base-revision with the full commit SHA"
+        ) from exc
+    sha = getattr(info, "sha", None)
+    if not isinstance(sha, str):
+        raise RuntimeError(f"Hub metadata for {model_id!r} carries no commit sha")
+    sha = sha.lower()
+    if not _is_commit_sha(sha):
+        raise RuntimeError(
+            f"Hub metadata for {model_id!r} carried mutable/invalid revision {sha!r}"
+        )
+    return sha
+
+
+def training_metadata(*, seed: int, tasks_file: Path, base_model: str,
+                      base_revision: str, render: str, epochs: int) -> dict:
+    """Build the seeded-recipe metadata object after validating its pin."""
+    base_revision = base_revision.lower()
+    if not _is_commit_sha(base_revision):
+        raise ValueError("training metadata requires a full commit-SHA base_revision")
+    return {
+        "seed": seed,
+        "data_seed": seed,
+        "data_sha256": hashlib.sha256(tasks_file.read_bytes()).hexdigest(),
+        "base_model": base_model,
+        "base_revision": base_revision,
+        "render": render,
+        "epochs": epochs,
+    }
 
 
 def records_from_tasks(tasks_file: Path, max_tasks: int | None = None,
@@ -98,7 +164,8 @@ def make_dataset(records: list[dict], processor,
 def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.jsonl",
           out: str = "/checkpoints/sft", resume: str = "",
           max_tasks: int | None = None, target: str = "extract",
-          adapter: str = "", render: str = "", seed: int | None = None) -> str:
+          adapter: str = "", render: str = "", seed: int | None = None,
+          base_revision: str | None = None) -> str:
     """bf16 LoRA SFT on the forge dataset. Returns the adapter path.
 
     Default target is extract (printed PayApplication JSON). Train and eval
@@ -112,8 +179,11 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
 
     cfg = get_config()
     if seed is not None:
-        cfg.seed_train = seed
+        cfg = replace(cfg, seed_train=seed)
     model_id = cfg.base_model
+    pinned_base_revision = None
+    if seed is not None or base_revision is not None:
+        pinned_base_revision = resolve_base_revision(model_id, base_revision)
     tasks_file = Path(data)
 
     import gc as _gc
@@ -135,7 +205,10 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
             "completion": [{"role": "assistant", "content": rec["assistant_json"]}],
         }
 
-    processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
+    processor_kwargs = {"trust_remote_code": True}
+    if pinned_base_revision is not None:
+        processor_kwargs["revision"] = pinned_base_revision
+    processor = AutoProcessor.from_pretrained(model_id, **processor_kwargs)
     chunks, chunk = [], []
     CHUNK = 256
     n = 0
@@ -163,9 +236,14 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
     _log.info("built %d records from %s target=%s", len(dataset), tasks_file,
               target)
 
-    model = AutoModelForImageTextToText.from_pretrained(
-        model_id, device_map="auto", torch_dtype="bfloat16",
-        trust_remote_code=True)
+    model_kwargs = {
+        "device_map": "auto",
+        "torch_dtype": "bfloat16",
+        "trust_remote_code": True,
+    }
+    if pinned_base_revision is not None:
+        model_kwargs["revision"] = pinned_base_revision
+    model = AutoModelForImageTextToText.from_pretrained(model_id, **model_kwargs)
     model.config.use_cache = False
     if adapter:
         _log.info("continuing LoRA from %s", adapter)
@@ -208,15 +286,16 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
     final = f"{out}/final"
     trainer.save_model(final)
     if seed is not None:
-        meta = {
-            "seed": seed,
-            "data_seed": seed,
-            "data_sha256": hashlib.sha256(tasks_file.read_bytes()).hexdigest(),
-            "base_model": model_id,
-            "base_revision": None,
-            "render": render,
-            "epochs": epochs,
-        }
+        if pinned_base_revision is None:
+            raise RuntimeError("seeded training requires a pinned immutable base revision")
+        meta = training_metadata(
+            seed=seed,
+            tasks_file=tasks_file,
+            base_model=model_id,
+            base_revision=pinned_base_revision,
+            render=render,
+            epochs=epochs,
+        )
         Path(out).mkdir(parents=True, exist_ok=True)
         (Path(out) / "plumb_train.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
     if smoke:
@@ -236,6 +315,9 @@ def main() -> None:
                     help="max_steps=4 + save/reload round-trip")
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--base-revision", default=None,
+                    help="immutable full commit SHA of the base model; when omitted, "
+                         "seeded runs resolve the Hub commit and fail if it cannot be resolved")
     ap.add_argument("--out", default="/checkpoints/sft")
     ap.add_argument("--resume", default="", help="checkpoint dir to resume from")
     ap.add_argument("--adapter", default="",
@@ -251,7 +333,8 @@ def main() -> None:
     result = train(smoke=args.smoke, epochs=args.epochs, data=args.data,
                    out=args.out, resume=args.resume, max_tasks=args.max_tasks,
                    target=args.target, adapter=args.adapter,
-                   render=args.render, seed=args.seed)
+                   render=args.render, seed=args.seed,
+                   base_revision=args.base_revision)
     print(result)
 
 

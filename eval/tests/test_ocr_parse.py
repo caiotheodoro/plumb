@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import inspect
+import io
 import random
 import shutil
 
 import pytest
+from PIL import Image
 
 from plumb_forge.generate import render_app, task
 from plumb_forge.schema import ExceptionType
-from plumb_eval.ocr_parse import ocr_lines, parse, parse_png
+from plumb_eval.ocr_parse import _ocr_input, ocr_lines, parse, parse_png
 
 
 def _printed_lines(t):
@@ -44,6 +46,14 @@ def test_parse_miss_on_unknown_description_is_not_repaired():
     assert parse(lines, t.context) is None
 
 
+def test_ocr_input_is_deterministic_and_gold_blind_preprocessing():
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    png = render_app(t.payapp, t.context)
+    first = _ocr_input(png)
+    assert first == _ocr_input(png)
+    assert Image.open(io.BytesIO(first)).size == (1520, 1800)
+
+
 def test_parser_reads_no_gold():
     sig = inspect.signature(parse)
     assert list(sig.parameters) == ["lines", "ctx"]
@@ -52,18 +62,51 @@ def test_parser_reads_no_gold():
     assert "task" not in sig.parameters and "gold" not in sig.parameters
 
 
-@pytest.mark.skipif(shutil.which("tesseract") is None, reason="tesseract is not installed on this host")
-def test_clean_render_round_trips_through_tesseract():
-    # Low-difficulty forms are unrotated/unblurred by the frozen renderer.
-    checked = 0
-    for seed in range(100, 160):
-        t = task(random.Random(seed), seed=seed, n_exceptions=1, difficulty=0.1,
+def _payapp_errors(got, want, tol: float = 0.005) -> list[str]:
+    errors = []
+    for field in ("completed_stored", "less_retainage", "prior_payments", "current_due"):
+        if abs(getattr(got, field) - getattr(want, field)) > tol:
+            errors.append(f"{field}: got {getattr(got, field)} want {getattr(want, field)}")
+    if len(got.lines) != len(want.lines):
+        errors.append(f"line count: got {len(got.lines)} want {len(want.lines)}")
+        return errors
+    for i, (gline, wline) in enumerate(zip(got.lines, want.lines, strict=True)):
+        if gline.description != wline.description:
+            errors.append(f"line {i} description: got {gline.description!r} want {wline.description!r}")
+        for field in ("contract_amount", "percent_complete", "this_period", "cumulative", "balance"):
+            if abs(getattr(gline, field) - getattr(wline, field)) > tol:
+                errors.append(
+                    f"line {i} {field}: got {getattr(gline, field)} want {getattr(wline, field)}"
+                )
+    return errors
+
+
+def test_clean_render_round_trips():
+    """Acceptance: exactly 30 difficulty<0.3 clean renders round-trip.
+
+    Tesseract is part of the A3 comparator, not an optional local extra.  Its
+    absence must fail this test rather than silently reduce the acceptance
+    evidence; CI installs the distro package before the eval pytest job.
+    """
+    if shutil.which("tesseract") is None:
+        pytest.fail("tesseract is required for the 30-task OCR acceptance test")
+    tasks = []
+    for i, seed in enumerate(range(100, 130)):
+        difficulty = round((i % 30) / 100, 2)  # 0.00..0.29: no augmentation
+        t = task(random.Random(seed), seed=seed, n_exceptions=1, difficulty=difficulty,
                  injections=[ExceptionType.MATH_ERROR])
+        assert t.difficulty < 0.3
+        tasks.append(t)
+    assert len(tasks) == 30
+
+    failures = []
+    for t in tasks:
         png = render_app(t.payapp, t.context)
         got = parse(ocr_lines(png), t.context)
-        if got is not None:
-            assert got.model_dump(mode="json") == t.payapp.model_dump(mode="json")
-            checked += 1
-        if checked >= 5:
-            break
-    assert checked >= 5
+        if got is None:
+            failures.append(f"{t.task_id}: parse miss")
+            continue
+        errors = _payapp_errors(got, t.payapp)
+        if errors:
+            failures.append(f"{t.task_id}: " + "; ".join(errors[:4]))
+    assert not failures, "\n".join(failures)
