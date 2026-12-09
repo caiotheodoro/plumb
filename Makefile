@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync lint validate reproduce study bench bench-gen eval train rebuild floors floors-check path-a path-a-check path-a-rescore status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check priced priced-check
+.PHONY: sync lint validate reproduce study bench bench-gen eval train rebuild floors floors-check path-a path-a-check path-a-rescore status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts decisions-index decisions-index-check red-team red-team-check v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check priced priced-check
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -179,6 +179,16 @@ priced:
 	cd eval && uv run python scripts/priced.py report --data-dir ../forge/data
 priced-check:
 	cd eval && uv run python scripts/priced.py report --data-dir ../forge/data --check
+
+decisions-index:
+	python3 eval/scripts/decisions_index.py
+decisions-index-check:
+	python3 eval/scripts/decisions_index.py --check
+
+red-team:
+	python3 eval/scripts/red_team.py
+red-team-check:
+	python3 eval/scripts/red_team.py --check
 
 # Multi-seed held-out leak audit of v0.4 and v0.5 (docs/DECISIONS.md R15 B)
 # -> docs/LEAK_SEEDS.json, from the per-seed feature tables under

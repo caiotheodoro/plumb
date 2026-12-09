@@ -13,6 +13,8 @@ only with measured evidence.
 - Alternatives rejected: ...
 ```
 
+See `docs/DECISIONS_INDEX.md` for the generated index of entry headings.
+
 ## 2026-08-17 — P0 — Base model + cloud
 - Decision: Qwen3.8-27B (Apache-2.0, VL) QLoRA 4-bit on Modal L4 (primary)
   with GCP your-gcp-project spot fallback.
@@ -2776,3 +2778,22 @@ Validation for this entry:
 - Focused pytest: `eval/tests/test_reproduce.py` + `eval/tests/test_claims.py` 18 passed; `eval/tests/test_priced.py` + `test_single_home.py` + `test_hub_manifest.py` 30 passed; `forge/tests/test_priced.py` + `test_stats.py` 13 passed.
 
 Limits, honestly restated: the full `make reproduce` run (all freshness checks and the four complete test suites) was not re-executed end-to-end in the integration environment because of shared-VM clock cost; the floors/gap/leak/v04/lm-row/lm-controls checks were green on both parents and their inputs are unchanged by this merge, but that is an argument, not a re-measurement. The macOS CI leg remains unclaimed until the matrix runs. Wage inputs in the priced artifact remain `assumed_pending_reverification` per R37.
+## R38. Claim ledger, front doors, and R28 design provenance (non-measurement docs correction)
+- Date: 2026-12-09.
+- Decision: Add `docs/CLAIMS.json`, generated `docs/RED-TEAM.md`, `docs/PLAN-STATUS.md`, `AGENTS.md`, `llms.txt`, and generated `docs/DECISIONS_INDEX.md`. Label the gpt-4o row RETRACTED and the DeepSeek row NOT_VERIFIED without deleting their numbers. Copy R28's design and critique into `docs/design/r28/`.
+- Rationale: a stranger needs one claim-level ledger, one promise/trigger table, and one index rather than inference from 2,600 lines of study notes.
+- Provenance correction: claim fields are machine-resolved JSON pointers through nested objects and arrays, and the R15 pilot form counts printed in README Limits are traced to cell-level fields in `docs/LM_CONTROLS.json` rather than classified as non-result prose.
+- Evidence: `docs/design/r28/design.md` sha256 2d371e6e9f9339ddb6863bae22a8ec38eb4e50adc0816661395ca9a0e3c30b90; `docs/design/r28/design-critique.md` sha256 05c2f22f83863af35a252cb2b557e0f025a2c36db63f08bd3c7a30c7db349834. Both were read in full before copying; no secret, private person data, or clean-room-breaking implementation text was found. Earlier entries, including R28's outside path, are unchanged.
+- Alternatives rejected: deleting retracted rows (loses the record); editing R28 (violates append-only entries); claiming Round 3 evidence without the missing rows.
+
+## 2026-12-09 — post29-integration — claim-ledger lane merged onto the priced reproduction main (non-measurement)
+
+Status: non-measurement. No benchmark data, gold label, scoring rule, seed, predictor output, model completion, or committed result artifact is changed.
+
+Decision:
+
+1. The claim-ledger head `832ea39220ed44987e085809542de2abf5a73a4d` is merged onto post-#29 main `2736aa7d95729bdb9adf3e385fdd36b30541744a`. The already merged R37 priced-stakes entry keeps its number. The not-yet-merged claim-ledger entry is renumbered from R37 to R38 in the merge integration, and `docs/CLAIMS.json` plus the generated decision index are updated consistently. Neither merged nor frozen decision text is rewritten.
+2. The Makefile keeps both surfaces exactly once: `priced`/`priced-check` remain in the artifact freshness path, while `decisions-index`/`decisions-index-check` and `red-team`/`red-team-check` remain explicit generated-surface targets. `make status` continues to generate the README status block, including both priced stakes and the claim-status prefix for the stored 7B row.
+3. The status renderer keeps the post-#29 priced section and the claim ledger's explicit NOT_VERIFIED status surface. The contrast-table presentation introduced by the claim-ledger branch is preserved only where it reads the same committed artifacts; no numeric result is recomputed or reinterpreted by this integration entry.
+
+Validation required before publication: exact-head independent verification of generated status/decision-index byte identity, focused claim/provenance tests, priced freshness, and lint/type checks. This integration does not claim external validation, real-pay-application performance, human review, or a new measurement outcome.

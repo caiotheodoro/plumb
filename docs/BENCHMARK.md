@@ -24,11 +24,11 @@ the official `render_app` scan (see the note below the table)._
 | Model | Severity-w. recall | HIGH recall | Precision | Parse | N |
 |---|---|---|---|---|---|
 | **Oracle ceiling (harness self-check)** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | 1000 |
-| **Plumb (Qwen3.8-27B QLoRA + RLVR)** | — | — | — | — | — |
+| **Plumb (Qwen3.8-27B QLoRA + RLVR; cut in Round 2, logged as 28B)** | — | — | — | — | — |
 | Qwen3.8-2.4T-A95B (frontier) | — | — | — | — | — |
-| DeepSeek v4-flash (frontier, text-mode) | 0.520 | 0.500 | 0.136 | 0.97 | 100 |
+| DeepSeek v4-flash (frontier, text-mode) — **NOT_VERIFIED (no committed predictions)** | 0.520 | 0.500 | 0.136 | 0.97 | 100 |
 | Base Qwen3.8-27B (zero-shot) | — | — | — | — | — |
-| gpt-4o (OpenAI vision, reference) | 0.146 | 0.239 | 0.116 | 1.00 | 100 |
+| gpt-4o (OpenAI vision, reference) — **RETRACTED (pre-fix render, docs/HANDOFF.md)** | 0.146 | 0.239 | 0.116 | 1.00 | 100 |
 
 _Both frontier rows = first 100 benchmark tasks (seed 777), identical system
 prompt + scorer. DeepSeek: text-mode full-precision serialization, thinking

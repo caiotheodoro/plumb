@@ -1,0 +1,135 @@
+{
+  "claims": [
+    {
+      "artifact": "docs/FLOORS.json",
+      "attack": "High recall can be bought by flagging everything; precision, FP/task and verdict accuracy must be printed beside it.",
+      "decision": "R13",
+      "field": "/floors/flag_all",
+      "id": "flag-all-baseline",
+      "resolution": "All four columns are printed and CI-checked.",
+      "status": "VERIFIED",
+      "where": "README Status"
+    },
+    {
+      "artifact": "docs/FLOORS.json",
+      "attack": "Oracle bugs could make gold circular; v0.6 logged oracle sign defects.",
+      "decision": "R28",
+      "field": "/gold_figure_audit",
+      "id": "oracle",
+      "resolution": "Gold is recomputed by CONTRACTS; v0.6 oracle defects are terminal-study limitations, not silent fixes.",
+      "status": "VERIFIED",
+      "where": "README Status"
+    },
+    {
+      "artifact": "docs/PATH_A_PAIRED.json",
+      "attack": "Post hoc, one training seed per arm, unequal train sizes.",
+      "decision": "R4",
+      "field": "/vs_always_flag_verdict_accuracy",
+      "id": "path-a-floor",
+      "resolution": "The block prints post-hoc/one-seed framing; v0.7 registration replaces it.",
+      "status": "NARROWED",
+      "where": "README Status"
+    },
+    {
+      "artifact": "docs/TRAINED_BASELINE.json",
+      "attack": "Descriptive only, residual shortcut/cue leakage is not bounded, no reading rule.",
+      "decision": "R8",
+      "field": "/cells",
+      "id": "tabular-above-floor",
+      "resolution": "Printed as a baseline audit, not as a headline capability claim.",
+      "status": "NARROWED",
+      "where": "README Status"
+    },
+    {
+      "artifact": "docs/LM_ZERO_SHOT.json",
+      "attack": "Program was written after the payload was seen, so it is not an independently discovered model competitor.",
+      "decision": "R10",
+      "field": "/rule_program_full_benchmark",
+      "id": "rule-ceiling",
+      "resolution": "Printed as a ceiling on text rows, not a model result.",
+      "status": "VERIFIED",
+      "where": "README Status"
+    },
+    {
+      "artifact": "docs/ROUND3_RESULTS.json",
+      "attack": "Underlying eval rows are gitignored/absent, n=50 has no bootstrap intervals, and scoring used v0.1 gold strings.",
+      "decision": "R3",
+      "field": "/official_scan",
+      "id": "7b-extract",
+      "resolution": "Flips to VERIFIED only through committed Round 3 evidence and make round3-check.",
+      "status": "NOT_VERIFIED",
+      "where": "README Status"
+    },
+    {
+      "artifact": null,
+      "attack": "No committed file, entry, or commit carries the quoted n=300 precision interval.",
+      "decision": "none",
+      "field": null,
+      "id": "round3c",
+      "resolution": "Recover or rerun the frozen evidence before use.",
+      "status": "NOT_VERIFIED",
+      "where": "issue #7"
+    },
+    {
+      "artifact": "docs/ROUND2_RESULTS.json",
+      "attack": "1.000 holds only on the clean extract view, not the scan/render path.",
+      "decision": "R2",
+      "field": "/rows/6/field_accuracy",
+      "id": "round2-1.000",
+      "resolution": "HANDOFF and ledger carry the narrowed scope.",
+      "status": "NARROWED",
+      "where": "docs/HANDOFF.md"
+    },
+    {
+      "artifact": null,
+      "attack": "Scored on the pre-fix render; every image-scored result before the render fix is invalid.",
+      "decision": "R2",
+      "field": null,
+      "id": "gpt4o-ref",
+      "resolution": "Row remains visible and is labelled RETRACTED.",
+      "status": "RETRACTED",
+      "where": "docs/BENCHMARK.md"
+    },
+    {
+      "artifact": null,
+      "attack": "No predictions file is committed.",
+      "decision": "none",
+      "field": null,
+      "id": "deepseek-100",
+      "resolution": "Row remains visible and is labelled NOT_VERIFIED until predictions/evidence are committed.",
+      "status": "NOT_VERIFIED",
+      "where": "docs/BENCHMARK.md"
+    },
+    {
+      "artifact": "docs/V06_MEASUREMENT_CARD.json",
+      "attack": "CPU projection rests on one completed request; scan evidence must verify byte-for-byte on a fresh clone.",
+      "decision": "R34",
+      "field": "/terminal_outcome",
+      "id": "v06-terminal",
+      "resolution": "Terminal verdict is negative/infeasible, not a capability claim. Raw-evidence verification requires the gitignored evidence bundle and is outside fresh-clone reproduce.",
+      "status": "VERIFIED",
+      "where": "README v0.6 lane"
+    },
+    {
+      "artifact": "docs/LEAK_SEEDS.json",
+      "attack": "The bound was owner-set and v0.5 is reduced rather than bounded.",
+      "decision": "R16",
+      "field": "/reading",
+      "id": "leak-v05",
+      "resolution": "The wording is exactly reduced, not bounded.",
+      "status": "VERIFIED",
+      "where": "README Status"
+    },
+    {
+      "artifact": "docs/design/r28/design.md",
+      "attack": "The design was formerly cited only through an outside path.",
+      "decision": "R38",
+      "field": null,
+      "id": "r28-design",
+      "resolution": "Read in full and copied with sha256 recorded; critique copied too.",
+      "status": "VERIFIED",
+      "where": "docs/design/r28"
+    }
+  ],
+  "schema": "plumb.claims/1"
+}
