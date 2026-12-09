@@ -133,6 +133,7 @@ def render() -> str:
     out += _lm_section()
     out += _controls_section()
     out += _leak_section()
+    out += _priced_section()
     o = r3["official_scan"]
     out += [
         f"7B extract-then-verify adapter on the official scan, first "
@@ -185,6 +186,103 @@ _LM_COMPARATORS = [
     ("cues_position_blind", "five position-blind cues, no arithmetic"),
     ("rule_program", "rule program on the same text (regex + Decimal, no model)"),
 ]
+
+
+def _priced_section() -> list[str]:
+    pr = _load("PRICED.json")
+    rows = pr["rows"].get("v0.4", {})
+    if not rows:
+        return []
+    labels = {
+        "always_pass": "always PASS",
+        "flag_all": "flag every type",
+        "flag_high": "flag every HIGH type",
+        "random_one": "one random type",
+        "context_only": "context-only rule",
+        "cues_position_fixed": "five position-tied cues",
+        "cues_position_blind": "five position-blind cues",
+        "cues_position_fixed_plus_sub": "position-tied cues + substitution",
+        "rule_program": "rule program on text",
+        "oracle_first_last": "oracle first/last lines",
+        "oracle": "oracle (gold)",
+        "oracle_rounded": "oracle rounded",
+        "cent_exact": "cent-exact oracle",
+    }
+
+    def label(key):
+        if key.startswith("trained|"):
+            _, arch, train = key.split("|")
+            return f"trained {arch}/{train} (mean over seeds)"
+        return labels.get(key, key.replace("_", " "))
+
+    def money(x):
+        return f"${x:,.2f}"
+
+    out = [
+        "Priced stakes on benchmark v0.4 (`make priced`, `docs/PRICED.json`): "
+        "missed dollars are synthetic injection sizes, waiver dollars are lien "
+        "exposure and excluded from the loss column, and reviewer-hours use an "
+        f"assumed {pr['inputs']['minutes_to_clear_one_false_exception']['value']} "
+        "minutes per false exception at an assumed $55.28/hour wage "
+        "(`assumed_pending_reverification`, not source-verified in this wave).",
+        "",
+        "| Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+
+    def rowline(version, key, r):
+        return (
+            f"| {label(key)} | {version} | {r['n']} | {money(r['missed_usd_per_form'])} "
+            f"{_ci(r['missed_usd_per_form_ci95'])} | "
+            f"{money(r['unwaived_usd_per_form'])} | "
+            f"{r['review_hours_per_form']:.3f} {_ci(r['review_hours_per_form_ci95'])} | "
+            f"{_f(r['held_clean_rate'])} | {_f(r['passed_flag_rate'])} |")
+
+    ordered = [k for k in ("always_pass", "flag_all", "flag_high", "random_one",
+                           "context_only", "cues_position_fixed", "cues_position_blind",
+                           "cues_position_fixed_plus_sub", "rule_program", "oracle_first_last",
+                           "oracle_rounded", "cent_exact", "oracle") if k in rows]
+    ordered += sorted(k for k in rows if k not in ordered)
+    for key in ordered:
+        out.append(rowline("v0.4", key, rows[key]))
+    extra = []
+    for version in ("v0.2", "v0.3"):
+        for key, r in sorted(pr["rows"].get(version, {}).items()):
+            if key.startswith("trained|"):
+                extra.append(rowline(version, key, r))
+    lm_labels = dict(_LM_NAMES)
+    for key, r in sorted(pr.get("lm_rows", {}).items()):
+        model, version = key.rsplit("|", 1)
+        extra.append(rowline(version, lm_labels.get(model, model), r))
+    if extra:
+        out += [
+            "",
+            "Rows measurable only on the earlier files or on the committed LM prefixes:",
+            "",
+            "| Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |",
+            "|---|---|---|---|---|---|---|---|",
+            *extra,
+        ]
+    ap = rows.get("always_pass", {})
+    rp = rows.get("rule_program", {})
+    fa = rows.get("flag_all", {})
+    if ap and rp and fa:
+        wage = pr["inputs"]["reviewer_wage_usd_per_hour"]["value"]
+        out += [
+            "",
+            "For the payer-side reviewer of a monthly G702/G703, on benchmark v0.4: "
+            f"passing every form as filed lets through {money(ap['missed_usd_per_form'])} "
+            f"of synthetic misstatement per form {_ci(ap['missed_usd_per_form_ci95'])}; "
+            f"flagging every type costs {fa['review_hours_per_form']:.3f} reviewer-hours "
+            f"per form ({money(fa['review_usd_per_form'])} at the assumed "
+            f"${wage:.2f}/hour) to clear false exceptions; the rule program on the "
+            f"same text lets through {money(rp['missed_usd_per_form'])} and costs "
+            f"{rp['review_hours_per_form']:.3f} reviewer-hours per form "
+            f"({money(rp['review_usd_per_form'])}). These are synthetic injection "
+            "magnitudes, not measured real-world losses.",
+            "",
+        ]
+    return out
 
 
 def _opt(x) -> str:
