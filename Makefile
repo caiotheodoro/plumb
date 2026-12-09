@@ -17,6 +17,10 @@ PKGS := forge model eval curriculum
 # gitignored and therefore absent on a fresh clone.
 CHECKS := floors-check path-a-check gap-check trained-baseline-check lm-row-check \
           v04-check lm-controls-check leak-audit-check
+# Checks whose correctness depends on live external state are not part of
+# offline reproduction. Keep this list exact; adding an entry requires a
+# reason as concrete as hub-check's network-dependent hosted-pin lookup.
+EXTERNAL_CHECKS := hub-check
 
 # No leading `-`: a failing suite must fail the target. Before this, model/,
 # eval/ and curriculum/ failures were ignored and `make validate` exited 0.

@@ -6,9 +6,9 @@ import sys
 from pathlib import Path
 
 import pytest
+from plumb_forge.generate import benchmark_tasks
 
 from plumb_eval import v07
-from plumb_forge.generate import benchmark_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 

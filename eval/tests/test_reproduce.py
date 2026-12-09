@@ -53,5 +53,10 @@ def test_reproduce_covers_every_check_target():
     m = re.search(r"^CHECKS\s*:=((?:[^\n]*\\\n)*[^\n]*)", make, re.M)
     assert m, "CHECKS variable missing"
     checks = set(m.group(1).replace(chr(92), " ").split())
-    assert targets <= checks | {"status-check"}
+    x = re.search(r"^EXTERNAL_CHECKS\s*:=(.*)$", make, re.M)
+    assert x, "EXTERNAL_CHECKS variable missing"
+    external = set(x.group(1).split())
+    assert external == {"hub-check"}
+    assert targets <= checks | external | {"status-check"}
     assert "status-check" not in checks  # reproduce adds it after CHECKS
+    assert not external & checks
