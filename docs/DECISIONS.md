@@ -13,6 +13,8 @@ only with measured evidence.
 - Alternatives rejected: ...
 ```
 
+See `docs/DECISIONS_INDEX.md` for the generated index of entry headings.
+
 ## 2026-08-17 — P0 — Base model + cloud
 - Decision: Qwen3.8-27B (Apache-2.0, VL) QLoRA 4-bit on Modal L4 (primary)
   with GCP your-gcp-project spot fallback.
@@ -2719,3 +2721,10 @@ Validation for this entry:
 - `forge/scripts/contamination_audit.py` with the three published train files (SHA-256 values unchanged) completed in **5.85s**. Fresh seed-7 n=2000, hand-seeded, Ornith-only, and blend all measured 0 exact overlap and 0 near-duplicates; template overlaps remained 0.847 / 0.427 / 0.048 / 0.457. Money-copy positive controls caught **850/850**, including 50/50 oracle-valid inclusive-boundary copies and 50/50 oracle-valid zero-row-replacement copies (50/50 sources also PASS). A repeat regeneration at the same generating commit compared byte-identical (`cmp` exit 0).
 
 Limits, honestly restated: exact decimal comparison is over the finite values representable in the task schema and their shortest round-tripping decimal representation; it is not a claim about arbitrary precision lost before schema validation. Tolerant matching remains existential and pairwise, not a transitive canonicalization. A copy that moves required aligned money beyond $100, or retains only partial non-zero payload overlap, remains outside the registered rule. The equal-shape replacement witness is precise but still a positive contamination signal rather than proof of provenance: a sufficiently coincidental complete payload alignment could in principle fire, though the clean audit and same-shape negative control measured zero. The audit remains internal synthetic control evidence only and is not external validation, human validation, or model-performance evidence. No measurement experiment was added, no inference was run, no benchmark labels or scores changed, and no evidence bytes were mutated other than the explicitly regenerated contamination audit artifact.
+
+
+## 2026-12-09 — docs-ledger — claim ledger, front doors, and R28 design provenance
+- Decision: Add `docs/CLAIMS.json`, generated `docs/RED-TEAM.md`, `docs/PLAN-STATUS.md`, `AGENTS.md`, `llms.txt`, and generated `docs/DECISIONS_INDEX.md`. Label the gpt-4o row RETRACTED and the DeepSeek row NOT_VERIFIED without deleting their numbers. Copy R28's design and critique into `docs/design/r28/`.
+- Rationale: a stranger needs one claim-level ledger, one promise/trigger table, and one index rather than inference from 2,600 lines of study notes.
+- Evidence: `docs/design/r28/design.md` sha256 2d371e6e9f9339ddb6863bae22a8ec38eb4e50adc0816661395ca9a0e3c30b90; `docs/design/r28/design-critique.md` sha256 05c2f22f83863af35a252cb2b557e0f025a2c36db63f08bd3c7a30c7db349834. Both were read in full before copying; no secret, private person data, or clean-room-breaking implementation text was found. Earlier entries, including R28's outside path, are unchanged.
+- Alternatives rejected: deleting retracted rows (loses the record); editing R28 (violates append-only entries); claiming Round 3 evidence without the missing rows.

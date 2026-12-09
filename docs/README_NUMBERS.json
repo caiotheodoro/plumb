@@ -1,0 +1,137 @@
+{
+  "schema": "plumb.readme_numbers/1",
+  "numbers": [
+    {
+      "text": "127.30",
+      "line_hint": "README outside generated status block",
+      "artifact": "docs/V06_MEASUREMENT_CARD.json",
+      "pointer": "/resource_feasibility/projected_cpu_hours_400"
+    },
+    {
+      "text": "400",
+      "line_hint": "README outside generated status block",
+      "artifact": "docs/V06_MEASUREMENT_CARD.json",
+      "pointer": "/frame_comparator/n"
+    },
+    {
+      "text": "8192",
+      "line_hint": "README outside generated status block",
+      "artifact": "docs/V06_MEASUREMENT_CARD.json",
+      "pointer": "/resource_feasibility/context_tokens"
+    },
+    {
+      "text": "0.95",
+      "line_hint": "README outside generated status block",
+      "kind": "target",
+      "reason": "README target, not a result"
+    },
+    {
+      "text": "95",
+      "line_hint": "README outside generated status block",
+      "kind": "target",
+      "reason": "README target, not a result"
+    },
+    {
+      "text": "100",
+      "line_hint": "README outside generated status block",
+      "kind": "target",
+      "reason": "README target, not a result"
+    },
+    {
+      "text": "0.10",
+      "line_hint": "README outside generated status block",
+      "kind": "protocol_constant",
+      "reason": "registered leak bound"
+    },
+    {
+      "text": "30",
+      "line_hint": "README outside generated status block",
+      "kind": "protocol_constant",
+      "reason": "frozen CPU-hour resource cap"
+    },
+    {
+      "text": "72",
+      "line_hint": "README outside generated status block",
+      "kind": "protocol_constant",
+      "reason": "frozen wall-clock resource cap"
+    },
+    {
+      "text": "24",
+      "line_hint": "README outside generated status block",
+      "kind": "protocol_constant",
+      "reason": "AWS A10G memory size"
+    },
+    {
+      "text": "3.12",
+      "line_hint": "README outside generated status block",
+      "kind": "protocol_constant",
+      "reason": "documented Python version"
+    },
+    {
+      "text": "2",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "count, dimensions, or version-like prose number; no result claim"
+    },
+    {
+      "text": "4",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "count, dimensions, or version-like prose number; no result claim"
+    },
+    {
+      "text": "49",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "count, dimensions, or version-like prose number; no result claim"
+    },
+    {
+      "text": "54",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "count, dimensions, or version-like prose number; no result claim"
+    },
+    {
+      "text": "60",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "count, dimensions, or version-like prose number; no result claim"
+    },
+    {
+      "text": "880",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "count, dimensions, or version-like prose number; no result claim"
+    },
+    {
+      "text": "1.",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "section/list/version punctuation retained by the deliberately simple extractor"
+    },
+    {
+      "text": "2.",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "section/list/version punctuation retained by the deliberately simple extractor"
+    },
+    {
+      "text": "3.",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "section/list/version punctuation retained by the deliberately simple extractor"
+    },
+    {
+      "text": "4.",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "section/list/version punctuation retained by the deliberately simple extractor"
+    },
+    {
+      "text": "2.0",
+      "line_hint": "README outside generated status block",
+      "kind": "count_in_text",
+      "reason": "section/list/version punctuation retained by the deliberately simple extractor"
+    }
+  ]
+}

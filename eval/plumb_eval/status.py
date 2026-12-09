@@ -53,6 +53,7 @@ def _d(x: float) -> str:
 
 def render() -> str:
     fl, pa = _load("FLOORS.json"), _load("PATH_A_PAIRED.json")
+    claims = {c["id"]: c for c in _load("CLAIMS.json")["claims"]}
     r3, ca = _load("ROUND3_RESULTS.json"), _load("CONTAMINATION_AUDIT.json")
     b = fl["benchmark"]
     out = [BEGIN, ""]
@@ -135,7 +136,7 @@ def render() -> str:
     out += _leak_section()
     o = r3["official_scan"]
     out += [
-        f"7B extract-then-verify adapter on the official scan, first "
+        f"{'**NOT_VERIFIED** ' if claims.get('7b-extract',{}).get('status')=='NOT_VERIFIED' else ''}7B extract-then-verify adapter on the official scan, first "
         f"{r3['n_eval']} tasks (`docs/ROUND3_RESULTS.json`, not reproducible "
         f"from this repo): field accuracy {_f(o['field_accuracy'])}, "
         f"severity-weighted recall {_f(o['severity_weighted_recall'])}, "
@@ -259,10 +260,10 @@ def _lm_section() -> list[str]:
                 f"{_f(ca_['located_recall'])} | {_f(cb_['located_recall'])} | "
                 f"{_f(ca_['parse_rate'])} |")
     out.append("")
+    contrast_rows = []
     sent = []
     for k, lab in present:
         blk = lm["models"][k]
-        parts = []
         fam = "holm_r12" if k in _LM_R12 else "holm"
         hp = lm[fam]["p_holm"]
         for v in ("v0.2", "v0.3"):
@@ -270,22 +271,22 @@ def _lm_section() -> list[str]:
                                  ("verdict_accuracy", "verdict accuracy")):
                 c = blk["versions"][v]["model_minus_" + lm["floor"]][metric]
                 ph = hp[f"{k}|{v}|minus_floor|{metric}"]
-                parts.append(f"{mlab} {v} {_d(c['diff'])} {_ci(c['ci95'])}, "
-                             f"Holm p {_hp(lm, ph, fam)}, {_lm_reading(c, ph)}")
-        gaps = []
+                contrast_rows.append(
+                    f"| {lab} | {v} | {mlab} | {_d(c['diff'])} {_ci(c['ci95'])} | "
+                    f"{_hp(lm, ph, fam)} | {_lm_reading(c, ph)} |")
         for metric, mlab in (("severity_weighted_recall", "sw-recall"),
                              ("verdict_accuracy", "verdict accuracy")):
             c = blk["shortcut_gap_v0.2_minus_v0.3"][metric]
             ph = hp[f"{k}|gap|{metric}"]
-            gaps.append(f"{mlab} {_d(c['diff'])} {_ci(c['ci95'])}, Holm p "
-                        f"{_hp(lm, ph, fam)}, "
-                        + ("position-sensitive" if _lm_reading(c, ph) != "not separated"
-                           else "not separated from 0"))
+            contrast_rows.append(
+                f"| {lab} | v0.2 minus v0.3 | {mlab} gap | {_d(c['diff'])} "
+                f"{_ci(c['ci95'])} | {_hp(lm, ph, fam)} | {_lm_reading(c, ph)} |")
         ph_ = [blk["versions"][v]["model"]["post_hoc_fail_read_as_flag"]
                for v in ("v0.2", "v0.3")]
+        fail_sentence = "No completion wrote the verdict `FAIL`. "
         if any(x["completions_with_verdict_FAIL"] for x in ph_):
-            gaps.append(
-                "post hoc, not the registered row: "
+            fail_sentence = (
+                "Post hoc, not the registered row: "
                 f"{ph_[0]['completions_with_verdict_FAIL']} / "
                 f"{ph_[1]['completions_with_verdict_FAIL']} completions wrote "
                 "the verdict `FAIL`, which the frozen rule counts as a parse "
@@ -295,34 +296,36 @@ def _lm_section() -> list[str]:
                 f"{_opt(ph_[0]['precision'])} / {_opt(ph_[1]['precision'])}, "
                 f"verdict accuracy {_f(ph_[0]['verdict_accuracy'])} / "
                 f"{_f(ph_[1]['verdict_accuracy'])}, parse rate "
-                f"{_f(ph_[0]['parse_rate'])} / {_f(ph_[1]['parse_rate'])}")
-        ex = [blk["versions"][v]["model"]["flag_tasks_with_a_caught_exception"]
-              for v in ("v0.2", "v0.3")]
-        gaps.append(
-            "FLAG tasks with at least one exception caught: "
-            + " and ".join(f"{x['k']} of {x['n']} on {v} (exact 95% interval "
-                           f"{_ci(x['clopper_pearson_95'])})"
-                           for x, v in zip(ex, ("v0.2", "v0.3")))
-            + "; read that interval where the bootstrap one is [0.000, 0.000]")
+                f"{_f(ph_[0]['parse_rate'])} / {_f(ph_[1]['parse_rate'])}. ")
+        catches = [blk["versions"][v]["model"]["flag_tasks_with_a_caught_exception"]
+                   for v in ("v0.2", "v0.3")]
+        concentration = [blk["versions"][v]["model"] for v in ("v0.2", "v0.3")]
+        distinct = [x["post_hoc_output_dependence"]["distinct_raw_completions"]
+                    for x in concentration]
         e = blk["effort_all_recorded_calls"]
         when = (f", first call started {e['first_call_started_at_utc']}, "
                 f"last finished {e['last_call_finished_at_utc']}"
                 if "first_call_started_at_utc" in e else "")
-        dep = [blk["versions"][v]["model"]["post_hoc_output_dependence"]
-               for v in ("v0.2", "v0.3")]
         sent.append(
-            f"{lab} minus the position-blind cue floor: " + "; ".join(parts)
-            + f". Its v0.2 minus v0.3 gap: " + "; ".join(gaps)
-            + f" ({blk['tasks_whose_prompt_differs_between_versions']} of "
-            f"{blk['n']} tasks have a different prompt on v0.3). Output "
-            f"concentration: flag_rate {_f(blk['versions']['v0.2']['model']['flag_rate'])} / "
-            f"{_f(blk['versions']['v0.3']['model']['flag_rate'])} on v0.2 / v0.3, "
-            f"with {dep[0]['distinct_raw_completions']} / "
-            f"{dep[1]['distinct_raw_completions']} distinct raw completions; the "
-            "always-FLAG comparator on the same tasks is in the table. Observed "
-            f"effort, all recorded calls: {e['calls']} calls, "
-            f"{e['cpu_s']:.0f} CPU-seconds, {e['wall_s']:.0f} wall-seconds "
-            f"on a shared machine{when}, no GPU, USD 0.")
+            f"{lab}: {fail_sentence}FLAG tasks with at least one exception caught: "
+            f"{catches[0]['k']} of {catches[0]['n']} on v0.2 "
+            f"(exact 95% interval {_ci(catches[0]['clopper_pearson_95'])}) and "
+            f"{catches[1]['k']} of {catches[1]['n']} on v0.3 "
+            f"(exact 95% interval {_ci(catches[1]['clopper_pearson_95'])}). "
+            f"Output concentration: flag_rate {_f(concentration[0]['flag_rate'])} / "
+            f"{_f(concentration[1]['flag_rate'])} on v0.2 / v0.3, with "
+            f"{distinct[0]} / {distinct[1]} distinct raw completions; "
+            f"{blk['tasks_whose_prompt_differs_between_versions']} of {blk['n']} "
+            "tasks have a different prompt on v0.3. "
+            f"Observed effort, all recorded calls: "
+            f"{e['calls']} calls, {e['cpu_s']:.0f} CPU-seconds, "
+            f"{e['wall_s']:.0f} wall-seconds on a shared machine{when}, no GPU, USD 0.")
+    out += [
+        "| Model | Version/contrast | Metric | model minus cue floor or gap [95% CI] | Holm p | reading |",
+        "|---|---|---|---|---|---|",
+        *contrast_rows,
+        "",
+    ]
     tc = lm.get("thread_count_check", {})
     if tc.get("available"):
         sent.append(
@@ -333,16 +336,13 @@ def _lm_section() -> list[str]:
             f"(the predeclared four-prompt subset: "
             f"{tc['predeclared_reanswered_differing']} of "
             f"{tc['predeclared_reanswered_prompts']}).")
-    out += [
-        " ".join(sent) + f" Holm adjusts the {lm['holm']['family_size']} "
-        "contrasts of the first two models together"
-        + (f"; the {lm['holm_r12']['family_size']} contrasts of the 3B row "
-           "are a second family, adjusted on their own (R12), and the first "
-           "family is not re-adjusted" if r12 else "")
-        + ". The cue floors emit no line, "
-        "so their located recall is 0 by construction.",
-        "",
-    ]
+    family = (f"Holm adjusts the {lm['holm']['family_size']} "
+              "contrasts of the first two models together"
+              + (f"; the {lm['holm_r12']['family_size']} contrasts of the 3B row "
+                 "are a second family, adjusted on their own (R12), and the first "
+                 "family is not re-adjusted" if r12 else "")
+              + ". The cue floors emit no line, so their located recall is 0 by construction.")
+    out += ["\n\n".join(sent), "", family, ""]
     ra, rb = rp["v0.2"], rp["v0.3"]
     solved = all(m["severity_weighted_recall"] >= 0.99 and m["precision"] >= 0.99
                  for m in (ra, rb))

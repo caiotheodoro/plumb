@@ -1,5 +1,7 @@
 # Plumb — Methodology (shared across the four forge repos)
 
+**plumb-specific divergence note:** this file began as shared method text. For plumb, training runs on AWS only (`g5.xlarge`, A10G 24 GB); stop the instance after use. Modal is backup only when that instance is unavailable. The copied cloud placeholder is retained only as a non-identifying provenance marker, not as a live compute path.
+
 This is the recipe of ReconForge (a separate repository, 1.7B LoRA; its
 results are not reproduced or checked in this repository), planned at 28B
 multimodal Qwen scale. No Plumb model has been compared with a frontier
@@ -41,15 +43,9 @@ model on the full benchmark; see the README status block.
   identical inputs and scoring code.
 - Frontier eval runs concurrent with JSONL checkpointing (resumable).
 
-## 5. Cloud (free credits)
+## 5. Compute
 
-- **Modal primary**: `your-modal-profile` profile, $30/mo recurring credit, L4
-  24GB ≈ 37 GPU-hrs/mo, free 1 TiB volume for resumable checkpoints.
-- **GCP fallback**: `your-gcp-project` (you@example.com),
-  Compute API enabled, GPU quota limit 1000. Spot L4/A100 marathon.
-- **Gate before training**: smoke LoRA on the base model to validate the
-  3-day-old Qwen3.8-27B DeltaNet fine-tuning tooling; fallback TRL+PEFT or
-  the FP8 base.
+Training runs on AWS (`g5.xlarge`, A10G 24 GB; see `docs/HANDOFF.md`). Stop the instance after use. Modal is backup only when that instance is unavailable. The copied placeholder `your-gcp-project` (`you@example.com`) is historical provenance, not a live GCP fallback.
 
 ## 6. Honest reporting
 
