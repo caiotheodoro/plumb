@@ -1,7 +1,7 @@
 # PLUMB-V07-CONFIRM protocol preparation — non-final design note
 
-**Status:** preparatory machinery only. This is not R36, not a freeze, and not
-evidence. It exists so the eventual R36 can quote exact, tested machinery
+**Status:** preparatory machinery only. This is not a decision entry, not a freeze, and not
+evidence. It exists so the eventual freeze entry can quote exact, tested machinery
 rather than prose that is later reinterpreted.
 
 ## What is implemented now
@@ -15,7 +15,7 @@ rather than prose that is later reinterpreted.
   the published power arithmetic, Ornith fixture preservation, reproducible
   extra draws, and refusal modes.
 
-## Draft protocol content for the eventual R36
+## Draft protocol content for the eventual freeze entry
 
 Question: on fresh held-out twin files, does a trained checker beat the best
 model-free row on PASS/FLAG verdict accuracy?
@@ -65,7 +65,7 @@ near-duplicate rows before any trained row is reported.
 2. The pilot requires AWS/GPU authorization, owner-controlled budget and
    instance-hour cap, external base-model weights, and Ornith Hub data.
 3. `resource_caps.instance_hours_cap` is an owner decision and remains blank.
-4. The final freeze requires R36 plus `artifacts/v07/freeze.json` committed,
+4. The final freeze requires the next free decision number plus `artifacts/v07/freeze.json` committed,
    an annotated `v07-freeze` tag created and pushed before seeds/data/runs.
    Tag creation/push is outside this agent's authority.
 5. Real seed derivation artifacts, generation, training, inference, scoring,
