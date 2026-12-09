@@ -417,3 +417,27 @@ def test_zero_row_replacement_still_requires_the_complete_nonzero_payload():
     assert C._embedded_line_subset_match(copy, src, C.DEFAULT_TOL) is False
     assert C.near_duplicates([src], [copy]) == []
     assert C.near_duplicates([copy], [src]) == []
+
+
+def test_equal_shape_independent_zero_rows_do_not_trigger_replacement_subset():
+    """Negative control for the narrower witness: an independent task that
+    merely has the same raw shape and more non-zero rows is benign. PASS_EVAL[0]
+    has raw shape (5, 1); adding one exact zero line gives (6, 1), the shape of
+    independent PASS_EVAL[3]."""
+    from plumb_forge.schema import SOVLine
+    src = PASS_EVAL[0].model_copy(deep=True)
+    src.task_id += "-independent-zero-source"
+    desc = "independent exact zero row"
+    src.payapp.lines.insert(0, SOVLine(
+        description=desc, contract_amount=0.0, percent_complete=0.0,
+        this_period=0.0, cumulative=0.0, balance=0.0))
+    src.context.prior_cumulative[desc] = 0.0
+    src.signature = C.signature_of(src)
+    independent = PASS_EVAL[3]
+    assert C._shape(src) == C._shape(independent)
+    assert len(C.line_money_tuples(independent, nonzero_only=True)) == \
+        len(C.line_money_tuples(src, nonzero_only=True)) + 1
+    assert C._embedded_line_subset_match(src, independent, C.DEFAULT_TOL) is False
+    assert C._embedded_line_subset_match(independent, src, C.DEFAULT_TOL) is False
+    assert C.near_duplicates([src], [independent]) == []
+    assert C.near_duplicates([independent], [src]) == []
