@@ -2631,3 +2631,52 @@ provenance, incoherent license/origin pairs, unknown origin with a permissive
 posture, and incoherent or pending top-level redaction status. No measurement
 rerun, no inference, no benchmark label/scoring change, no frozen-protocol
 change, and no evidence-byte mutation.
+
+## R34. Order-invariant canonical money vector closes the composite reorder+rename contamination evasion (non-measurement detector correction)
+
+The round-80 adversarial probe composed the two single transformations the
+near-duplicate monitor was known to survive and showed the composition
+evaded it in 100/100 valid PASS-task copies and 200/200 general copies:
+renaming descriptions defeats the structural key (rule a), and reordering
+lines defeated the positional money comparison (rule b), because
+`money_vector` flattened per-line and per-change-order amounts in document
+order. Either transformation alone was caught; both together passed
+undetected.
+
+Decision: `plumb_forge.contamination.money_vector` is now an order-invariant
+canonical vector. Summary fields stay in fixed positions; the per-line
+`(contract_amount, this_period, cumulative, balance)` tuples and the
+per-change-order `(approved_amount, applied_amount)` tuples are sorted
+before flattening. Sorting discards only the permutation, never a value: a
+match still requires the same shape and the same multiset of amounts within
+$100, so the false-alarm argument for independent tasks (continuous random
+amounts) is unchanged in kind.
+
+Validation for this entry (in-memory, no evidence artifact rewritten):
+
+- `forge/tests/test_contamination.py`: 13 passed, including the new
+  regression tests — composite copies are caught one-to-one and inside a
+  clean train set, the vector is invariant to line/change-order reversal,
+  and a renamed+reordered task perturbed past the tolerance is not flagged.
+- Fresh in-memory check: 0 exact and 0 near-duplicates for 2,000 fresh
+  seed-7 tasks against the 1,000-task seed-777 benchmark; 100/100 planted
+  composite copies caught; exactly 100 near-duplicate ids (no extras) when
+  the 100 composite copies are planted inside the 2,000-task train set.
+
+Positive-control plumbing: `plant_composite_copy` in
+`plumb_forge.contamination` and a `composite_reorder_rename` mode in
+`forge/scripts/contamination_audit.py`, so the next audit run measures this
+class alongside the existing ones. `docs/CONTAMINATION_AUDIT.json` is NOT
+regenerated here: its published numbers were measured with the positional
+detector and remain the record of that detector; re-running the audit is a
+measurement act outside this non-measurement correction.
+
+Limits, honestly restated: the previously documented evasion — a copy
+perturbed by more than $100 on some field *and* renamed — is still not
+caught, and reordering now joins renaming as a transformation the monitor
+survives only because the money multiset must still match within tolerance.
+A copy that both reorders/renames and moves any amount past $100 remains
+an evasion class; the monitor is a tripwire over near-verbatim reuse, not
+a proof of independence. The `split` command still gates on exact overlap
+only. No measurement rerun, no inference, no benchmark label/scoring
+change, and no evidence-byte mutation.

@@ -12,7 +12,9 @@ Three checks, from strict to coarse:
      (a) they share a structural key - exception-type set, state, line count,
          description set, difficulty decile - or
      (b) they have the same shape (line and change-order counts) and every
-         money field agrees within `tol` dollars.
+         money field agrees within `tol` dollars, compared on an
+         order-invariant canonical vector (per-line and per-change-order
+         amount tuples are sorted before comparison).
    (a) survives any edit to amounts; (b) survives renamed descriptions and
    edits to state or difficulty. The choice of keys was settled by
    measurement (docs/DECISIONS.md, contamination entry): both flag 0 of 1000
@@ -20,6 +22,16 @@ Three checks, from strict to coarse:
    independent tasks, and catch 50/50 planted copies at $0.01, $1 and $50.
    A key that rounds amounts to $100 buckets was rejected: it caught 0/50
    copies whose fields were each moved by up to $50.
+
+   Order-invariance was added after the round-80 adversarial probe showed
+   the composition of the two single transformations evaded both rules:
+   renaming descriptions defeats (a) and reordering lines defeated the
+   position-dependent money comparison in (b), so a reorder+rename copy of
+   a benchmark task passed undetected. Sorting the per-line and
+   per-change-order amount tuples makes (b) permutation-invariant while
+   keeping the multiset comparison exact: two tasks still must agree on
+   every amount within `tol`, so continuous random amounts keep the false
+   alarm rate at zero. See docs/DECISIONS.md R34.
 
 3. Template overlap (reported, never enforced): share of eval tasks whose
    coarse key (type set, state, line count) occurs in train. This is high by
@@ -77,13 +89,26 @@ def _shape(task: Task) -> tuple[int, int]:
 
 
 def money_vector(task: Task) -> list[float]:
+    """Canonical order-invariant money vector.
+
+    Summary fields sit in fixed positions; the per-line and per-change-order
+    amount tuples are sorted before flattening, so the comparison is
+    invariant to reordering lines or change orders. Sorting loses only the
+    permutation, never a value: a match still requires the same multiset of
+    amounts within `tol`, which continuous random amounts keep at measure
+    zero for independent tasks.
+    """
     p, c = task.payapp, task.context
     v = [p.completed_stored, p.less_retainage, p.prior_payments,
          p.current_due, c.contract_sum, c.waiver_amount]
-    for l in p.lines:
-        v += [l.contract_amount, l.this_period, l.cumulative, l.balance]
-    for co in c.change_orders:
-        v += [co.approved_amount, co.applied_amount]
+    line_parts = sorted((l.contract_amount, l.this_period, l.cumulative,
+                         l.balance) for l in p.lines)
+    co_parts = sorted((co.approved_amount, co.applied_amount)
+                      for co in c.change_orders)
+    for part in line_parts:
+        v += list(part)
+    for part in co_parts:
+        v += list(part)
     return v
 
 
@@ -136,6 +161,30 @@ def plant_one_cent_copy(task: Task) -> Task:
     t = task.model_copy(deep=True)
     t.task_id = task.task_id + "-nearcopy"
     t.payapp.prior_payments = round(t.payapp.prior_payments + 0.01, 2)
+    t.signature = signature_of(t)
+    return t
+
+
+def plant_composite_copy(task: Task, seed: int = 0) -> Task:
+    """A copy of `task` with descriptions renamed, lines and change orders
+    reordered, and state/difficulty changed: the composite reorder+rename
+    evasion. Renaming defeats the structural key and reordering defeated the
+    positional money comparison; the canonical order-invariant money vector
+    must still catch it. Positive control for the round-80 evasion class."""
+    import random as _random
+    t = task.model_copy(deep=True)
+    t.task_id = task.task_id + "-compositecopy"
+    rng = _random.Random(seed)
+    names: dict[str, str] = {}
+    for line in t.payapp.lines:
+        names.setdefault(line.description, f"Renamed item {len(names) + 1}")
+        line.description = names[line.description]
+    t.context.prior_cumulative = {
+        names.get(k, k): v for k, v in t.context.prior_cumulative.items()}
+    rng.shuffle(t.payapp.lines)
+    rng.shuffle(t.context.change_orders)
+    t.context.state = "ZZ"
+    t.difficulty = round(1.0 - t.difficulty, 2)
     t.signature = signature_of(t)
     return t
 
