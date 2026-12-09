@@ -7,7 +7,8 @@
 </h1>
 
 <p align="center"><strong>A seeded, recomputable benchmark for construction pay-application review.</strong><br>
-The 27B model it was planned for has not been trained. What is measured is in <a href="#status">Status</a>.</p>
+The 27B model it was planned for has not been trained. What is measured is in <a href="#status">Status</a>.<br>
+For the payer-side reviewer of a monthly G702/G703, the decision is whether to certify and pay, hold, or return the application for correction.</p>
 
 <p align="center">
   <a href="https://github.com/caiotheodoro/plumb/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/caiotheodoro/plumb/ci.yml?branch=main&style=flat-square&label=ci&labelColor=111111" alt="ci status"></a>
@@ -29,6 +30,8 @@ The 27B model it was planned for has not been trained. What is measured is in <a
 **A seeded, recomputable benchmark for AIA G702/G703 pay-application review,
 with a generator, an arithmetic/entitlement oracle, a scorer, model-free
 floors, and the small-model studies run on it so far.**
+
+Its user is the payer-side reviewer of a monthly G702/G703 (architect, owner's representative, lender's draw reviewer or general contractor's accounts-payable reviewer), who decides to pay, hold, or return the application; what a wrong verdict costs that reviewer is in Status and `docs/STAKES.md`.
 
 The original goal was a fine-tuned multimodal Qwen3.8-27B that outperforms
 frontier models on this task. That has not been shown: the 27B model has not
@@ -190,6 +193,45 @@ Held-out leak audit over generator seeds (`make leak-audit`, `docs/LEAK_SEEDS.js
 | `WAIVER_MISSING` | v0.5 | +0.052 [0.022, 0.083] | -0.034 to +0.116 | 0.126 | +0.076 (<0.0001) |
 
 Bound stated before the seeds were generated: 0.1 on every held-out interval upper end and every presence-cue interval end. Largest presence-cue interval end: 0.107 on v0.4, 0.107 on v0.5. Reading by that rule: v0.4 **not bounded**, v0.5 **reduced, not bounded**. The v0.4 acceptance line above is an in-sample figure on one seed with a bound written after a first look; this table is the one to read. v0.5 is a generator version with this audit only: no floor table, trained baseline or model row exists for it, and each class is still decided by one comparison of two printed amounts.
+
+Priced stakes on benchmark v0.4 (`make priced`, `docs/PRICED.json`): missed dollars are synthetic injection sizes, waiver dollars are lien exposure and excluded from the loss column, and reviewer-hours use an assumed 15 minutes per false exception at an assumed $55.28/hour wage (`assumed_pending_reverification`, not source-verified in this wave).
+
+| Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |
+|---|---|---|---|---|---|---|---|
+| always PASS | v0.4 | 1000 | $14,571.20 [12124.937, 17200.124] | $1,021.09 | 0.000 [0.000, 0.000] | 0.000 | 1.000 |
+| flag every type | v0.4 | 1000 | $0.00 [0.000, 0.000] | $0.00 | 1.998 [1.987, 2.008] | 1.000 | 0.000 |
+| flag every HIGH type | v0.4 | 1000 | $11,823.47 [9407.912, 14398.094] | $1,021.09 | 0.888 [0.879, 0.897] | 1.000 | 0.000 |
+| one random type | v0.4 | 1000 | $12,514.81 [10245.247, 15030.013] | $899.08 | 0.220 [0.214, 0.225] | 1.000 | 0.000 |
+| context-only rule | v0.4 | 1000 | $14,465.95 [12010.435, 17098.205] | $0.00 | 0.000 [0.000, 0.000] | 0.000 | 0.727 |
+| five position-tied cues | v0.4 | 1000 | $13,555.01 [11135.725, 16161.289] | $0.00 | 0.425 [0.417, 0.432] | 1.000 | 0.000 |
+| five position-blind cues | v0.4 | 1000 | $186.75 [165.252, 208.502] | $0.00 | 0.425 [0.417, 0.432] | 1.000 | 0.000 |
+| position-tied cues + substitution | v0.4 | 1000 | $13,546.51 [11126.865, 16154.826] | $0.00 | 0.425 [0.417, 0.432] | 1.000 | 0.000 |
+| rule program on text | v0.4 | 1000 | $0.00 [0.000, 0.000] | $0.00 | 0.000 [0.000, 0.000] | 0.000 | 0.000 |
+| oracle first/last lines | v0.4 | 1000 | $1,587.74 [1209.866, 2006.038] | $0.00 | 0.000 [0.000, 0.000] | 0.000 | 0.160 |
+| oracle rounded | v0.4 | 1000 | $0.00 [0.001, 0.001] | $0.00 | 1.310 [1.276, 1.345] | 0.996 | 0.000 |
+| cent-exact oracle | v0.4 | 1000 | $0.00 [0.000, 0.000] | $0.00 | 0.000 [0.000, 0.000] | 0.000 | 0.000 |
+| oracle (gold) | v0.4 | 1000 | $0.00 [0.000, 0.000] | $0.00 | 0.000 [0.000, 0.000] | 0.000 | 0.000 |
+
+Rows measurable only on the earlier files or on the committed LM prefixes:
+
+| Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |
+|---|---|---|---|---|---|---|---|
+| trained nopos/fixed (mean over seeds) | v0.2 | 1000 | $161.63 [132.841, 197.111] | $88.60 | 0.043 [0.039, 0.046] | 0.822 | 0.036 |
+| trained nopos/random (mean over seeds) | v0.2 | 1000 | $148.50 [127.065, 170.191] | $172.36 | 0.043 [0.039, 0.046] | 0.796 | 0.030 |
+| trained pos/fixed (mean over seeds) | v0.2 | 1000 | $145.03 [125.555, 165.616] | $211.09 | 0.041 [0.037, 0.044] | 0.800 | 0.040 |
+| trained pos/random (mean over seeds) | v0.2 | 1000 | $165.06 [135.063, 199.644] | $524.40 | 0.038 [0.035, 0.041] | 0.778 | 0.043 |
+| trained nopos/fixed (mean over seeds) | v0.3 | 1000 | $163.08 [133.748, 198.948] | $167.84 | 0.043 [0.039, 0.046] | 0.822 | 0.036 |
+| trained nopos/random (mean over seeds) | v0.3 | 1000 | $138.77 [119.900, 157.938] | $212.27 | 0.043 [0.040, 0.047] | 0.796 | 0.030 |
+| trained pos/fixed (mean over seeds) | v0.3 | 1000 | $254.80 [211.210, 304.422] | $232.12 | 0.047 [0.043, 0.050] | 0.800 | 0.043 |
+| trained pos/random (mean over seeds) | v0.3 | 1000 | $178.44 [144.196, 218.813] | $477.39 | 0.040 [0.036, 0.043] | 0.778 | 0.043 |
+| Qwen2.5-0.5B-Instruct (Q4 K M) | v0.2 | 44 | $17,224.82 [8796.000, 26956.108] | $5,145.90 | 0.011 [0.000, 0.028] | 0.111 | 0.971 |
+| Qwen2.5-0.5B-Instruct (Q4 K M) | v0.3 | 44 | $13,420.66 [6728.358, 21952.416] | $5,145.90 | 0.017 [0.000, 0.040] | 0.111 | 0.943 |
+| Qwen2.5-1.5B-Instruct (Q4 K M) | v0.2 | 31 | $16,238.97 [7057.265, 26855.415] | $5,093.96 | 0.000 [0.000, 0.000] | 0.000 | 1.000 |
+| Qwen2.5-1.5B-Instruct (Q4 K M) | v0.3 | 31 | $15,371.62 [6044.843, 26945.403] | $5,093.96 | 0.000 [0.000, 0.000] | 0.000 | 1.000 |
+| Qwen2.5-3B-Instruct (Q4 K M) | v0.2 | 1000 | $15,024.62 [12584.698, 17654.993] | $7,345.85 | 0.309 [0.295, 0.323] | 0.996 | 0.104 |
+| Qwen2.5-3B-Instruct (Q4 K M) | v0.3 | 1000 | $13,375.91 [11047.522, 15839.430] | $7,247.72 | 0.309 [0.295, 0.323] | 0.996 | 0.101 |
+
+For the payer-side reviewer of a monthly G702/G703, on benchmark v0.4: passing every form as filed lets through $14,571.20 of synthetic misstatement per form [12124.937, 17200.124]; flagging every type costs 1.998 reviewer-hours per form ($110.42 at the assumed $55.28/hour) to clear false exceptions; the rule program on the same text lets through $0.00 and costs 0.000 reviewer-hours per form ($0.00). These are synthetic injection magnitudes, not measured real-world losses.
 
 7B extract-then-verify adapter on the official scan, first 50 tasks (`docs/ROUND3_RESULTS.json`, not reproducible from this repo): field accuracy 0.852, severity-weighted recall 1.000, precision 0.174, FP/task 5.14, corrected-figure exact match 0.887 (scored against v0.1 gold strings). Precision and exact-match targets are missed. No frontier model has been scored on the full benchmark.
 

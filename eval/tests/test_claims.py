@@ -22,6 +22,44 @@ def test_gate_fails_when_one_readme_number_moves_by_a_hundredth():
     assert mutated != status.render()
 
 
+def test_readme_prices_come_from_priced_json():
+    """The generated payer-side stakes sentence is rebuilt from PRICED.json."""
+    pr = _json("PRICED.json")
+    rows = pr["rows"]["v0.4"]
+    ap, fa, rp = rows["always_pass"], rows["flag_all"], rows["rule_program"]
+    wage = pr["inputs"]["reviewer_wage_usd_per_hour"]["value"]
+
+    def money(x):
+        return f"${x:,.2f}"
+
+    def ci(x):
+        return f"[{x[0]:.3f}, {x[1]:.3f}]"
+
+    sentence = (
+        "For the payer-side reviewer of a monthly G702/G703, on benchmark v0.4: "
+        f"passing every form as filed lets through {money(ap['missed_usd_per_form'])} "
+        f"of synthetic misstatement per form {ci(ap['missed_usd_per_form_ci95'])}; "
+        f"flagging every type costs {fa['review_hours_per_form']:.3f} reviewer-hours "
+        f"per form ({money(fa['review_usd_per_form'])} at the assumed "
+        f"${wage:.2f}/hour) to clear false exceptions; the rule program on the "
+        f"same text lets through {money(rp['missed_usd_per_form'])} and costs "
+        f"{rp['review_hours_per_form']:.3f} reviewer-hours per form "
+        f"({money(rp['review_usd_per_form'])}). These are synthetic injection "
+        "magnitudes, not measured real-world losses."
+    )
+    block = status.current_block(README)
+    assert sentence in block
+
+    # Negative control: moving one dollar figure by one dollar must make the
+    # rendered block differ, so this cannot pass on prose copied by hand.
+    m = re.search(r"\$([\d,]+\.\d{2})", sentence)
+    moved = money(float(m.group(1).replace(",", "")) + 1)
+    mutated_sentence = sentence[:m.start()] + moved + sentence[m.end():]
+    assert mutated_sentence not in block
+    mutated_block = block.replace(sentence, mutated_sentence, 1)
+    assert mutated_block != status.render()
+
+
 def test_readme_makes_no_unsupported_headline_claim():
     low = README.lower()
     for phrase in status.BANNED:

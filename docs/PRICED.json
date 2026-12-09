@@ -1,0 +1,5155 @@
+{
+  "boundary": "synthetic injection magnitudes, not real-world loss estimates; waiver amounts are lien exposure and excluded from missed_usd_per_form",
+  "files": {
+    "v0.2": {
+      "benchmark_version": "0.2",
+      "n": 1000
+    },
+    "v0.3": {
+      "benchmark_version": "0.3",
+      "n": 1000
+    },
+    "v0.4": {
+      "benchmark_version": "0.4",
+      "n": 1000
+    }
+  },
+  "input_provenance_gate": "BLS/AIA/vendor pages could not be re-opened in this autonomous wave; wage inputs are therefore printed as assumed_pending_reverification and must not be described as sourced until the trigger is satisfied",
+  "inputs": {
+    "minutes_to_clear_one_false_exception": {
+      "note": "No public per-exception figure was found; vendor review-time marketing is context only",
+      "provenance": "assumed",
+      "sensitivity": [
+        5,
+        30
+      ],
+      "status": "assumed",
+      "value": 15
+    },
+    "misstated_amount_per_exception": {
+      "provenance": "synthetic generator injection magnitudes",
+      "status": "assumed",
+      "value": "derived from task fields"
+    },
+    "reviewer_wage_sensitivity_usd_per_hour": {
+      "accessed": "2026-12-09",
+      "note": "BLS page could not be re-opened in this autonomous wave; do not describe as sourced",
+      "provenance": "assumed_pending_reverification",
+      "reference_period": "May 2025",
+      "status": "assumed",
+      "url": "https://www.bls.gov/ooh/business-and-financial/accountants-and-auditors.htm",
+      "value": 40.23
+    },
+    "reviewer_wage_usd_per_hour": {
+      "accessed": "2026-12-09",
+      "note": "BLS page could not be re-opened in this autonomous wave; do not describe as sourced",
+      "provenance": "assumed_pending_reverification",
+      "reference_period": "May 2025",
+      "status": "assumed",
+      "url": "https://www.bls.gov/ooh/management/construction-managers.htm",
+      "value": 55.28
+    }
+  },
+  "lm_rows": {
+    "qwen2.5-0.5b-instruct-q4_k_m|v0.2": {
+      "false_exceptions_per_form": 0.045454545454545456,
+      "false_exceptions_per_form_ci95": [
+        0.0,
+        0.11363636363636363
+      ],
+      "held_clean_rate": 0.1111111111111111,
+      "held_clean_rate_ci95": [
+        0.0,
+        0.37499999999999994
+      ],
+      "minutes_per_false_exception": 15,
+      "missed_usd_per_form": 17224.817954545455,
+      "missed_usd_per_form_ci95": [
+        8796.000289772728,
+        26956.107954545445
+      ],
+      "n": 44,
+      "passed_flag_rate": 0.9714285714285714,
+      "passed_flag_rate_ci95": [
+        0.9090909090909091,
+        1.0
+      ],
+      "per_type": {
+        "CO_EXCEEDED": {
+          "missed_exceptions_per_form": 0.1590909090909091,
+          "missed_usd_per_form": 901.6704545454545
+        },
+        "DOUBLE_COUNT": {
+          "missed_exceptions_per_form": 0.18181818181818182,
+          "missed_usd_per_form": 13643.77681818182
+        },
+        "MATH_ERROR": {
+          "missed_exceptions_per_form": 0.13636363636363635,
+          "missed_usd_per_form": 56.81840909090909
+        },
+        "OVERPAYMENT": {
+          "missed_exceptions_per_form": 0.13636363636363635,
+          "missed_usd_per_form": 2543.0054545454545
+        },
+        "PERCENT_OVERSTATED": {
+          "missed_exceptions_per_form": 0.13636363636363635,
+          "missed_usd_per_form": 0.0
+        },
+        "PRIOR_PAYMENT_ERROR": {
+          "missed_exceptions_per_form": 0.11363636363636363,
+          "missed_usd_per_form": 34.09159090909091
+        },
+        "RETAINAGE_ERROR": {
+          "missed_exceptions_per_form": 0.06818181818181818,
+          "missed_usd_per_form": 22.7275
+        },
+        "TOTAL_MISMATCH": {
+          "missed_exceptions_per_form": 0.06818181818181818,
+          "missed_usd_per_form": 22.72772727272727
+        }
+      },
+      "resamples": 10000,
+      "review_hours_per_form": 0.011363636363636364,
+      "review_hours_per_form_ci95": [
+        0.0,
+        0.028409090909090908
+      ],
+      "review_usd_per_form": 0.6281818181818182,
+      "review_usd_per_form_ci95": [
+        0.0,
+        1.5704545454545453
+      ],
+      "seed": 11,
+      "sensitivity": {
+        "minutes_30": {
+          "review_hours_per_form": 0.022727272727272728,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.056818181818181816
+          ],
+          "review_usd_per_form": 1.2563636363636363,
+          "review_usd_per_form_ci95": [
+            0.0,
+            3.1409090909090907
+          ]
+        },
+        "minutes_5": {
+          "review_hours_per_form": 0.0037878787878787884,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.009469696969696968
+          ],
+          "review_usd_per_form": 0.20939393939393938,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.5234848484848484
+          ]
+        },
+        "wage_40_23_at_primary_minutes": {
+          "review_usd_per_form": 0.4571590909090909,
+          "review_usd_per_form_ci95": [
+            0.0,
+            1.1428977272727272
+          ]
+        }
+      },
+      "unwaived_usd_per_form": 5145.900909090909,
+      "unwaived_usd_per_form_ci95": [
+        444.7375,
+        10966.824090909093
+      ],
+      "wage_usd_per_hour": 55.28
+    },
+    "qwen2.5-0.5b-instruct-q4_k_m|v0.3": {
+      "false_exceptions_per_form": 0.06818181818181818,
+      "false_exceptions_per_form_ci95": [
+        0.0,
+        0.1590909090909091
+      ],
+      "held_clean_rate": 0.1111111111111111,
+      "held_clean_rate_ci95": [
+        0.0,
+        0.37499999999999994
+      ],
+      "minutes_per_false_exception": 15,
+      "missed_usd_per_form": 13420.657727272726,
+      "missed_usd_per_form_ci95": [
+        6728.357846590909,
+        21952.41593181818
+      ],
+      "n": 44,
+      "passed_flag_rate": 0.9428571428571428,
+      "passed_flag_rate_ci95": [
+        0.8571428571428571,
+        1.0
+      ],
+      "per_type": {
+        "CO_EXCEEDED": {
+          "missed_exceptions_per_form": 0.1590909090909091,
+          "missed_usd_per_form": 901.6704545454545
+        },
+        "DOUBLE_COUNT": {
+          "missed_exceptions_per_form": 0.18181818181818182,
+          "missed_usd_per_form": 9915.742727272727
+        },
+        "MATH_ERROR": {
+          "missed_exceptions_per_form": 0.13636363636363635,
+          "missed_usd_per_form": 56.81840909090909
+        },
+        "OVERPAYMENT": {
+          "missed_exceptions_per_form": 0.13636363636363635,
+          "missed_usd_per_form": 2466.8793181818182
+        },
+        "PERCENT_OVERSTATED": {
+          "missed_exceptions_per_form": 0.13636363636363635,
+          "missed_usd_per_form": 0.0
+        },
+        "PRIOR_PAYMENT_ERROR": {
+          "missed_exceptions_per_form": 0.11363636363636363,
+          "missed_usd_per_form": 34.09159090909091
+        },
+        "RETAINAGE_ERROR": {
+          "missed_exceptions_per_form": 0.06818181818181818,
+          "missed_usd_per_form": 22.7275
+        },
+        "TOTAL_MISMATCH": {
+          "missed_exceptions_per_form": 0.06818181818181818,
+          "missed_usd_per_form": 22.72772727272727
+        }
+      },
+      "resamples": 10000,
+      "review_hours_per_form": 0.017045454545454544,
+      "review_hours_per_form_ci95": [
+        0.0,
+        0.03977272727272727
+      ],
+      "review_usd_per_form": 0.9422727272727273,
+      "review_usd_per_form_ci95": [
+        0.0,
+        2.1986363636363637
+      ],
+      "seed": 11,
+      "sensitivity": {
+        "minutes_30": {
+          "review_hours_per_form": 0.03409090909090909,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.07954545454545454
+          ],
+          "review_usd_per_form": 1.8845454545454545,
+          "review_usd_per_form_ci95": [
+            0.0,
+            4.397272727272727
+          ]
+        },
+        "minutes_5": {
+          "review_hours_per_form": 0.005681818181818181,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.013257575757575756
+          ],
+          "review_usd_per_form": 0.3140909090909091,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.7328787878787879
+          ]
+        },
+        "wage_40_23_at_primary_minutes": {
+          "review_usd_per_form": 0.6857386363636363,
+          "review_usd_per_form_ci95": [
+            0.0,
+            1.600056818181818
+          ]
+        }
+      },
+      "unwaived_usd_per_form": 5145.900909090909,
+      "unwaived_usd_per_form_ci95": [
+        444.7375,
+        10966.824090909093
+      ],
+      "wage_usd_per_hour": 55.28
+    },
+    "qwen2.5-1.5b-instruct-q4_k_m|v0.2": {
+      "false_exceptions_per_form": 0.0,
+      "false_exceptions_per_form_ci95": [
+        0.0,
+        0.0
+      ],
+      "held_clean_rate": 0.0,
+      "held_clean_rate_ci95": [
+        0.0,
+        0.0
+      ],
+      "minutes_per_false_exception": 15,
+      "missed_usd_per_form": 16238.970322580646,
+      "missed_usd_per_form_ci95": [
+        7057.264733870968,
+        26855.415048387098
+      ],
+      "n": 31,
+      "passed_flag_rate": 1.0,
+      "passed_flag_rate_ci95": [
+        1.0,
+        1.0
+      ],
+      "per_type": {
+        "CO_EXCEEDED": {
+          "missed_exceptions_per_form": 0.16129032258064516,
+          "missed_usd_per_form": 1009.7545161290324
+        },
+        "DOUBLE_COUNT": {
+          "missed_exceptions_per_form": 0.1935483870967742,
+          "missed_usd_per_form": 12531.607096774194
+        },
+        "MATH_ERROR": {
+          "missed_exceptions_per_form": 0.0967741935483871,
+          "missed_usd_per_form": 32.25838709677419
+        },
+        "OVERPAYMENT": {
+          "missed_exceptions_per_form": 0.12903225806451613,
+          "missed_usd_per_form": 2592.768064516129
+        },
+        "PERCENT_OVERSTATED": {
+          "missed_exceptions_per_form": 0.12903225806451613,
+          "missed_usd_per_form": 0.0
+        },
+        "PRIOR_PAYMENT_ERROR": {
+          "missed_exceptions_per_form": 0.12903225806451613,
+          "missed_usd_per_form": 24.19451612903226
+        },
+        "RETAINAGE_ERROR": {
+          "missed_exceptions_per_form": 0.06451612903225806,
+          "missed_usd_per_form": 16.129354838709677
+        },
+        "TOTAL_MISMATCH": {
+          "missed_exceptions_per_form": 0.06451612903225806,
+          "missed_usd_per_form": 32.25838709677419
+        }
+      },
+      "resamples": 10000,
+      "review_hours_per_form": 0.0,
+      "review_hours_per_form_ci95": [
+        0.0,
+        0.0
+      ],
+      "review_usd_per_form": 0.0,
+      "review_usd_per_form_ci95": [
+        0.0,
+        0.0
+      ],
+      "seed": 11,
+      "sensitivity": {
+        "minutes_30": {
+          "review_hours_per_form": 0.0,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.0
+          ],
+          "review_usd_per_form": 0.0,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "minutes_5": {
+          "review_hours_per_form": 0.0,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.0
+          ],
+          "review_usd_per_form": 0.0,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "wage_40_23_at_primary_minutes": {
+          "review_usd_per_form": 0.0,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "unwaived_usd_per_form": 5093.962580645162,
+      "unwaived_usd_per_form_ci95": [
+        0.0,
+        12582.714193548387
+      ],
+      "wage_usd_per_hour": 55.28
+    },
+    "qwen2.5-1.5b-instruct-q4_k_m|v0.3": {
+      "false_exceptions_per_form": 0.0,
+      "false_exceptions_per_form_ci95": [
+        0.0,
+        0.0
+      ],
+      "held_clean_rate": 0.0,
+      "held_clean_rate_ci95": [
+        0.0,
+        0.0
+      ],
+      "minutes_per_false_exception": 15,
+      "missed_usd_per_form": 15371.61548387097,
+      "missed_usd_per_form_ci95": [
+        6044.8433387096775,
+        26945.402717741938
+      ],
+      "n": 31,
+      "passed_flag_rate": 1.0,
+      "passed_flag_rate_ci95": [
+        1.0,
+        1.0
+      ],
+      "per_type": {
+        "CO_EXCEEDED": {
+          "missed_exceptions_per_form": 0.16129032258064516,
+          "missed_usd_per_form": 1009.7545161290324
+        },
+        "DOUBLE_COUNT": {
+          "missed_exceptions_per_form": 0.1935483870967742,
+          "missed_usd_per_form": 12605.556774193548
+        },
+        "MATH_ERROR": {
+          "missed_exceptions_per_form": 0.0967741935483871,
+          "missed_usd_per_form": 32.25838709677419
+        },
+        "OVERPAYMENT": {
+          "missed_exceptions_per_form": 0.12903225806451613,
+          "missed_usd_per_form": 1651.4635483870966
+        },
+        "PERCENT_OVERSTATED": {
+          "missed_exceptions_per_form": 0.12903225806451613,
+          "missed_usd_per_form": 0.0
+        },
+        "PRIOR_PAYMENT_ERROR": {
+          "missed_exceptions_per_form": 0.12903225806451613,
+          "missed_usd_per_form": 24.19451612903226
+        },
+        "RETAINAGE_ERROR": {
+          "missed_exceptions_per_form": 0.06451612903225806,
+          "missed_usd_per_form": 16.129354838709677
+        },
+        "TOTAL_MISMATCH": {
+          "missed_exceptions_per_form": 0.06451612903225806,
+          "missed_usd_per_form": 32.25838709677419
+        }
+      },
+      "resamples": 10000,
+      "review_hours_per_form": 0.0,
+      "review_hours_per_form_ci95": [
+        0.0,
+        0.0
+      ],
+      "review_usd_per_form": 0.0,
+      "review_usd_per_form_ci95": [
+        0.0,
+        0.0
+      ],
+      "seed": 11,
+      "sensitivity": {
+        "minutes_30": {
+          "review_hours_per_form": 0.0,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.0
+          ],
+          "review_usd_per_form": 0.0,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "minutes_5": {
+          "review_hours_per_form": 0.0,
+          "review_hours_per_form_ci95": [
+            0.0,
+            0.0
+          ],
+          "review_usd_per_form": 0.0,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "wage_40_23_at_primary_minutes": {
+          "review_usd_per_form": 0.0,
+          "review_usd_per_form_ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "unwaived_usd_per_form": 5093.962580645162,
+      "unwaived_usd_per_form_ci95": [
+        0.0,
+        12582.714193548387
+      ],
+      "wage_usd_per_hour": 55.28
+    },
+    "qwen2.5-3b-instruct-q4_k_m|v0.2": {
+      "false_exceptions_per_form": 1.237,
+      "false_exceptions_per_form_ci95": [
+        1.18,
+        1.292
+      ],
+      "held_clean_rate": 0.9956521739130435,
+      "held_clean_rate_ci95": [
+        0.986046511627907,
+        1.0
+      ],
+      "minutes_per_false_exception": 15,
+      "missed_usd_per_form": 15024.617230000002,
+      "missed_usd_per_form_ci95": [
+        12584.69784525,
+        17654.993037750006
+      ],
+      "n": 1000,
+      "passed_flag_rate": 0.1038961038961039,
+      "passed_flag_rate_ci95": [
+        0.08322320534075696,
+        0.12645161290322582
+      ],
+      "per_type": {
+        "CO_EXCEEDED": {
+          "missed_exceptions_per_form": 0.1,
+          "missed_usd_per_form": 414.74904
+        },
+        "DOUBLE_COUNT": {
+          "missed_exceptions_per_form": 0.117,
+          "missed_usd_per_form": 12047.042140000001
+        },
+        "MATH_ERROR": {
+          "missed_exceptions_per_form": 0.118,
+          "missed_usd_per_form": 36.500449999999994
+        },
+        "OVERPAYMENT": {
+          "missed_exceptions_per_form": 0.116,
+          "missed_usd_per_form": 2454.0749699999997
+        },
+        "PERCENT_OVERSTATED": {
+          "missed_exceptions_per_form": 0.112,
+          "missed_usd_per_form": 0.0
+        },
+        "PRIOR_PAYMENT_ERROR": {
+          "missed_exceptions_per_form": 0.088,
+          "missed_usd_per_form": 41.250330000000005
+        },
+        "RETAINAGE_ERROR": {
+          "missed_exceptions_per_form": 0.082,
+          "missed_usd_per_form": 27.00028
+        },
+        "TOTAL_MISMATCH": {
+          "missed_exceptions_per_form": 0.006,
+          "missed_usd_per_form": 4.00002
+        }
+      },
+      "resamples": 10000,
+      "review_hours_per_form": 0.30925,
+      "review_hours_per_form_ci95": [
+        0.295,
+        0.323
+      ],
+      "review_usd_per_form": 17.09534,
+      "review_usd_per_form_ci95": [
+        16.3076,
+        17.85544
+      ],
+      "seed": 11,
+      "sensitivity": {
+        "minutes_30": {
+          "review_hours_per_form": 0.6184999999999999,
+          "review_hours_per_form_ci95": [
+            0.59,
+            0.646
+          ],
+          "review_usd_per_form": 34.19068,
+          "review_usd_per_form_ci95": [
+            32.6152,
+            35.71088
+          ]
+        },
+        "minutes_5": {
+          "review_hours_per_form": 0.10308333333333335,
+          "review_hours_per_form_ci95": [
+            0.09833333333333333,
+            0.10766666666666666
+          ],
+          "review_usd_per_form": 5.698446666666666,
+          "review_usd_per_form_ci95": [
+            5.4358666666666675,
+            5.951813333333334
+          ]
+        },
+        "wage_40_23_at_primary_minutes": {
+          "review_usd_per_form": 12.4411275,
+          "review_usd_per_form_ci95": [
+            11.867849999999999,
+            12.99429
+          ]
+        }
+      },
+      "unwaived_usd_per_form": 7345.85484,
+      "unwaived_usd_per_form_ci95": [
+        5858.857169250001,
+        8929.734787500001
+      ],
+      "wage_usd_per_hour": 55.28
+    },
+    "qwen2.5-3b-instruct-q4_k_m|v0.3": {
+      "false_exceptions_per_form": 1.235,
+      "false_exceptions_per_form_ci95": [
+        1.18,
+        1.29
+      ],
+      "held_clean_rate": 0.9956521739130435,
+      "held_clean_rate_ci95": [
+        0.986046511627907,
+        1.0
+      ],
+      "minutes_per_false_exception": 15,
+      "missed_usd_per_form": 13375.90742,
+      "missed_usd_per_form_ci95": [
+        11047.521694,
+        15839.429504499998
+      ],
+      "n": 1000,
+      "passed_flag_rate": 0.1012987012987013,
+      "passed_flag_rate_ci95": [
+        0.08025477707006369,
+        0.12350597609561753
+      ],
+      "per_type": {
+        "CO_EXCEEDED": {
+          "missed_exceptions_per_form": 0.1,
+          "missed_usd_per_form": 414.74904
+        },
+        "DOUBLE_COUNT": {
+          "missed_exceptions_per_form": 0.103,
+          "missed_usd_per_form": 10310.92625
+        },
+        "MATH_ERROR": {
+          "missed_exceptions_per_form": 0.118,
+          "missed_usd_per_form": 36.500449999999994
+        },
+        "OVERPAYMENT": {
+          "missed_exceptions_per_form": 0.116,
+          "missed_usd_per_form": 2543.98106
+        },
+        "PERCENT_OVERSTATED": {
+          "missed_exceptions_per_form": 0.105,
+          "missed_usd_per_form": 0.0
+        },
+        "PRIOR_PAYMENT_ERROR": {
+          "missed_exceptions_per_form": 0.085,
+          "missed_usd_per_form": 39.75032
+        },
+        "RETAINAGE_ERROR": {
+          "missed_exceptions_per_form": 0.08,
+          "missed_usd_per_form": 26.00028
+        },
+        "TOTAL_MISMATCH": {
+          "missed_exceptions_per_form": 0.006,
+          "missed_usd_per_form": 4.00002
+        }
+      },
+      "resamples": 10000,
+      "review_hours_per_form": 0.30875,
+      "review_hours_per_form_ci95": [
+        0.295,
+        0.3225
+      ],
+      "review_usd_per_form": 17.067700000000002,
+      "review_usd_per_form_ci95": [
+        16.3076,
+        17.8278
+      ],
+      "seed": 11,
+      "sensitivity": {
+        "minutes_30": {
+          "review_hours_per_form": 0.6175,
+          "review_hours_per_form_ci95": [
+            0.59,
+            0.645
+          ],
+          "review_usd_per_form": 34.135400000000004,
+          "review_usd_per_form_ci95": [
+            32.6152,
+            35.6556
+          ]
+        },
+        "minutes_5": {
+          "review_hours_per_form": 0.10291666666666668,
+          "review_hours_per_form_ci95": [
+            0.09833333333333333,
+            0.1075
+          ],
+          "review_usd_per_form": 5.689233333333334,
+          "review_usd_per_form_ci95": [
+            5.4358666666666675,
+            5.9426
+          ]
+        },
+        "wage_40_23_at_primary_minutes": {
+          "review_usd_per_form": 12.4210125,
+          "review_usd_per_form_ci95": [
+            11.867849999999999,
+            12.974174999999999
+          ]
+        }
+      },
+      "unwaived_usd_per_form": 7247.71973,
+      "unwaived_usd_per_form_ci95": [
+        5806.034245000001,
+        8787.3171195
+      ],
+      "wage_usd_per_hour": 55.28
+    }
+  },
+  "not_priceable": {
+    "7b_extract": "committed eval rows are gitignored/absent; Round 3c evidence is unavailable; never imputed",
+    "path_a": "committed rows store aggregate weights/counts, not per-task exception identities; never imputed"
+  },
+  "rows": {
+    "v0.2": {
+      "always_pass": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 15132.50858,
+        "missed_usd_per_form_ci95": [
+          12693.02382475,
+          17717.866830249997
+        ],
+        "n": 1000,
+        "passed_flag_rate": 1.0,
+        "passed_flag_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.1,
+            "missed_usd_per_form": 414.74904000000004
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 12076.93284
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.116,
+            "missed_usd_per_form": 2454.0749699999997
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 7391.925820000001,
+        "unwaived_usd_per_form_ci95": [
+          5943.405505500001,
+          8953.906104249998
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cent_exact": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "context_only": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 14717.759540000001,
+        "missed_usd_per_form_ci95": [
+          12277.75662425,
+          17294.952633
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.7272727272727273,
+        "passed_flag_rate_ci95": [
+          0.6953727506426736,
+          0.7573062261753494
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 12076.93284
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.116,
+            "missed_usd_per_form": 2454.0749699999997
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_blind": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 186.75173,
+        "missed_usd_per_form_ci95": [
+          165.25188,
+          208.5016
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.36103896103896105,
+        "passed_flag_rate_ci95": [
+          0.3269230769230769,
+          0.3950147382807719
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_fixed": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 289.44943,
+        "missed_usd_per_form_ci95": [
+          202.427719,
+          404.36645475000006
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.36103896103896105,
+        "passed_flag_rate_ci95": [
+          0.3269230769230769,
+          0.3950147382807719
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.006,
+            "missed_usd_per_form": 102.6977
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_fixed_plus_sub": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 252.94897999999998,
+        "missed_usd_per_form_ci95": [
+          165.93115075000003,
+          368.6523239999999
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.24415584415584415,
+        "passed_flag_rate_ci95": [
+          0.2141024804177546,
+          0.2738118309339239
+        ],
+        "per_type": {
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.006,
+            "missed_usd_per_form": 102.6977
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "flag_all": {
+        "false_exceptions_per_form": 7.99,
+        "false_exceptions_per_form_ci95": [
+          7.948,
+          8.031
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 1.9975,
+        "review_hours_per_form_ci95": [
+          1.987,
+          2.00775
+        ],
+        "review_usd_per_form": 110.4218,
+        "review_usd_per_form_ci95": [
+          109.84136000000001,
+          110.98842
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 3.995,
+            "review_hours_per_form_ci95": [
+              3.9739999999999998,
+              4.0155
+            ],
+            "review_usd_per_form": 220.8436,
+            "review_usd_per_form_ci95": [
+              219.68272000000005,
+              221.97684
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.6658333333333334,
+            "review_hours_per_form_ci95": [
+              0.6623333333333333,
+              0.66925
+            ],
+            "review_usd_per_form": 36.80726666666667,
+            "review_usd_per_form_ci95": [
+              36.61378666666667,
+              36.99614
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 80.359425,
+            "review_usd_per_form_ci95": [
+              79.93701,
+              80.7717825
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "flag_high": {
+        "false_exceptions_per_form": 3.554,
+        "false_exceptions_per_form_ci95": [
+          3.517,
+          3.59
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 12165.183620000002,
+        "missed_usd_per_form_ci95": [
+          9771.75506225,
+          14704.71246725
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 12076.93284
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.8885,
+        "review_hours_per_form_ci95": [
+          0.87925,
+          0.8975
+        ],
+        "review_usd_per_form": 49.116279999999996,
+        "review_usd_per_form_ci95": [
+          48.60494,
+          49.6138
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 1.777,
+            "review_hours_per_form_ci95": [
+              1.7585,
+              1.7949999999999997
+            ],
+            "review_usd_per_form": 98.23255999999999,
+            "review_usd_per_form_ci95": [
+              97.20988000000001,
+              99.2276
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.29616666666666663,
+            "review_hours_per_form_ci95": [
+              0.29308333333333336,
+              0.29916666666666664
+            ],
+            "review_usd_per_form": 16.372093333333332,
+            "review_usd_per_form_ci95": [
+              16.201646666666665,
+              16.53793333333333
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 35.744355,
+            "review_usd_per_form_ci95": [
+              35.372227499999994,
+              36.106424999999994
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 7391.925820000001,
+        "unwaived_usd_per_form_ci95": [
+          5943.405505500001,
+          8953.906104249998
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle_first_last": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 102.6977,
+        "missed_usd_per_form_ci95": [
+          17.77382,
+          217.37450824999996
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.006,
+            "missed_usd_per_form": 102.6977
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle_rounded": {
+        "false_exceptions_per_form": 5.229,
+        "false_exceptions_per_form_ci95": [
+          5.093,
+          5.371025
+        ],
+        "held_clean_rate": 0.9956521739130435,
+        "held_clean_rate_ci95": [
+          0.9859813084112149,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.00049,
+        "missed_usd_per_form_ci95": [
+          0.00035999999999999997,
+          0.00063
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.027,
+            "missed_usd_per_form": 0.00027
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.011,
+            "missed_usd_per_form": 0.00011000000000000002
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.011,
+            "missed_usd_per_form": 0.00011000000000000002
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 1.30725,
+        "review_hours_per_form_ci95": [
+          1.27325,
+          1.34275625
+        ],
+        "review_usd_per_form": 72.26478,
+        "review_usd_per_form_ci95": [
+          70.38526,
+          74.22756550000001
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 2.6145,
+            "review_hours_per_form_ci95": [
+              2.5465,
+              2.6855125
+            ],
+            "review_usd_per_form": 144.52956,
+            "review_usd_per_form_ci95": [
+              140.77052,
+              148.45513100000002
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.43574999999999997,
+            "review_hours_per_form_ci95": [
+              0.42441666666666666,
+              0.4475854166666667
+            ],
+            "review_usd_per_form": 24.08826,
+            "review_usd_per_form_ci95": [
+              23.461753333333334,
+              24.74252183333334
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 52.590667499999995,
+            "review_usd_per_form_ci95": [
+              51.22284749999999,
+              54.0190839375
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "random_one": {
+        "false_exceptions_per_form": 0.878,
+        "false_exceptions_per_form_ci95": [
+          0.857,
+          0.898
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 13015.08566,
+        "missed_usd_per_form_ci95": [
+          10786.490858249997,
+          15434.336470000002
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.088,
+            "missed_usd_per_form": 368.3183200000001
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.101,
+            "missed_usd_per_form": 10404.4045
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.1,
+            "missed_usd_per_form": 29.00042
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.098,
+            "missed_usd_per_form": 2076.6113
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.102,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.102,
+            "missed_usd_per_form": 48.75037
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.092,
+            "missed_usd_per_form": 30.00032
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.101,
+            "missed_usd_per_form": 58.00043000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.2195,
+        "review_hours_per_form_ci95": [
+          0.21425,
+          0.2245
+        ],
+        "review_usd_per_form": 12.13396,
+        "review_usd_per_form_ci95": [
+          11.84374,
+          12.41036
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.439,
+            "review_hours_per_form_ci95": [
+              0.4285,
+              0.449
+            ],
+            "review_usd_per_form": 24.26792,
+            "review_usd_per_form_ci95": [
+              23.68748,
+              24.82072
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.07316666666666666,
+            "review_hours_per_form_ci95": [
+              0.07141666666666667,
+              0.07483333333333334
+            ],
+            "review_usd_per_form": 4.044653333333334,
+            "review_usd_per_form_ci95": [
+              3.947913333333333,
+              4.136786666666667
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 8.830485,
+            "review_usd_per_form_ci95": [
+              8.619277499999999,
+              9.031635
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 6482.557250000001,
+        "unwaived_usd_per_form_ci95": [
+          5139.90193,
+          7964.625333999999
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "rule_program": {
+        "false_exceptions_per_form": 0.012,
+        "false_exceptions_per_form_ci95": [
+          0.006,
+          0.019
+        ],
+        "held_clean_rate": 0.013043478260869565,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.029535864978902957
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 1e-05,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          2.9999999999999997e-05
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.001,
+            "missed_usd_per_form": 1e-05
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.003,
+        "review_hours_per_form_ci95": [
+          0.0015,
+          0.00475
+        ],
+        "review_usd_per_form": 0.16584000000000002,
+        "review_usd_per_form_ci95": [
+          0.08292000000000001,
+          0.26258
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.006,
+            "review_hours_per_form_ci95": [
+              0.003,
+              0.0095
+            ],
+            "review_usd_per_form": 0.33168000000000003,
+            "review_usd_per_form_ci95": [
+              0.16584000000000002,
+              0.52516
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.001,
+            "review_hours_per_form_ci95": [
+              0.0005,
+              0.0015833333333333333
+            ],
+            "review_usd_per_form": 0.05528,
+            "review_usd_per_form_ci95": [
+              0.02764,
+              0.08752666666666667
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.12068999999999999,
+            "review_usd_per_form_ci95": [
+              0.060344999999999996,
+              0.19109249999999997
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|nopos|fixed": {
+        "false_exceptions_per_form": 0.17140000000000002,
+        "false_exceptions_per_form_ci95": [
+          0.15660000000000002,
+          0.18580000000000002
+        ],
+        "held_clean_rate": 0.8217391304347826,
+        "held_clean_rate_ci95": [
+          0.7706422018348624,
+          0.8705370273109244
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 161.627092,
+        "missed_usd_per_form_ci95": [
+          132.84062657500002,
+          197.111235875
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.03636363636363636,
+        "passed_flag_rate_ci95": [
+          0.023968042609853527,
+          0.050064184852374835
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.0001,
+            "missed_usd_per_form": 12.41597
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.002,
+            "missed_usd_per_form": 0.050019
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0008,
+            "missed_usd_per_form": 14.184901000000002
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.0041,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.107,
+            "missed_usd_per_form": 51.37538500000001
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.0943,
+            "missed_usd_per_form": 29.200359
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.10019999999999998,
+            "missed_usd_per_form": 54.400458
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.042850000000000006,
+        "review_hours_per_form_ci95": [
+          0.039150000000000004,
+          0.046450000000000005
+        ],
+        "review_usd_per_form": 2.3687480000000005,
+        "review_usd_per_form_ci95": [
+          2.1642120000000005,
+          2.567756
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.08570000000000001,
+            "review_hours_per_form_ci95": [
+              0.07830000000000001,
+              0.09290000000000001
+            ],
+            "review_usd_per_form": 4.737496000000001,
+            "review_usd_per_form_ci95": [
+              4.328424000000001,
+              5.135512
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.014283333333333335,
+            "review_hours_per_form_ci95": [
+              0.013050000000000003,
+              0.015483333333333333
+            ],
+            "review_usd_per_form": 0.7895826666666668,
+            "review_usd_per_form_ci95": [
+              0.7214040000000002,
+              0.8559186666666666
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.7238555000000002,
+            "review_usd_per_form_ci95": [
+              1.5750045000000001,
+              1.8686835000000002
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 88.603923,
+        "unwaived_usd_per_form_ci95": [
+          15.48180915,
+          208.87592807499996
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|nopos|random": {
+        "false_exceptions_per_form": 0.17060000000000003,
+        "false_exceptions_per_form_ci95": [
+          0.1567,
+          0.18490000000000004
+        ],
+        "held_clean_rate": 0.7956521739130434,
+        "held_clean_rate_ci95": [
+          0.7420777988614801,
+          0.846808510638298
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 148.498169,
+        "missed_usd_per_form_ci95": [
+          127.06484375000002,
+          170.19076619999998
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.02987012987012987,
+        "passed_flag_rate_ci95": [
+          0.01837210142310193,
+          0.04249740727810407
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.0035,
+            "missed_usd_per_form": 0.050034
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0007000000000000001,
+            "missed_usd_per_form": 12.67195
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.004900000000000001,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.1065,
+            "missed_usd_per_form": 51.525378
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.09409999999999999,
+            "missed_usd_per_form": 28.950362000000002
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.09980000000000001,
+            "missed_usd_per_form": 55.30044500000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.04265000000000001,
+        "review_hours_per_form_ci95": [
+          0.039175,
+          0.04622500000000001
+        ],
+        "review_usd_per_form": 2.3576920000000006,
+        "review_usd_per_form_ci95": [
+          2.165594,
+          2.5553180000000006
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.08530000000000001,
+            "review_hours_per_form_ci95": [
+              0.07835,
+              0.09245000000000002
+            ],
+            "review_usd_per_form": 4.715384000000001,
+            "review_usd_per_form_ci95": [
+              4.331188,
+              5.110636000000001
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.01421666666666667,
+            "review_hours_per_form_ci95": [
+              0.013058333333333335,
+              0.015408333333333336
+            ],
+            "review_usd_per_form": 0.7858973333333334,
+            "review_usd_per_form_ci95": [
+              0.7218646666666667,
+              0.8517726666666668
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.7158095000000002,
+            "review_usd_per_form_ci95": [
+              1.57601025,
+              1.8596317500000001
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 172.36294900000001,
+        "unwaived_usd_per_form_ci95": [
+          45.998029149999994,
+          353.36685172499995
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|pos|fixed": {
+        "false_exceptions_per_form": 0.162,
+        "false_exceptions_per_form_ci95": [
+          0.14820000000000003,
+          0.1764025
+        ],
+        "held_clean_rate": 0.8,
+        "held_clean_rate_ci95": [
+          0.7466666666666667,
+          0.8495627155261954
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 145.033173,
+        "missed_usd_per_form_ci95": [
+          125.555374625,
+          165.61629587499996
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.04025974025974026,
+        "passed_flag_rate_ci95": [
+          0.027237354085603113,
+          0.05474013156176945
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.0002,
+            "missed_usd_per_form": 1.044853
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.005300000000000001,
+            "missed_usd_per_form": 0.15005000000000002
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0009,
+            "missed_usd_per_form": 8.562089
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.007899999999999999,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.1054,
+            "missed_usd_per_form": 50.325383
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.093,
+            "missed_usd_per_form": 28.850353
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.1006,
+            "missed_usd_per_form": 56.100445
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0405,
+        "review_hours_per_form_ci95": [
+          0.03705000000000001,
+          0.044100625
+        ],
+        "review_usd_per_form": 2.23884,
+        "review_usd_per_form_ci95": [
+          2.0481240000000005,
+          2.43788255
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.081,
+            "review_hours_per_form_ci95": [
+              0.07410000000000001,
+              0.08820125
+            ],
+            "review_usd_per_form": 4.47768,
+            "review_usd_per_form_ci95": [
+              4.096248000000001,
+              4.8757651
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.013500000000000002,
+            "review_hours_per_form_ci95": [
+              0.012350000000000002,
+              0.014700208333333332
+            ],
+            "review_usd_per_form": 0.74628,
+            "review_usd_per_form_ci95": [
+              0.6827080000000002,
+              0.8126275166666665
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.6293149999999998,
+            "review_usd_per_form_ci95": [
+              1.4905215,
+              1.7741681437499999
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 211.093727,
+        "unwaived_usd_per_form_ci95": [
+          59.45933942500001,
+          409.40566307499995
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|pos|random": {
+        "false_exceptions_per_form": 0.1526,
+        "false_exceptions_per_form_ci95": [
+          0.1395,
+          0.16580249999999996
+        ],
+        "held_clean_rate": 0.7782608695652173,
+        "held_clean_rate_ci95": [
+          0.7257383966244726,
+          0.8310502283105022
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 165.06273700000003,
+        "missed_usd_per_form_ci95": [
+          135.06293255,
+          199.64407787499994
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.04285714285714286,
+        "passed_flag_rate_ci95": [
+          0.02915082382762991,
+          0.05759162303664921
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.0001,
+            "missed_usd_per_form": 0.315319
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.00030000000000000003,
+            "missed_usd_per_form": 18.762152999999998
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.0202,
+            "missed_usd_per_form": 0.300196
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0011,
+            "missed_usd_per_form": 10.033873999999999
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.0179,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.10569999999999999,
+            "missed_usd_per_form": 49.950391
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.0947,
+            "missed_usd_per_form": 29.800351000000003
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.10119999999999998,
+            "missed_usd_per_form": 55.90045299999999
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.03815,
+        "review_hours_per_form_ci95": [
+          0.034875,
+          0.04145062499999999
+        ],
+        "review_usd_per_form": 2.1089320000000003,
+        "review_usd_per_form_ci95": [
+          1.9278900000000003,
+          2.2913905499999996
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0763,
+            "review_hours_per_form_ci95": [
+              0.06975,
+              0.08290124999999998
+            ],
+            "review_usd_per_form": 4.2178640000000005,
+            "review_usd_per_form_ci95": [
+              3.8557800000000007,
+              4.582781099999999
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.01271666666666667,
+            "review_hours_per_form_ci95": [
+              0.011625,
+              0.013816874999999998
+            ],
+            "review_usd_per_form": 0.7029773333333333,
+            "review_usd_per_form_ci95": [
+              0.6426300000000001,
+              0.7637968499999999
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.5347745,
+            "review_usd_per_form_ci95": [
+              1.40302125,
+              1.6675586437499994
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 524.3988359999998,
+        "unwaived_usd_per_form_ci95": [
+          221.55853065,
+          908.4766577749999
+        ],
+        "wage_usd_per_hour": 55.28
+      }
+    },
+    "v0.3": {
+      "always_pass": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 14880.69743,
+        "missed_usd_per_form_ci95": [
+          12438.187299499998,
+          17506.818119249998
+        ],
+        "n": 1000,
+        "passed_flag_rate": 1.0,
+        "passed_flag_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.1,
+            "missed_usd_per_form": 414.74904000000004
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 11735.215600000001
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.116,
+            "missed_usd_per_form": 2543.98106
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 7293.79071,
+        "unwaived_usd_per_form_ci95": [
+          5876.117063,
+          8819.081145249998
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cent_exact": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "context_only": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 14465.948390000001,
+        "missed_usd_per_form_ci95": [
+          12010.434513249998,
+          17098.205247500002
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.7272727272727273,
+        "passed_flag_rate_ci95": [
+          0.6953727506426736,
+          0.7573062261753494
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 11735.215600000001
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.116,
+            "missed_usd_per_form": 2543.98106
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_blind": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 186.75173,
+        "missed_usd_per_form_ci95": [
+          165.25188,
+          208.5016
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.36103896103896105,
+        "passed_flag_rate_ci95": [
+          0.3269230769230769,
+          0.3950147382807719
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_fixed": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 13555.01091,
+        "missed_usd_per_form_ci95": [
+          11135.725105,
+          16161.28932825
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.6727272727272727,
+        "passed_flag_rate_ci95": [
+          0.6391752577319587,
+          0.7048120224871532
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.11,
+            "missed_usd_per_form": 11246.622220000003
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.098,
+            "missed_usd_per_form": 2121.63696
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.091,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_fixed_plus_sub": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 13546.510830000001,
+        "missed_usd_per_form_ci95": [
+          11126.864837250001,
+          16154.82601275
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.6441558441558441,
+        "passed_flag_rate_ci95": [
+          0.6101694915254238,
+          0.6768447837150128
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.11,
+            "missed_usd_per_form": 11246.622220000003
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.093,
+            "missed_usd_per_form": 28.000370000000004
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.098,
+            "missed_usd_per_form": 2121.63696
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.091,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "flag_all": {
+        "false_exceptions_per_form": 7.99,
+        "false_exceptions_per_form_ci95": [
+          7.948,
+          8.031
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 1.9975,
+        "review_hours_per_form_ci95": [
+          1.987,
+          2.00775
+        ],
+        "review_usd_per_form": 110.4218,
+        "review_usd_per_form_ci95": [
+          109.84136000000001,
+          110.98842
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 3.995,
+            "review_hours_per_form_ci95": [
+              3.9739999999999998,
+              4.0155
+            ],
+            "review_usd_per_form": 220.8436,
+            "review_usd_per_form_ci95": [
+              219.68272000000005,
+              221.97684
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.6658333333333334,
+            "review_hours_per_form_ci95": [
+              0.6623333333333333,
+              0.66925
+            ],
+            "review_usd_per_form": 36.80726666666667,
+            "review_usd_per_form_ci95": [
+              36.61378666666667,
+              36.99614
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 80.359425,
+            "review_usd_per_form_ci95": [
+              79.93701,
+              80.7717825
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "flag_high": {
+        "false_exceptions_per_form": 3.554,
+        "false_exceptions_per_form_ci95": [
+          3.517,
+          3.59
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 11823.46638,
+        "missed_usd_per_form_ci95": [
+          9407.91229125,
+          14398.093992
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 11735.215600000001
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.8885,
+        "review_hours_per_form_ci95": [
+          0.87925,
+          0.8975
+        ],
+        "review_usd_per_form": 49.116279999999996,
+        "review_usd_per_form_ci95": [
+          48.60494,
+          49.6138
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 1.777,
+            "review_hours_per_form_ci95": [
+              1.7585,
+              1.7949999999999997
+            ],
+            "review_usd_per_form": 98.23255999999999,
+            "review_usd_per_form_ci95": [
+              97.20988000000001,
+              99.2276
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.29616666666666663,
+            "review_hours_per_form_ci95": [
+              0.29308333333333336,
+              0.29916666666666664
+            ],
+            "review_usd_per_form": 16.372093333333332,
+            "review_usd_per_form_ci95": [
+              16.201646666666665,
+              16.53793333333333
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 35.744355,
+            "review_usd_per_form_ci95": [
+              35.372227499999994,
+              36.106424999999994
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 7293.79071,
+        "unwaived_usd_per_form_ci95": [
+          5876.117063,
+          8819.081145249998
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle_first_last": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 1587.7382200000002,
+        "missed_usd_per_form_ci95": [
+          1209.8664697499999,
+          2006.0378445
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.15974025974025974,
+        "passed_flag_rate_ci95": [
+          0.13471502590673573,
+          0.18527927119672882
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.078,
+            "missed_usd_per_form": 24.50029
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.074,
+            "missed_usd_per_form": 1563.2379300000002
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.07,
+            "missed_usd_per_form": 0.0
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle_rounded": {
+        "false_exceptions_per_form": 5.239,
+        "false_exceptions_per_form_ci95": [
+          5.103,
+          5.379
+        ],
+        "held_clean_rate": 0.9956521739130435,
+        "held_clean_rate_ci95": [
+          0.9859813084112149,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.00047999999999999996,
+        "missed_usd_per_form_ci95": [
+          0.00035,
+          0.00062
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.026,
+            "missed_usd_per_form": 0.00026000000000000003
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.011,
+            "missed_usd_per_form": 0.00011000000000000002
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.011,
+            "missed_usd_per_form": 0.00011000000000000002
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 1.30975,
+        "review_hours_per_form_ci95": [
+          1.27575,
+          1.34475
+        ],
+        "review_usd_per_form": 72.40298,
+        "review_usd_per_form_ci95": [
+          70.52346,
+          74.33778
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 2.6195,
+            "review_hours_per_form_ci95": [
+              2.5515,
+              2.6895
+            ],
+            "review_usd_per_form": 144.80596,
+            "review_usd_per_form_ci95": [
+              141.04692000000003,
+              148.67556
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.4365833333333333,
+            "review_hours_per_form_ci95": [
+              0.42525,
+              0.4482499999999999
+            ],
+            "review_usd_per_form": 24.134326666666666,
+            "review_usd_per_form_ci95": [
+              23.50782,
+              24.77926
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 52.691242499999994,
+            "review_usd_per_form_ci95": [
+              51.32342249999999,
+              54.09929249999999
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "random_one": {
+        "false_exceptions_per_form": 0.878,
+        "false_exceptions_per_form_ci95": [
+          0.857,
+          0.898
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 12794.912620000001,
+        "missed_usd_per_form_ci95": [
+          10527.102818250001,
+          15308.4919895
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.088,
+            "missed_usd_per_form": 368.3183200000001
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.101,
+            "missed_usd_per_form": 10175.09108
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.1,
+            "missed_usd_per_form": 29.00042
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.098,
+            "missed_usd_per_form": 2085.75168
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.102,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.102,
+            "missed_usd_per_form": 48.75037
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.092,
+            "missed_usd_per_form": 30.00032
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.101,
+            "missed_usd_per_form": 58.00043000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.2195,
+        "review_hours_per_form_ci95": [
+          0.21425,
+          0.2245
+        ],
+        "review_usd_per_form": 12.13396,
+        "review_usd_per_form_ci95": [
+          11.84374,
+          12.41036
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.439,
+            "review_hours_per_form_ci95": [
+              0.4285,
+              0.449
+            ],
+            "review_usd_per_form": 24.26792,
+            "review_usd_per_form_ci95": [
+              23.68748,
+              24.82072
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.07316666666666666,
+            "review_hours_per_form_ci95": [
+              0.07141666666666667,
+              0.07483333333333334
+            ],
+            "review_usd_per_form": 4.044653333333334,
+            "review_usd_per_form_ci95": [
+              3.947913333333333,
+              4.136786666666667
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 8.830485,
+            "review_usd_per_form_ci95": [
+              8.619277499999999,
+              9.031635
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 6384.42214,
+        "unwaived_usd_per_form_ci95": [
+          5083.09207825,
+          7812.565412749999
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "rule_program": {
+        "false_exceptions_per_form": 0.013,
+        "false_exceptions_per_form_ci95": [
+          0.006,
+          0.02
+        ],
+        "held_clean_rate": 0.013043478260869565,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.029535864978902957
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 1e-05,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          2.9999999999999997e-05
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.001,
+            "missed_usd_per_form": 1e-05
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.00325,
+        "review_hours_per_form_ci95": [
+          0.0015,
+          0.005
+        ],
+        "review_usd_per_form": 0.17966,
+        "review_usd_per_form_ci95": [
+          0.08292000000000001,
+          0.27640000000000003
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0065,
+            "review_hours_per_form_ci95": [
+              0.003,
+              0.01
+            ],
+            "review_usd_per_form": 0.35932,
+            "review_usd_per_form_ci95": [
+              0.16584000000000002,
+              0.5528000000000001
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0010833333333333333,
+            "review_hours_per_form_ci95": [
+              0.0005,
+              0.0016666666666666668
+            ],
+            "review_usd_per_form": 0.05988666666666666,
+            "review_usd_per_form_ci95": [
+              0.02764,
+              0.09213333333333334
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.1307475,
+            "review_usd_per_form_ci95": [
+              0.060344999999999996,
+              0.20115
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|nopos|fixed": {
+        "false_exceptions_per_form": 0.1713,
+        "false_exceptions_per_form_ci95": [
+          0.1567,
+          0.18580000000000002
+        ],
+        "held_clean_rate": 0.8217391304347826,
+        "held_clean_rate_ci95": [
+          0.7706422018348624,
+          0.8705370273109244
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 163.080558,
+        "missed_usd_per_form_ci95": [
+          133.74798794999998,
+          198.94843869999997
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.03636363636363636,
+        "passed_flag_rate_ci95": [
+          0.023968042609853527,
+          0.050064184852374835
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.0001,
+            "missed_usd_per_form": 12.41597
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.0027,
+            "missed_usd_per_form": 0.10002500000000002
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0007,
+            "missed_usd_per_form": 14.73836
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.007699999999999999,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.107,
+            "missed_usd_per_form": 51.37538500000001
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.0941,
+            "missed_usd_per_form": 29.150358
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.1013,
+            "missed_usd_per_form": 55.30046000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.042825,
+        "review_hours_per_form_ci95": [
+          0.039175,
+          0.046450000000000005
+        ],
+        "review_usd_per_form": 2.367366,
+        "review_usd_per_form_ci95": [
+          2.165594,
+          2.567756
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.08565,
+            "review_hours_per_form_ci95": [
+              0.07835,
+              0.09290000000000001
+            ],
+            "review_usd_per_form": 4.734732,
+            "review_usd_per_form_ci95": [
+              4.331188,
+              5.135512
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.014275000000000001,
+            "review_hours_per_form_ci95": [
+              0.013058333333333335,
+              0.015483333333333333
+            ],
+            "review_usd_per_form": 0.7891220000000001,
+            "review_usd_per_form_ci95": [
+              0.7218646666666667,
+              0.8559186666666666
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.72284975,
+            "review_usd_per_form_ci95": [
+              1.57601025,
+              1.8686835000000002
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 167.841472,
+        "unwaived_usd_per_form_ci95": [
+          21.407338,
+          393.88128754999997
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|nopos|random": {
+        "false_exceptions_per_form": 0.1721,
+        "false_exceptions_per_form_ci95": [
+          0.158,
+          0.1865
+        ],
+        "held_clean_rate": 0.7956521739130434,
+        "held_clean_rate_ci95": [
+          0.7420777988614801,
+          0.846808510638298
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 138.768714,
+        "missed_usd_per_form_ci95": [
+          119.899574475,
+          157.9378625
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.02987012987012987,
+        "passed_flag_rate_ci95": [
+          0.01837210142310193,
+          0.04249740727810407
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.0030999999999999995,
+            "missed_usd_per_form": 0.05003
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0002,
+            "missed_usd_per_form": 2.567506
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.0068000000000000005,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.10629999999999999,
+            "missed_usd_per_form": 51.450377
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.09390000000000001,
+            "missed_usd_per_form": 28.900361
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.0998,
+            "missed_usd_per_form": 55.80044
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.043025,
+        "review_hours_per_form_ci95": [
+          0.0395,
+          0.046625
+        ],
+        "review_usd_per_form": 2.378422,
+        "review_usd_per_form_ci95": [
+          2.18356,
+          2.57743
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.08605,
+            "review_hours_per_form_ci95": [
+              0.079,
+              0.09325
+            ],
+            "review_usd_per_form": 4.756844,
+            "review_usd_per_form_ci95": [
+              4.36712,
+              5.15486
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.014341666666666667,
+            "review_hours_per_form_ci95": [
+              0.013166666666666667,
+              0.015541666666666667
+            ],
+            "review_usd_per_form": 0.7928073333333334,
+            "review_usd_per_form_ci95": [
+              0.7278533333333334,
+              0.8591433333333334
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.73089575,
+            "review_usd_per_form_ci95": [
+              1.5890849999999999,
+              1.87572375
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 212.27226400000004,
+        "unwaived_usd_per_form_ci95": [
+          63.26607122500001,
+          413.89082685
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|pos|fixed": {
+        "false_exceptions_per_form": 0.18630000000000002,
+        "false_exceptions_per_form_ci95": [
+          0.1718,
+          0.20110000000000003
+        ],
+        "held_clean_rate": 0.8,
+        "held_clean_rate_ci95": [
+          0.7466666666666667,
+          0.8495627155261954
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 254.80317300000002,
+        "missed_usd_per_form_ci95": [
+          211.20978219999995,
+          304.42192389999997
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.04285714285714286,
+        "passed_flag_rate_ci95": [
+          0.029449423815620997,
+          0.05751633986928104
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.0002,
+            "missed_usd_per_form": 0.7285170000000001
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.0002,
+            "missed_usd_per_form": 8.054699
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.0541,
+            "missed_usd_per_form": 8.800364999999998
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0056,
+            "missed_usd_per_form": 102.893423
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.07640000000000001,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.105,
+            "missed_usd_per_form": 50.025383000000005
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.09269999999999999,
+            "missed_usd_per_form": 28.800351
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.099,
+            "missed_usd_per_form": 55.500435
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.046575000000000005,
+        "review_hours_per_form_ci95": [
+          0.04295,
+          0.05027500000000001
+        ],
+        "review_usd_per_form": 2.5746660000000006,
+        "review_usd_per_form_ci95": [
+          2.374276,
+          2.7792020000000006
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.09315000000000001,
+            "review_hours_per_form_ci95": [
+              0.0859,
+              0.10055000000000001
+            ],
+            "review_usd_per_form": 5.149332000000001,
+            "review_usd_per_form_ci95": [
+              4.748552,
+              5.558404000000001
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.015525000000000002,
+            "review_hours_per_form_ci95": [
+              0.014316666666666667,
+              0.016758333333333333
+            ],
+            "review_usd_per_form": 0.8582220000000002,
+            "review_usd_per_form_ci95": [
+              0.7914253333333333,
+              0.926400666666667
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.87371225,
+            "review_usd_per_form_ci95": [
+              1.7278784999999999,
+              2.02256325
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 232.11811400000002,
+        "unwaived_usd_per_form_ci95": [
+          62.690809575,
+          458.52673439999995
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "trained|pos|random": {
+        "false_exceptions_per_form": 0.1589,
+        "false_exceptions_per_form_ci95": [
+          0.1453,
+          0.17310000000000003
+        ],
+        "held_clean_rate": 0.7782608695652173,
+        "held_clean_rate_ci95": [
+          0.7257383966244726,
+          0.8310502283105022
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 178.436134,
+        "missed_usd_per_form_ci95": [
+          144.19573747500002,
+          218.812758425
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.04285714285714286,
+        "passed_flag_rate_ci95": [
+          0.02915082382762991,
+          0.05759162303664921
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.0004,
+            "missed_usd_per_form": 1.7017710000000001
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.00030000000000000003,
+            "missed_usd_per_form": 21.719745
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.0178,
+            "missed_usd_per_form": 0.150175
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.0011,
+            "missed_usd_per_form": 18.263251
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.02,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.10590000000000001,
+            "missed_usd_per_form": 50.100391
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.0945,
+            "missed_usd_per_form": 29.800349
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.10189999999999999,
+            "missed_usd_per_form": 56.700452
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.039725,
+        "review_hours_per_form_ci95": [
+          0.036325,
+          0.04327500000000001
+        ],
+        "review_usd_per_form": 2.1959980000000003,
+        "review_usd_per_form_ci95": [
+          2.008046,
+          2.3922420000000004
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.07945,
+            "review_hours_per_form_ci95": [
+              0.07265,
+              0.08655000000000003
+            ],
+            "review_usd_per_form": 4.391996000000001,
+            "review_usd_per_form_ci95": [
+              4.016092,
+              4.784484000000001
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.013241666666666669,
+            "review_hours_per_form_ci95": [
+              0.012108333333333334,
+              0.014425000000000002
+            ],
+            "review_usd_per_form": 0.7319993333333333,
+            "review_usd_per_form_ci95": [
+              0.6693486666666667,
+              0.7974140000000001
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 1.59813675,
+            "review_usd_per_form_ci95": [
+              1.46135475,
+              1.7409532500000002
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 477.38673399999993,
+        "unwaived_usd_per_form_ci95": [
+          192.4151264,
+          846.4969428749994
+        ],
+        "wage_usd_per_hour": 55.28
+      }
+    },
+    "v0.4": {
+      "always_pass": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 14571.195179999999,
+        "missed_usd_per_form_ci95": [
+          12124.937419500002,
+          17200.124384000002
+        ],
+        "n": 1000,
+        "passed_flag_rate": 1.0,
+        "passed_flag_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.1,
+            "missed_usd_per_form": 105.24679
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 11735.215600000001
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.116,
+            "missed_usd_per_form": 2543.98106
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 1021.09296,
+        "unwaived_usd_per_form_ci95": [
+          742.76512075,
+          1334.1409164999998
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cent_exact": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "context_only": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 14465.948390000001,
+        "missed_usd_per_form_ci95": [
+          12010.434513249998,
+          17098.205247500002
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.7272727272727273,
+        "passed_flag_rate_ci95": [
+          0.6953727506426736,
+          0.7573062261753494
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 11735.215600000001
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.116,
+            "missed_usd_per_form": 2543.98106
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_blind": {
+        "false_exceptions_per_form": 1.699,
+        "false_exceptions_per_form_ci95": [
+          1.669,
+          1.728
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 186.75173,
+        "missed_usd_per_form_ci95": [
+          165.25188,
+          208.5016
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.42475,
+        "review_hours_per_form_ci95": [
+          0.41725,
+          0.432
+        ],
+        "review_usd_per_form": 23.48018,
+        "review_usd_per_form_ci95": [
+          23.06558,
+          23.88096
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.8495,
+            "review_hours_per_form_ci95": [
+              0.8345,
+              0.864
+            ],
+            "review_usd_per_form": 46.96036,
+            "review_usd_per_form_ci95": [
+              46.13116,
+              47.76192
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.14158333333333334,
+            "review_hours_per_form_ci95": [
+              0.13908333333333334,
+              0.14400000000000002
+            ],
+            "review_usd_per_form": 7.8267266666666675,
+            "review_usd_per_form_ci95": [
+              7.688526666666666,
+              7.96032
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 17.0876925,
+            "review_usd_per_form_ci95": [
+              16.785967499999998,
+              17.37936
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_fixed": {
+        "false_exceptions_per_form": 1.699,
+        "false_exceptions_per_form_ci95": [
+          1.669,
+          1.728
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 13555.01091,
+        "missed_usd_per_form_ci95": [
+          11135.725105,
+          16161.28932825
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.11,
+            "missed_usd_per_form": 11246.622220000003
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 36.500449999999994
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.098,
+            "missed_usd_per_form": 2121.63696
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.091,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.42475,
+        "review_hours_per_form_ci95": [
+          0.41725,
+          0.432
+        ],
+        "review_usd_per_form": 23.48018,
+        "review_usd_per_form_ci95": [
+          23.06558,
+          23.88096
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.8495,
+            "review_hours_per_form_ci95": [
+              0.8345,
+              0.864
+            ],
+            "review_usd_per_form": 46.96036,
+            "review_usd_per_form_ci95": [
+              46.13116,
+              47.76192
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.14158333333333334,
+            "review_hours_per_form_ci95": [
+              0.13908333333333334,
+              0.14400000000000002
+            ],
+            "review_usd_per_form": 7.8267266666666675,
+            "review_usd_per_form_ci95": [
+              7.688526666666666,
+              7.96032
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 17.0876925,
+            "review_usd_per_form_ci95": [
+              16.785967499999998,
+              17.37936
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "cues_position_fixed_plus_sub": {
+        "false_exceptions_per_form": 1.699,
+        "false_exceptions_per_form_ci95": [
+          1.669,
+          1.728
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 13546.510830000001,
+        "missed_usd_per_form_ci95": [
+          11126.864837250001,
+          16154.82601275
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.11,
+            "missed_usd_per_form": 11246.622220000003
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.093,
+            "missed_usd_per_form": 28.000370000000004
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.098,
+            "missed_usd_per_form": 2121.63696
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.091,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 62.00050000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.42475,
+        "review_hours_per_form_ci95": [
+          0.41725,
+          0.432
+        ],
+        "review_usd_per_form": 23.48018,
+        "review_usd_per_form_ci95": [
+          23.06558,
+          23.88096
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.8495,
+            "review_hours_per_form_ci95": [
+              0.8345,
+              0.864
+            ],
+            "review_usd_per_form": 46.96036,
+            "review_usd_per_form_ci95": [
+              46.13116,
+              47.76192
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.14158333333333334,
+            "review_hours_per_form_ci95": [
+              0.13908333333333334,
+              0.14400000000000002
+            ],
+            "review_usd_per_form": 7.8267266666666675,
+            "review_usd_per_form_ci95": [
+              7.688526666666666,
+              7.96032
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 17.0876925,
+            "review_usd_per_form_ci95": [
+              16.785967499999998,
+              17.37936
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "flag_all": {
+        "false_exceptions_per_form": 7.99,
+        "false_exceptions_per_form_ci95": [
+          7.948,
+          8.031
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 1.9975,
+        "review_hours_per_form_ci95": [
+          1.987,
+          2.00775
+        ],
+        "review_usd_per_form": 110.4218,
+        "review_usd_per_form_ci95": [
+          109.84136000000001,
+          110.98842
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 3.995,
+            "review_hours_per_form_ci95": [
+              3.9739999999999998,
+              4.0155
+            ],
+            "review_usd_per_form": 220.8436,
+            "review_usd_per_form_ci95": [
+              219.68272000000005,
+              221.97684
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.6658333333333334,
+            "review_hours_per_form_ci95": [
+              0.6623333333333333,
+              0.66925
+            ],
+            "review_usd_per_form": 36.80726666666667,
+            "review_usd_per_form_ci95": [
+              36.61378666666667,
+              36.99614
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 80.359425,
+            "review_usd_per_form_ci95": [
+              79.93701,
+              80.7717825
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "flag_high": {
+        "false_exceptions_per_form": 3.554,
+        "false_exceptions_per_form_ci95": [
+          3.517,
+          3.59
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 11823.46638,
+        "missed_usd_per_form_ci95": [
+          9407.91229125,
+          14398.093992
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.118,
+            "missed_usd_per_form": 11735.215600000001
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.112,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.114,
+            "missed_usd_per_form": 54.75041
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.104,
+            "missed_usd_per_form": 33.50037
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.8885,
+        "review_hours_per_form_ci95": [
+          0.87925,
+          0.8975
+        ],
+        "review_usd_per_form": 49.116279999999996,
+        "review_usd_per_form_ci95": [
+          48.60494,
+          49.6138
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 1.777,
+            "review_hours_per_form_ci95": [
+              1.7585,
+              1.7949999999999997
+            ],
+            "review_usd_per_form": 98.23255999999999,
+            "review_usd_per_form_ci95": [
+              97.20988000000001,
+              99.2276
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.29616666666666663,
+            "review_hours_per_form_ci95": [
+              0.29308333333333336,
+              0.29916666666666664
+            ],
+            "review_usd_per_form": 16.372093333333332,
+            "review_usd_per_form_ci95": [
+              16.201646666666665,
+              16.53793333333333
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 35.744355,
+            "review_usd_per_form_ci95": [
+              35.372227499999994,
+              36.106424999999994
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 1021.09296,
+        "unwaived_usd_per_form_ci95": [
+          742.76512075,
+          1334.1409164999998
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle_first_last": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 1587.7382200000002,
+        "missed_usd_per_form_ci95": [
+          1209.8664697499999,
+          2006.0378445
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.15974025974025974,
+        "passed_flag_rate_ci95": [
+          0.13471502590673573,
+          0.18527927119672882
+        ],
+        "per_type": {
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.078,
+            "missed_usd_per_form": 24.50029
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.074,
+            "missed_usd_per_form": 1563.2379300000002
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.07,
+            "missed_usd_per_form": 0.0
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "oracle_rounded": {
+        "false_exceptions_per_form": 5.239,
+        "false_exceptions_per_form_ci95": [
+          5.103,
+          5.379
+        ],
+        "held_clean_rate": 0.9956521739130435,
+        "held_clean_rate_ci95": [
+          0.9859813084112149,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.00084,
+        "missed_usd_per_form_ci95": [
+          0.00066,
+          0.00102
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.036,
+            "missed_usd_per_form": 0.00035999999999999997
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.026,
+            "missed_usd_per_form": 0.00026000000000000003
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.011,
+            "missed_usd_per_form": 0.00011000000000000002
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.011,
+            "missed_usd_per_form": 0.00011000000000000002
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 1.30975,
+        "review_hours_per_form_ci95": [
+          1.27575,
+          1.34475
+        ],
+        "review_usd_per_form": 72.40298,
+        "review_usd_per_form_ci95": [
+          70.52346,
+          74.33778
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 2.6195,
+            "review_hours_per_form_ci95": [
+              2.5515,
+              2.6895
+            ],
+            "review_usd_per_form": 144.80596,
+            "review_usd_per_form_ci95": [
+              141.04692000000003,
+              148.67556
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.4365833333333333,
+            "review_hours_per_form_ci95": [
+              0.42525,
+              0.4482499999999999
+            ],
+            "review_usd_per_form": 24.134326666666666,
+            "review_usd_per_form_ci95": [
+              23.50782,
+              24.77926
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 52.691242499999994,
+            "review_usd_per_form_ci95": [
+              51.32342249999999,
+              54.09929249999999
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.00043,
+        "unwaived_usd_per_form_ci95": [
+          0.00031,
+          0.0005600000000000001
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "random_one": {
+        "false_exceptions_per_form": 0.878,
+        "false_exceptions_per_form_ci95": [
+          0.857,
+          0.898
+        ],
+        "held_clean_rate": 1.0,
+        "held_clean_rate_ci95": [
+          1.0,
+          1.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 12514.805289999998,
+        "missed_usd_per_form_ci95": [
+          10245.2467185,
+          15030.012813000001
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {
+          "CO_EXCEEDED": {
+            "missed_exceptions_per_form": 0.088,
+            "missed_usd_per_form": 88.21099000000001
+          },
+          "DOUBLE_COUNT": {
+            "missed_exceptions_per_form": 0.101,
+            "missed_usd_per_form": 10175.09108
+          },
+          "MATH_ERROR": {
+            "missed_exceptions_per_form": 0.1,
+            "missed_usd_per_form": 29.00042
+          },
+          "OVERPAYMENT": {
+            "missed_exceptions_per_form": 0.098,
+            "missed_usd_per_form": 2085.75168
+          },
+          "PERCENT_OVERSTATED": {
+            "missed_exceptions_per_form": 0.102,
+            "missed_usd_per_form": 0.0
+          },
+          "PRIOR_PAYMENT_ERROR": {
+            "missed_exceptions_per_form": 0.102,
+            "missed_usd_per_form": 48.75037
+          },
+          "RETAINAGE_ERROR": {
+            "missed_exceptions_per_form": 0.092,
+            "missed_usd_per_form": 30.00032
+          },
+          "TOTAL_MISMATCH": {
+            "missed_exceptions_per_form": 0.101,
+            "missed_usd_per_form": 58.00043000000001
+          }
+        },
+        "resamples": 10000,
+        "review_hours_per_form": 0.2195,
+        "review_hours_per_form_ci95": [
+          0.21425,
+          0.2245
+        ],
+        "review_usd_per_form": 12.13396,
+        "review_usd_per_form_ci95": [
+          11.84374,
+          12.41036
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.439,
+            "review_hours_per_form_ci95": [
+              0.4285,
+              0.449
+            ],
+            "review_usd_per_form": 24.26792,
+            "review_usd_per_form_ci95": [
+              23.68748,
+              24.82072
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.07316666666666666,
+            "review_hours_per_form_ci95": [
+              0.07141666666666667,
+              0.07483333333333334
+            ],
+            "review_usd_per_form": 4.044653333333334,
+            "review_usd_per_form_ci95": [
+              3.947913333333333,
+              4.136786666666667
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 8.830485,
+            "review_usd_per_form_ci95": [
+              8.619277499999999,
+              9.031635
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 899.08263,
+        "unwaived_usd_per_form_ci95": [
+          647.28573075,
+          1188.9882939999998
+        ],
+        "wage_usd_per_hour": 55.28
+      },
+      "rule_program": {
+        "false_exceptions_per_form": 0.0,
+        "false_exceptions_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "held_clean_rate": 0.0,
+        "held_clean_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "minutes_per_false_exception": 15,
+        "missed_usd_per_form": 0.0,
+        "missed_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "n": 1000,
+        "passed_flag_rate": 0.0,
+        "passed_flag_rate_ci95": [
+          0.0,
+          0.0
+        ],
+        "per_type": {},
+        "resamples": 10000,
+        "review_hours_per_form": 0.0,
+        "review_hours_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "review_usd_per_form": 0.0,
+        "review_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "seed": 11,
+        "sensitivity": {
+          "minutes_30": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "minutes_5": {
+            "review_hours_per_form": 0.0,
+            "review_hours_per_form_ci95": [
+              0.0,
+              0.0
+            ],
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          },
+          "wage_40_23_at_primary_minutes": {
+            "review_usd_per_form": 0.0,
+            "review_usd_per_form_ci95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "unwaived_usd_per_form": 0.0,
+        "unwaived_usd_per_form_ci95": [
+          0.0,
+          0.0
+        ],
+        "wage_usd_per_hour": 55.28
+      }
+    }
+  },
+  "schema": "plumb.priced/1"
+}

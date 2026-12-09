@@ -40,6 +40,19 @@ def _caught(e, pred_types, pred_sev):
     return True
 
 
+def missed_exceptions(expected: Verdict, predicted: Verdict | None) -> list:
+    """Expected exceptions not caught under CONTRACTS §2 (the recall rule)."""
+    if predicted is None:
+        return list(expected.exceptions)
+    pred = {(e.type, e.severity) for e in predicted.exceptions}
+    pred_types = {t for t, _ in pred}
+    pred_sev: dict = {}
+    for t, s in pred:
+        pred_sev.setdefault(t, set()).add(s)
+    return [e for e in expected.exceptions
+            if not _caught(e, pred_types, pred_sev)]
+
+
 def score_predictions(expected: Verdict, predicted: Verdict | None) -> dict[str, float]:
     parsed = predicted is not None
     # Denominators always count the expected exceptions, even when the model
