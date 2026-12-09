@@ -75,7 +75,7 @@ def cell(tasks: list[Task], recs: list[dict]) -> dict:
         comps[cname] = {k: m[k] for k in controls.KEYS}
         if cname == lmrow.FLOOR:
             comps[cname]["model_minus_floor"] = lmrow.contrast(rows, c_rows)
-    s_sw, s_v = lmrow._boot(rows, None)
+    s_sw, s_v = lmrow.row_bootstrap(rows, None)
     cb["model"]["ci95"] = {"severity_weighted_recall": lmrow._ci(s_sw),
                            "verdict_accuracy": lmrow._ci(s_v)}
     cb["model"]["distinct_raw_completions"] = len(

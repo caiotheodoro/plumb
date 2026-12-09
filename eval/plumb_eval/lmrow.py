@@ -92,6 +92,16 @@ def _ci(x: np.ndarray) -> list[float]:
             round(float(np.percentile(x, 97.5)), 4)]
 
 
+def row_bootstrap(rows_a: list[dict], rows_b: list[dict] | None) -> tuple[np.ndarray, np.ndarray]:
+    """LM-row bootstrap under the protocol resample count and seed.
+
+    The algorithm lives in ``plumb_forge.stats``; this wrapper only binds the
+    LM-row protocol constants so every caller consumes the identical RNG draw
+    order that produced the committed artifacts.
+    """
+    return vectorized_row_bootstrap(rows_a, rows_b, resamples=RESAMPLES, seed=BOOT_SEED)
+
+
 def _p(d: np.ndarray) -> float:
     """Two-sided bootstrap p-value for 'difference = 0'."""
     return float(min(1.0, 2 * min((d <= 0).mean(), (d >= 0).mean())))
@@ -99,7 +109,7 @@ def _p(d: np.ndarray) -> float:
 
 def contrast(rows_a: list[dict], rows_b: list[dict]) -> dict:
     sa, sb = summarize(rows_a), summarize(rows_b)
-    d_sw, d_v = vectorized_row_bootstrap(rows_a, rows_b, resamples=RESAMPLES, seed=BOOT_SEED)
+    d_sw, d_v = row_bootstrap(rows_a, rows_b)
     return {
         "severity_weighted_recall": {
             "diff": round(sa["severity_weighted_recall"]
@@ -157,7 +167,7 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
             used[r["prompt_sha256"]] = r
         preds = [recorder.parse_completion(r["raw_completion"]) for r in recs]
         m, rows = _metrics(tasks, preds)
-        s_sw, s_v = vectorized_row_bootstrap(rows, None, resamples=RESAMPLES, seed=BOOT_SEED)
+        s_sw, s_v = row_bootstrap(rows, None)
         m["ci95"] = {"severity_weighted_recall": _ci(s_sw),
                      "verdict_accuracy": _ci(s_v)}
         # Post hoc (R13 follow-up to the round-2 review): an exact interval

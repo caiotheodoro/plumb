@@ -38,7 +38,7 @@ DELTAS = (0.01, 1.0, 50.0)
 
 
 def _load(path: str) -> list[Task]:
-    return [Task.model_validate_json(ln) for ln in open(path) if ln.strip()]
+    return [Task.model_validate_json(l) for l in open(path) if l.strip()]
 
 
 def _gen(seed: int, n: int) -> list[Task]:
@@ -75,9 +75,9 @@ def all_fields(t: Task, delta: float, rng: random.Random) -> Task:
     for f in ("completed_stored", "less_retainage", "prior_payments",
               "current_due"):
         setattr(p, f, round(getattr(p, f) + rng.uniform(-delta, delta), 2))
-    for ln in p.lines:
+    for l in p.lines:
         for f in ("contract_amount", "this_period", "cumulative", "balance"):
-            setattr(ln, f, round(getattr(ln, f) + rng.uniform(-delta, delta), 2))
+            setattr(l, f, round(getattr(l, f) + rng.uniform(-delta, delta), 2))
     c.contract_sum = round(c.contract_sum + rng.uniform(-delta, delta), 2)
     return _resign(t)
 
@@ -87,9 +87,9 @@ def renamed(t: Task, delta: float, rng: random.Random) -> Task:
     defeats the structural key; only the money-vector rule can catch it."""
     t = one_field(t, delta, rng)
     names = {}
-    for ln in t.payapp.lines:
-        names.setdefault(ln.description, f"Item {len(names) + 1}")
-        ln.description = names[ln.description]
+    for l in t.payapp.lines:
+        names.setdefault(l.description, f"Item {len(names) + 1}")
+        l.description = names[l.description]
     t.context.prior_cumulative = {names.get(k, k): v for k, v in
                                   t.context.prior_cumulative.items()}
     t.context.state = "ZZ"
@@ -115,7 +115,7 @@ def legacy_sorted_vector_close(a: Task, b: Task, tol: float = C.DEFAULT_TOL) -> 
     demonstrates that the crossover fixtures really are the class R35 closes.
     """
     x, y = C.money_vector(a), C.money_vector(b)
-    return len(x) == len(y) and all(abs(u - v) <= tol for u, v in zip(x, y, strict=False))
+    return len(x) == len(y) and all(abs(u - v) <= tol for u, v in zip(x, y))
 
 
 def _sha256_file(path: Path) -> str:

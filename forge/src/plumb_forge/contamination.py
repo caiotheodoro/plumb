@@ -96,7 +96,7 @@ def template_key(task: Task) -> tuple:
 
 def structural_key(task: Task) -> tuple:
     return template_key(task) + (
-        tuple(sorted(ln.description for ln in task.payapp.lines)),
+        tuple(sorted(l.description for l in task.payapp.lines)),
         min(9, int(task.difficulty * 10)),
     )
 
@@ -118,8 +118,8 @@ def line_money_tuples(task: Task, *, nonzero_only: bool = False) -> list[tuple[f
     A zero-only row is exactly `(0, 0, 0, 0)`. It is ignored only by the
     padding control, never treated as copied content in its own right.
     """
-    out: list[tuple[float, ...]] = [(ln.contract_amount, ln.this_period, ln.cumulative, ln.balance)
-           for ln in task.payapp.lines]
+    out = [(l.contract_amount, l.this_period, l.cumulative, l.balance)
+           for l in task.payapp.lines]
     if nonzero_only:
         out = [x for x in out if any(v != 0.0 for v in x)]
     return out
@@ -127,7 +127,7 @@ def line_money_tuples(task: Task, *, nonzero_only: bool = False) -> list[tuple[f
 
 def change_order_money_tuples(task: Task, *, nonzero_only: bool = False) -> list[tuple[float, ...]]:
     """Per-change-order money tuples, optionally without exact zero rows."""
-    out: list[tuple[float, ...]] = [(co.approved_amount, co.applied_amount)
+    out = [(co.approved_amount, co.applied_amount)
            for co in task.context.change_orders]
     if nonzero_only:
         out = [x for x in out if any(v != 0.0 for v in x)]
@@ -171,7 +171,7 @@ def _money_close(x: float, y: float, tol: float) -> bool:
 
 
 def _tuple_close(a: tuple[float, ...], b: tuple[float, ...], tol: float) -> bool:
-    return len(a) == len(b) and all(_money_close(x, y, tol) for x, y in zip(a, b, strict=False))
+    return len(a) == len(b) and all(_money_close(x, y, tol) for x, y in zip(a, b))
 
 
 def _adjacent_matches(small: list[tuple[float, ...]],
@@ -240,7 +240,7 @@ def _multiset_contained(small: list[tuple[float, ...]], big: list[tuple[float, .
 
 def _summary_close(a: Task, b: Task, tol: float) -> bool:
     return all(_money_close(x, y, tol)
-               for x, y in zip(summary_vector(a), summary_vector(b), strict=False))
+               for x, y in zip(summary_vector(a), summary_vector(b)))
 
 
 def _canonical_or_zero_padded_match(a: Task, b: Task, tol: float) -> str | None:
@@ -465,7 +465,7 @@ def plant_zero_padded_copy(task: Task, seed: int = 0) -> Task:
     t = task.model_copy(deep=True)
     t.task_id = task.task_id + "-zeropaddedcopy"
     desc = f"Zero-value padding {seed}"
-    while desc in {ln.description for ln in t.payapp.lines}:
+    while desc in {l.description for l in t.payapp.lines}:
         desc += "x"
     t.payapp.lines.insert(1, SOVLine(
         description=desc, contract_amount=0.0, percent_complete=0.0,
@@ -494,7 +494,7 @@ def plant_noise_padded_copy(task: Task, noise_task: Task, seed: int = 0) -> Task
     noise = noise_task.payapp.lines[seed % len(noise_task.payapp.lines)].model_copy(deep=True)
     old_desc = noise.description
     prior = noise_task.context.prior_cumulative.get(old_desc, 0.0)
-    existing = {ln.description for ln in t.payapp.lines}
+    existing = {l.description for l in t.payapp.lines}
     noise.description = f"Copied structural noise {seed}"
     while noise.description in existing:
         noise.description += "x"
@@ -516,8 +516,8 @@ def plant_noise_padded_copy(task: Task, noise_task: Task, seed: int = 0) -> Task
     # same oracle equations as CONTRACTS §3 for the v0.2/v0.3 rounding rule;
     # the audit's PASS fixture is a v0.2 seed-777 task.
     c, p = t.context, t.payapp
-    c.contract_sum = round(sum(ln.contract_amount for ln in p.lines), 2)
-    p.completed_stored = round(sum(ln.cumulative for ln in p.lines), 2)
+    c.contract_sum = round(sum(l.contract_amount for l in p.lines), 2)
+    p.completed_stored = round(sum(l.cumulative for l in p.lines), 2)
     p.less_retainage = round(p.completed_stored * c.retainage_pct, 2)
     p.current_due = round(p.completed_stored - p.less_retainage - p.prior_payments, 2)
     c.waiver_amount = p.current_due
@@ -571,7 +571,7 @@ def plant_zero_replaced_noise_copy(task: Task, noise_task: Task, seed: int = 0) 
     src = task.model_copy(deep=True)
     src.task_id = task.task_id + f"-zerosource{seed}"
     zero_desc = f"Legitimate zero row {seed}"
-    while zero_desc in {ln.description for ln in src.payapp.lines}:
+    while zero_desc in {l.description for l in src.payapp.lines}:
         zero_desc += "x"
     src.payapp.lines.insert(1, SOVLine(
         description=zero_desc, contract_amount=0.0, percent_complete=0.0,
@@ -590,7 +590,7 @@ def plant_zero_replaced_noise_copy(task: Task, noise_task: Task, seed: int = 0) 
     noise_line = noise_task.payapp.lines[seed % len(noise_task.payapp.lines)].model_copy(deep=True)
     noise_prior = noise_task.context.prior_cumulative.get(noise_line.description, 0.0)
     noise_desc = f"Replacement structural noise {seed}"
-    existing = {ln.description for ln in copy.payapp.lines}
+    existing = {l.description for l in copy.payapp.lines}
     while noise_desc in existing:
         noise_desc += "x"
     copy.context.prior_cumulative[noise_desc] = noise_prior
@@ -619,8 +619,8 @@ def plant_zero_replaced_noise_copy(task: Task, noise_task: Task, seed: int = 0) 
     # Recompute the oracle-visible totals changed by non-zero replacement
     # noise, using the same v0.2/v0.3 rounding equations as the PASS fixtures.
     c, p = copy.context, copy.payapp
-    c.contract_sum = round(sum(ln.contract_amount for ln in p.lines), 2)
-    p.completed_stored = round(sum(ln.cumulative for ln in p.lines), 2)
+    c.contract_sum = round(sum(l.contract_amount for l in p.lines), 2)
+    p.completed_stored = round(sum(l.cumulative for l in p.lines), 2)
     p.less_retainage = round(p.completed_stored * c.retainage_pct, 2)
     p.current_due = round(p.completed_stored - p.less_retainage - p.prior_payments, 2)
     c.waiver_amount = p.current_due
@@ -662,7 +662,7 @@ def sorted_vector_crossover_fixture(task: Task, seed: int = 0) -> tuple[Task, Ta
         (base, 5000.0, 10000.0),
         (base + 50.0, 30000.0, 50000.0),
     ]
-    for line, (contract, this_period, cumulative) in zip(src.payapp.lines[:2], vals, strict=False):
+    for line, (contract, this_period, cumulative) in zip(src.payapp.lines[:2], vals):
         line.contract_amount = contract
         line.this_period = this_period
         line.cumulative = cumulative
