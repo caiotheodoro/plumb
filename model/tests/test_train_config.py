@@ -62,3 +62,10 @@ def test_dummy_sft_records_match_builder_shape():
         assert parsed is not None
         assert parsed.verdict == "FLAG"
         assert parsed.exceptions[0].type == "MATH_ERROR"
+
+def test_trainer_kwargs_carry_seed():
+    cfg = build_config({"SEED_TRAIN": "23"})
+    kwargs = trainer_kwargs(False, cfg)
+    assert kwargs["seed"] == 23
+    assert kwargs["data_seed"] == 23
+

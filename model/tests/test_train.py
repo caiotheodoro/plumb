@@ -97,4 +97,4 @@ def test_train_is_callable_without_torch():
     assert callable(train)
     params = inspect.signature(train).parameters
     assert set(params) == {"smoke", "epochs", "data", "out", "resume",
-                           "max_tasks", "target", "adapter", "render"}
+                           "max_tasks", "target", "adapter", "render", "seed"}

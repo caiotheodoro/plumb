@@ -175,9 +175,9 @@ def payapp_from_extraction(ext: ExtractionOut):
     )
 
 
-def oracle_from_extraction(ext: ExtractionOut, ctx):
+def oracle_from_extraction(ext: ExtractionOut, ctx, rounding: str = "float"):
     from plumb_forge.verify import verify
-    return verify(payapp_from_extraction(ext), ctx)
+    return verify(payapp_from_extraction(ext), ctx, rounding)
 
 
 def _close(a: float, b: float) -> bool:
@@ -210,6 +210,49 @@ def field_accuracy(ext: ExtractionOut, gold_payapp) -> dict:
         "n_hit": n_hit,
         "accuracy": (n_hit / n_fields) if n_fields else 1.0,
         "line_count_match": len(ext.lines) == len(gold_lines),
+    }
+
+
+def _positional_fields(lines, fields: tuple[str, ...]) -> dict[tuple[str, int, str], float | str]:
+    """Flatten line fields with the kth duplicate description kept distinct."""
+    out = {}
+    seen: dict[str, int] = {}
+    for line in lines:
+        copy_index = seen.get(line.description, 0)
+        seen[line.description] = copy_index + 1
+        for field in fields:
+            out[(line.description, copy_index, field)] = getattr(line, field)
+    return out
+
+
+def field_prf(ext: ExtractionOut, gold) -> dict:
+    """Field-level precision/recall/F1 as extraction benchmarks report them.
+
+    Lines are matched by description and duplicate-copy position: the kth
+    extracted copy of a repeated description is compared with the kth gold
+    copy. Money and percent fields use the scorer's 0.005 tolerance.
+    Missing predictions are absent rather than zero-filled.
+    """
+    g: dict[tuple[str, int, str], float] = {
+        ("G702", 0, f): getattr(gold, f) for f in _SUMMARY_FIELDS
+    }
+    g.update(_positional_fields(gold.lines, _LINE_FIELDS))
+    p: dict[tuple[str, int, str], float] = {
+        ("G702", 0, f): getattr(ext, f) for f in _SUMMARY_FIELDS
+    }
+    p.update(_positional_fields(ext.lines, _LINE_FIELDS))
+    tp = sum(1 for k, v in p.items() if k in g and _close(float(v), float(g[k])))
+    prec = tp / len(p) if p else None
+    rec = tp / len(g) if g else None
+    f1 = (2 * prec * rec / (prec + rec)) if prec and rec else 0.0
+    return {
+        "n_gold": len(g),
+        "n_pred": len(p),
+        "tp": tp,
+        "precision": prec,
+        "recall": rec,
+        "f1": f1,
+        "form_exact": tp == len(g) == len(p),
     }
 
 

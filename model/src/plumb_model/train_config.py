@@ -41,6 +41,8 @@ def trainer_kwargs(smoke: bool, cfg: Config | None = None) -> dict:
         # (TRL auto-treats them as on-the-fly), kept for clarity.
         "dataset_kwargs": {"skip_prepare_dataset": True},
         "completion_only_loss": True,
+        "seed": cfg.seed_train,
+        "data_seed": cfg.seed_train,
     }
 
 

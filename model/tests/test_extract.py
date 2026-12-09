@@ -3,7 +3,7 @@
 import json
 import random
 
-from plumb_forge.generate import task
+from plumb_forge.generate import benchmark_tasks, task
 from plumb_forge.schema import ExceptionType
 from plumb_forge.score import score_predictions
 from plumb_model.extract import (
@@ -12,6 +12,7 @@ from plumb_model.extract import (
     IMAGE_MAX_SIDE,
     exception_source,
     field_accuracy,
+    field_prf,
     oracle_from_extraction,
     parse_extraction,
     payapp_from_extraction,
@@ -182,3 +183,51 @@ def test_perfect_extraction_still_fires_waiver_missing():
     ext = parse_extraction(json.dumps(_gold_ext(t)))
     verdict = oracle_from_extraction(ext, t.context)
     assert ExceptionType.WAIVER_MISSING in {e.type for e in verdict.exceptions}
+
+
+def test_perfect_extraction_reproduces_gold_on_decimal_files():
+    from plumb_forge.version import task_rounding
+
+    for t in benchmark_tasks(777, 300, 303, cue_seed=404):
+        ext = parse_extraction(json.dumps(_gold_ext(t)))
+        assert ext is not None
+        got = oracle_from_extraction(ext, t.context, task_rounding(t))
+        assert [e.type for e in got.exceptions] == [e.type for e in t.expected.exceptions]
+
+
+def test_float_default_unchanged_on_v02():
+    t = task(random.Random(7), seed=7, n_exceptions=1,
+             injections=[ExceptionType.RETAINAGE_ERROR])
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    assert ext is not None
+    default = oracle_from_extraction(ext, t.context)
+    explicit = oracle_from_extraction(ext, t.context, "float")
+    assert default == explicit
+
+
+def test_field_prf_perfect_and_one_misread():
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    assert ext is not None
+    perfect = field_prf(ext, t.payapp)
+    assert perfect["f1"] == 1.0
+    assert perfect["form_exact"] is True
+
+    ext.lines[0].contract_amount += 0.01
+    got = field_prf(ext, t.payapp)
+    assert got["tp"] == got["n_gold"] - 1
+    assert got["form_exact"] is False
+
+
+def test_field_prf_duplicate_descriptions_match_positionally():
+    t = task(random.Random(11), seed=11, n_exceptions=1,
+             injections=[ExceptionType.DOUBLE_COUNT])
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    assert ext is not None
+    assert field_prf(ext, t.payapp)["form_exact"] is True
+    copies = [i for i, line in enumerate(ext.lines)
+              if line.description == ext.lines[0].description]
+    if len(copies) > 1:
+        ext.lines[copies[1]].cumulative += 0.01
+        got = field_prf(ext, t.payapp)
+        assert got["tp"] == got["n_gold"] - 1

@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
+import json
 import logging
 import os
 from io import BytesIO
@@ -96,7 +98,7 @@ def make_dataset(records: list[dict], processor,
 def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.jsonl",
           out: str = "/checkpoints/sft", resume: str = "",
           max_tasks: int | None = None, target: str = "extract",
-          adapter: str = "", render: str = "") -> str:
+          adapter: str = "", render: str = "", seed: int | None = None) -> str:
     """bf16 LoRA SFT on the forge dataset. Returns the adapter path.
 
     Default target is extract (printed PayApplication JSON). Train and eval
@@ -109,6 +111,8 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
     from trl import SFTTrainer, SFTConfig
 
     cfg = get_config()
+    if seed is not None:
+        cfg.seed_train = seed
     model_id = cfg.base_model
     tasks_file = Path(data)
 
@@ -203,6 +207,18 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
 
     final = f"{out}/final"
     trainer.save_model(final)
+    if seed is not None:
+        meta = {
+            "seed": seed,
+            "data_seed": seed,
+            "data_sha256": hashlib.sha256(tasks_file.read_bytes()).hexdigest(),
+            "base_model": model_id,
+            "base_revision": None,
+            "render": render,
+            "epochs": epochs,
+        }
+        Path(out).mkdir(parents=True, exist_ok=True)
+        (Path(out) / "plumb_train.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
     if smoke:
         PeftModel.from_pretrained(model, final)
         _log.info("SMOKE OK: bf16 LoRA, vision forward pass, train step, "
@@ -219,6 +235,7 @@ def main() -> None:
     ap.add_argument("--smoke", action="store_true",
                     help="max_steps=4 + save/reload round-trip")
     ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--out", default="/checkpoints/sft")
     ap.add_argument("--resume", default="", help="checkpoint dir to resume from")
     ap.add_argument("--adapter", default="",
@@ -234,7 +251,7 @@ def main() -> None:
     result = train(smoke=args.smoke, epochs=args.epochs, data=args.data,
                    out=args.out, resume=args.resume, max_tasks=args.max_tasks,
                    target=args.target, adapter=args.adapter,
-                   render=args.render)
+                   render=args.render, seed=args.seed)
     print(result)
 
 
