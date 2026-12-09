@@ -7,7 +7,8 @@
 </h1>
 
 <p align="center"><strong>A seeded, recomputable benchmark for construction pay-application review.</strong><br>
-The 27B model it was planned for has not been trained. What is measured is in <a href="#status">Status</a>.</p>
+The 27B model it was planned for has not been trained. What is measured is in <a href="#status">Status</a>.<br>
+For the payer-side reviewer of a monthly G702/G703, the decision is whether to certify and pay, hold, or return the application for correction.</p>
 
 <p align="center">
   <a href="https://github.com/caiotheodoro/plumb/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/caiotheodoro/plumb/ci.yml?branch=main&style=flat-square&label=ci&labelColor=111111" alt="ci status"></a>
