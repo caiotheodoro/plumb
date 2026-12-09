@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 
 import pytest
+from plumb_forge.schema import Verdict
 
 from plumb_eval import controls, pilot, recorder, textpayload
 from plumb_eval import floors as F
-from plumb_forge.schema import Verdict
 
 ROOT = Path(__file__).resolve().parents[2]
 N = 60

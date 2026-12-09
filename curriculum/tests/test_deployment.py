@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import pytest
+from plumb_forge.schema import ExceptionType
 
 from plumb_curriculum.deployment import DeploymentProfile
 from plumb_curriculum.reward import render as render_proposal
 from plumb_curriculum.schema import Proposal
-from plumb_forge.schema import ExceptionType
 
 
 def _profile(tmp_path, n=30, varied: bool = True) -> DeploymentProfile:
-    import json
     p = tmp_path / "bench.jsonl"
     with open(p, "w") as f:
         for i in range(n):
@@ -142,6 +141,7 @@ def test_mix_feasible_rejects_over_quota_doubles(tmp_path):
 
 def test_grow_anchor_option(tmp_path):
     from click.testing import CliRunner
+
     from plumb_curriculum.cli import cli
     bench = tmp_path / "train.jsonl"
     with open(bench, "w") as f:
@@ -164,13 +164,14 @@ def test_grow_anchor_option(tmp_path):
     assert "train" in low or "deployment" in low
     assert "M=" in res.output or "mix=" in res.output
     with open(buf) as f:
-        n = sum(1 for l in f if l.strip())
+        n = sum(1 for ln in f if ln.strip())
     assert n > 0
 
 
 def test_grow_anchor_fills_more_than_one_task(tmp_path):
     """Under-representation mix rule must not deadlock after the first accept."""
     from click.testing import CliRunner
+
     from plumb_curriculum.cli import cli
     prior = tmp_path / "train.jsonl"
     with open(prior, "w") as f:
@@ -188,12 +189,13 @@ def test_grow_anchor_fills_more_than_one_task(tmp_path):
                               "--anchor", str(prior), "--novelty-floor", "0.0"])
     assert res.exit_code == 0, res.output
     with open(buf) as f:
-        n = sum(1 for l in f if l.strip())
+        n = sum(1 for ln in f if ln.strip())
     assert n >= 8, res.output
 
 
 def test_grow_novelty_floor_rejects_near_duplicates(tmp_path):
     from click.testing import CliRunner
+
     from plumb_curriculum.cli import cli
     runner = CliRunner()
     buf = str(tmp_path / "buf.jsonl")
@@ -202,21 +204,23 @@ def test_grow_novelty_floor_rejects_near_duplicates(tmp_path):
                               "--novelty-floor", "0.9"])
     assert res.exit_code == 0, res.output
     with open(buf) as f:
-        n_high = sum(1 for l in f if l.strip())
+        n_high = sum(1 for ln in f if ln.strip())
     buf2 = str(tmp_path / "buf2.jsonl")
     res2 = runner.invoke(cli, ["grow", "--n", "25", "--backend", "mock",
                                "--base-seed", "1", "--buffer", buf2,
                                "--novelty-floor", "0.0"])
     assert res2.exit_code == 0, res2.output
     with open(buf2) as f:
-        n_low = sum(1 for l in f if l.strip())
+        n_low = sum(1 for ln in f if ln.strip())
     assert n_high < n_low
 
 
 def test_grow_error_profile_option(tmp_path):
-    from click.testing import CliRunner
-    from plumb_curriculum.cli import cli
     import json
+
+    from click.testing import CliRunner
+
+    from plumb_curriculum.cli import cli
     prof = tmp_path / "err.json"
     prof.write_text(json.dumps({"by_count": {"0": 0.9, "1": 0.2, "2": 0.1}, "default": 0.5}))
     runner = CliRunner()
@@ -227,4 +231,4 @@ def test_grow_error_profile_option(tmp_path):
                               "--error-profile", str(prof)])
     assert res.exit_code == 0, res.output
     with open(buf) as f:
-        assert sum(1 for l in f if l.strip()) > 0
+        assert sum(1 for ln in f if ln.strip()) > 0

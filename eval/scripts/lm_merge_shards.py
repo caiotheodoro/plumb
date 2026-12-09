@@ -42,7 +42,7 @@ def merge(prompts: list[dict], shards: list[list[dict]]) -> list[dict]:
 
 
 def _read(p: str) -> list[dict]:
-    return [json.loads(l) for l in Path(p).read_text().splitlines() if l.strip()]
+    return [json.loads(ln) for ln in Path(p).read_text().splitlines() if ln.strip()]
 
 
 def main() -> int:

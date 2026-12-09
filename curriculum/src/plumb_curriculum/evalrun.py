@@ -10,7 +10,7 @@ and a mismatch (or a missing stamp) is an error, not a warning.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from plumb_forge.score import summarize
@@ -76,7 +76,7 @@ def build_artifact(run: str, base_model: str, adapter: str | None,
     return {
         "run": run, "base_model": base_model, "adapter": adapter,
         VERSION_KEY: BENCHMARK_VERSION,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "n": len(all_outputs), "metrics": summarize(all_results),
         "per_prediction": all_outputs, "results_accum": all_results,
     }

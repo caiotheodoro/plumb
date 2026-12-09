@@ -29,7 +29,7 @@ import platform
 import resource
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +49,7 @@ RECIPE = {"d_model": 64, "layers": 2, "heads": 4, "feed_forward": 128,
 
 
 def _utc() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _hardware() -> str:
@@ -97,8 +97,9 @@ def _load(path: Path):
 
 
 def _file_record(path: Path, tasks) -> dict:
-    from plumb_eval import floors as F
     from plumb_forge.version import tasks_version
+
+    from plumb_eval import floors as F
     return {"file": path.name, "n": len(tasks),
             "bytes": path.stat().st_size,
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
@@ -115,10 +116,11 @@ def _train_paths(data_dir: Path) -> dict:
 
 
 def cmd_data(opts) -> int:
-    from plumb_eval import gap
     from plumb_forge import contamination
     from plumb_forge.generate import benchmark_tasks
     from plumb_forge.verify import verify
+
+    from plumb_eval import gap
     ef = Effort(threads=1)
     data_dir = Path(opts.data_dir)
     a, b = gap.benchmark_pair(data_dir, expect=gap.committed_digests())
@@ -161,13 +163,12 @@ def cmd_train(opts) -> int:
     import torch
     import torch.nn as nn
     torch.set_num_threads(opts.threads)
-    from plumb_eval import gap
-    from plumb_forge.schema import ExceptionType
+    from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES
     from plumb_forge.score import summarize
     from plumb_forge.verify import types_of, verify
-    from plumb_eval.trained import score_masks
 
-    from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES
+    from plumb_eval import gap
+    from plumb_eval.trained import score_masks
     TYPES = list(HISTORICAL_EXCEPTION_TYPES)
     data_dir = Path(opts.data_dir)
     data = json.loads((ART / "DATA.json").read_text())
@@ -187,12 +188,12 @@ def cmd_train(opts) -> int:
         x = np.asarray(x, dtype=np.float64) * c
         return np.sign(x) * np.log1p(np.abs(x))
 
-    def line_feats(l, c):
-        pr = c.prior_cumulative.get(l.description, 0.0)
-        money = [l.contract_amount, l.this_period, l.cumulative, l.balance, pr]
+    def line_feats(ln, c):
+        pr = c.prior_cumulative.get(ln.description, 0.0)
+        money = [ln.contract_amount, ln.this_period, ln.cumulative, ln.balance, pr]
         # residuals in cents, so a one-cent error is visible after the log
-        diffs = [l.cumulative - l.contract_amount, l.this_period - (l.cumulative - pr)]
-        return list(slog(money)) + [l.percent_complete] + list(slog(diffs, 100.0))
+        diffs = [ln.cumulative - ln.contract_amount, ln.this_period - (ln.cumulative - pr)]
+        return list(slog(money)) + [ln.percent_complete] + list(slog(diffs, 100.0))
 
     def summ_feats(t):
         p, c = t.payapp, t.context
@@ -201,7 +202,7 @@ def cmd_train(opts) -> int:
                           p.prior_payments, p.current_due, c.waiver_amount,
                           co.approved_amount, co.applied_amount])) + [
             c.retainage_pct, len(p.lines),
-            len(p.lines) - len({l.description for l in p.lines})]
+            len(p.lines) - len({ln.description for ln in p.lines})]
 
     def tens(ts):
         n = len(ts)
@@ -213,8 +214,8 @@ def cmd_train(opts) -> int:
         for i, t in enumerate(ts):
             nl = len(t.payapp.lines)
             assert nl <= K
-            for j, l in enumerate(t.payapp.lines):
-                L[i, j] = line_feats(l, t.context)
+            for j, ln in enumerate(t.payapp.lines):
+                L[i, j] = line_feats(ln, t.context)
                 M[i, j] = True
                 FI[i, j] = j
                 BI[i, j] = nl - 1 - j

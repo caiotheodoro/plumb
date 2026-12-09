@@ -13,6 +13,19 @@ env:
   UV_PYTHON: "3.12"
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [forge, model, eval, curriculum]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: lint and typecheck
+        working-directory: ${{ matrix.package }}
+        run: uv sync --extra dev && uv run ruff check . && uv run mypy
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -33,20 +46,15 @@ jobs:
 
   artifacts-are-fresh:
     # Committed result files must equal a fresh run. No model, no network
-    # beyond package install.
-    runs-on: ubuntu-latest
+    # beyond package install. Linux and macOS both run the one-command path.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
-      - run: make sync
-      - run: make floors-check
-      - run: make path-a-check
-      - run: make gap-check
-      - run: make trained-baseline-check
-      - run: make lm-row-check
-      - run: make v04-check
-      - run: make lm-controls-check
-      - run: make leak-audit-check
-      - run: make status-check
+      - run: make reproduce

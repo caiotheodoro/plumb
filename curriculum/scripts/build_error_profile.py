@@ -22,7 +22,7 @@ def profile_from_eval(artifact: dict) -> dict:
     if len(preds) != len(rows):
         raise SystemExit(f"per_prediction ({len(preds)}) != results_accum ({len(rows)})")
     stats: dict[int, list[int]] = defaultdict(lambda: [0, 0])
-    for pred, row in zip(preds, rows):
+    for pred, row in zip(preds, rows, strict=False):
         k = int(pred.get("n_exp", 0))
         solved = row.get("caught", 0) == row.get("total", 0) and row.get("fp", 0) == 0
         stats[k][1] += 1

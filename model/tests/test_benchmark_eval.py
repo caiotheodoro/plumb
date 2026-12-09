@@ -5,10 +5,10 @@ import random
 from pathlib import Path
 
 import pytest
-
 from plumb_forge import BENCHMARK_VERSION
 from plumb_forge.generate import task
 from plumb_forge.version import BenchmarkVersionError
+
 from plumb_model.benchmark_eval import (
     APIProvider,
     BenchmarkInputError,
@@ -210,7 +210,7 @@ def test_api_provider_payload_and_post_hook(monkeypatch):
 def test_api_provider_raises_without_endpoint(monkeypatch):
     import pytest
 
-    from plumb_model.config import build_config, reset_config
+    from plumb_model.config import reset_config
 
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
     monkeypatch.delenv("QWEN_BASE_URL", raising=False)
@@ -295,7 +295,9 @@ def test_render_official_scores_extraction_against_the_locked_scan(tmp_path):
     images are different by construction (the view exists because the scan
     was unreadable), so their sha256s must differ."""
     import hashlib
-    from plumb_forge.generate import render_app, _raw_pixels
+
+    from plumb_forge.generate import _raw_pixels, render_app
+
     from plumb_model.extract import extract_image_png
 
     t = task(random.Random(11), seed=11, n_exceptions=1)
@@ -335,7 +337,7 @@ def test_normalization_bridge_handles_frontier_vocabulary():
     was dropped before scoring, producing a fake 0.0 recall. Severity was the
     main culprit: 'major'/'minor' had no alias, so a correctly-typed
     exception was discarded."""
-    from plumb_model.benchmark_eval import normalize_type, normalize_severity
+    from plumb_model.benchmark_eval import normalize_severity, normalize_type
 
     assert normalize_severity("major") == "HIGH"
     assert normalize_severity("minor") == "LOW"

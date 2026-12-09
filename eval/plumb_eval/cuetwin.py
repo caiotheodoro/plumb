@@ -19,10 +19,11 @@ v0.4 task.
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
-from plumb_forge.schema import ExceptionType as T, Task
-from plumb_forge.verify import retainage_due, verify, verify_task
+from plumb_forge.schema import ExceptionType as T
+from plumb_forge.schema import Task
+from plumb_forge.verify import retainage_due, verify
 from plumb_forge.version import CUE_TWIN_VERSION, tasks_version
 
 from . import floors as F
@@ -108,7 +109,7 @@ def _best_stump(values: dict[str, list[float]], y: list[bool]) -> dict:
     n_pos, n_neg = sum(y), len(y) - sum(y)
     best = {"field": None, "threshold": None, "abs_tpr_minus_fpr": 0.0}
     for name, xs in values.items():
-        order = sorted(zip(xs, y))
+        order = sorted(zip(xs, y, strict=False))
         tp = fp = 0  # counts with value <= current cut
         for i, (x, lab) in enumerate(order):
             tp += lab
@@ -189,18 +190,18 @@ def rounding_audit(tasks: list[Task]) -> dict:
 def cue_seed_audit(a: list[Task], b: list[Task]) -> dict:
     """What differs between a v0.3 task and its v0.4 twin."""
     def lines(t):
-        return [l.model_dump() for l in t.payapp.lines]
+        return [ln.model_dump() for ln in t.payapp.lines]
     return {
         "tasks_with_identical_schedule_lines":
-            sum(1 for x, y in zip(a, b) if lines(x) == lines(y)),
+            sum(1 for x, y in zip(a, b, strict=False) if lines(x) == lines(y)),
         "tasks_with_identical_g702_summary":
-            sum(1 for x, y in zip(a, b)
+            sum(1 for x, y in zip(a, b, strict=False)
                 if (x.payapp.completed_stored, x.payapp.less_retainage,
                     x.payapp.prior_payments, x.payapp.current_due)
                 == (y.payapp.completed_stored, y.payapp.less_retainage,
                     y.payapp.prior_payments, y.payapp.current_due)),
         "g702_summaries_that_differ_and_are_half_cent_ties":
-            sum(1 for x, y in zip(a, b)
+            sum(1 for x, y in zip(a, b, strict=False)
                 if (x.payapp.less_retainage, x.payapp.current_due)
                 != (y.payapp.less_retainage, y.payapp.current_due)
                 and retainage_due(y.payapp.completed_stored,

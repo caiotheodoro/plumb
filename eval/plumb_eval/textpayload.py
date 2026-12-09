@@ -79,13 +79,13 @@ def render_payload(task: Task) -> str:
         "no | description | contract | percent_complete | prior_cumulative "
         "| this_period | cumulative | balance",
     ]
-    for i, l in enumerate(p.lines, 1):
-        prior = c.prior_cumulative.get(l.description)
+    for i, ln in enumerate(p.lines, 1):
+        prior = c.prior_cumulative.get(ln.description)
         out.append(
-            f"{i} | {l.description} | {_m(l.contract_amount)} | "
-            f"{l.percent_complete:.3f} | "
-            f"{'n/a' if prior is None else _m(prior)} | {_m(l.this_period)} "
-            f"| {_m(l.cumulative)} | {_m(l.balance)}")
+            f"{i} | {ln.description} | {_m(ln.contract_amount)} | "
+            f"{ln.percent_complete:.3f} | "
+            f"{'n/a' if prior is None else _m(prior)} | {_m(ln.this_period)} "
+            f"| {_m(ln.cumulative)} | {_m(ln.balance)}")
     out += ["", "CHANGE ORDERS"]
     if c.change_orders:
         out += [f"CO {co.number} | approved {_m(co.approved_amount)} | "

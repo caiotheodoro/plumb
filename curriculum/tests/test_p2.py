@@ -5,12 +5,12 @@ from __future__ import annotations
 import json
 
 from click.testing import CliRunner
+from plumb_forge.schema import ExceptionType, Task
 
 from plumb_curriculum.buffer import BufferEntry
 from plumb_curriculum.cli import cli
 from plumb_curriculum.reward import render
 from plumb_curriculum.schema import Proposal
-from plumb_forge.schema import ExceptionType, Task
 
 
 def _buffer(tmp_path, n=4) -> str:
@@ -50,7 +50,7 @@ def test_export_no_leak(tmp_path):
                               "--out", out])
     assert res.exit_code == 0, res.output
     assert "leak vs benchmark: 0" in res.output
-    tasks = [Task.model_validate_json(l) for l in open(out) if l.strip()]
+    tasks = [Task.model_validate_json(ln) for ln in open(out) if ln.strip()]
     assert len(tasks) == 4
     assert all(t.partition == "train" for t in tasks)
 
@@ -80,7 +80,7 @@ def test_grow_mock(tmp_path):
                               "--base-seed", "60000", "--buffer", buf])
     assert res.exit_code == 0, res.output
     with open(buf) as f:
-        n = sum(1 for l in f if l.strip())
+        n = sum(1 for ln in f if ln.strip())
     assert n > 0
     first = json.loads(open(buf).readline())
     assert "proposal" in first and "task" in first

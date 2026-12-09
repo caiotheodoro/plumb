@@ -11,9 +11,9 @@ from __future__ import annotations
 import json
 import logging
 
-from pydantic import BaseModel, Field
-
+from PIL import Image
 from plumb_forge.schema import ExceptionType
+from pydantic import BaseModel, Field
 
 from .schema import _json_candidates
 
@@ -33,7 +33,7 @@ def resize_image(image, side: int = IMAGE_MAX_SIDE):
     return image.resize((max(1, int(w * scale)), max(1, int(h * scale))))
 
 
-def render_extract_view(payapp, ctx) -> "Image.Image":
+def render_extract_view(payapp, ctx) -> Image.Image:
     """Clean large-type G702/G703 for the extractor.
 
     Official `render_app` is 760x900 / 14px + scan noise — that image stays

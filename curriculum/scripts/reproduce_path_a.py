@@ -26,10 +26,16 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "forge" / "src"))
 sys.path.insert(0, str(ROOT / "curriculum" / "src"))
 
-from plumb_curriculum.intervals import (  # noqa: E402
-    DEFAULT_RESAMPLES, DEFAULT_SEED, PAIRED_KEYS, bootstrap_metrics, holm,
-    paired_bootstrap)
 from plumb_forge.score import summarize  # noqa: E402
+
+from plumb_curriculum.intervals import (  # noqa: E402
+    DEFAULT_RESAMPLES,
+    DEFAULT_SEED,
+    PAIRED_KEYS,
+    bootstrap_metrics,
+    holm,
+    paired_bootstrap,
+)
 
 ART = ROOT / "docs" / "artifacts" / "path_a"
 ARMS = ("handseeded", "ornith", "blended")

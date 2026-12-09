@@ -1,0 +1,13 @@
+{
+  "adapters": [
+    {
+      "arm": "fixture",
+      "hub_repo": "fixture/local",
+      "revision": "fixture",
+      "sha256": "bc5206e9c905ce43021d25ca470cdf73418d18a26f5dbf0a59df9ba190dd09b2",
+      "weight_file": "dummy.adapter.bin"
+    }
+  ],
+  "schema": "plumb.adapter_manifest.fixture/0",
+  "status": "fixture_only_not_a_published_adapter"
+}

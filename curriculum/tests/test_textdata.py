@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 
 import pytest
+from plumb_forge.schema import ExceptionType
 
+from plumb_curriculum.reward import render as render_proposal
+from plumb_curriculum.schema import Proposal
 from plumb_curriculum.textdata import (
     SYSTEM_PROMPT_TEXT,
     assistant_json,
@@ -15,9 +17,6 @@ from plumb_curriculum.textdata import (
     build_eval_records,
     render_text,
 )
-from plumb_curriculum.reward import render as render_proposal
-from plumb_curriculum.schema import Proposal
-from plumb_forge.schema import ExceptionType
 
 
 def _task(seed=700, injections=(ExceptionType.MATH_ERROR,), difficulty=0.5):
@@ -35,7 +34,7 @@ def test_render_text_contains_key_fields():
     assert "SCHEDULE OF VALUES" in txt
     assert "CONTRACT CONTEXT" in txt
     assert "$" in txt
-    assert any(l.description for l in t.payapp.lines)  # lines rendered
+    assert any(ln.description for ln in t.payapp.lines)  # lines rendered
 
 
 def test_render_text_is_deterministic():
@@ -112,14 +111,14 @@ def test_build_eval_records_regolds_a_v01_file(tmp_path):
 
     v02 = _bench()
     v01 = [_as_v01(t) for t in v02]
-    n_stale = sum(a.expected != b.expected for a, b in zip(v01, v02))
+    n_stale = sum(a.expected != b.expected for a, b in zip(v01, v02, strict=False))
     assert n_stale > 0, "fixture must contain stale gold"
 
     src = tmp_path / "bench_v01.jsonl"
     src.write_text("".join(t.model_dump_json() + "\n" for t in v01))
     out = tmp_path / "eval" / "benchmark.jsonl"
     st = build_eval_records(src, out)
-    recs = [json.loads(l) for l in open(out)]
+    recs = [json.loads(ln) for ln in open(out)]
 
     assert st["regolded"] == n_stale and st["n"] == len(v02)
     got = [Verdict.model_validate(r["expected_forge"]) for r in recs]
@@ -134,9 +133,9 @@ def test_build_eval_records_regolds_a_v01_file(tmp_path):
     # figure exact to the cent scores 1.0 on the built records and < 1.0
     # against the stale gold this function used to copy through.
     exact = [verify(t.payapp, t.context) for t in v01]
-    on_built = summarize([score_predictions(g, p) for g, p in zip(got, exact)])
+    on_built = summarize([score_predictions(g, p) for g, p in zip(got, exact, strict=False)])
     on_stale = summarize([score_predictions(t.expected, p)
-                          for t, p in zip(v01, exact)])
+                          for t, p in zip(v01, exact, strict=False)])
     assert on_built["corrected_figure_exact_match"] == 1.0
     assert on_stale["corrected_figure_exact_match"] < 1.0
 
@@ -147,7 +146,7 @@ def test_build_eval_records_is_a_noop_on_v02_gold(tmp_path):
     src.write_text("".join(t.model_dump_json() + "\n" for t in v02))
     st = build_eval_records(src, tmp_path / "out.jsonl")
     assert st["regolded"] == 0
-    recs = [json.loads(l) for l in open(tmp_path / "out.jsonl")]
+    recs = [json.loads(ln) for ln in open(tmp_path / "out.jsonl")]
     assert [r["expected_forge"] for r in recs] == \
         [t.expected.model_dump(mode="json") for t in v02]
 
@@ -179,16 +178,17 @@ def test_build_eval_records_refuses_to_relabel(tmp_path):
 # --- position twin (benchmark v0.3): records carry the file's own version ---
 
 def test_position_twin_records_are_stamped_v03_and_refused_by_path_a(tmp_path):
-    from plumb_curriculum.evalrun import load_eval_records
     from plumb_forge.generate import benchmark_tasks
     from plumb_forge.version import BenchmarkVersionError
+
+    from plumb_curriculum.evalrun import load_eval_records
     twin = benchmark_tasks(777, 4, position_seed=303)
     src = tmp_path / "twin.jsonl"
     src.write_text("".join(t.model_dump_json() + "\n" for t in twin))
     out = tmp_path / "out.jsonl"
     st = build_eval_records(src, out)
     assert st["benchmark_version"] == "0.3" and st["regolded"] == 0
-    assert all(json.loads(l)["benchmark_version"] == "0.3" for l in open(out))
+    assert all(json.loads(ln)["benchmark_version"] == "0.3" for ln in open(out))
     # Path A artifacts are pinned to v0.2: a v0.3 records file is not scored
     # into them silently.
     with pytest.raises(BenchmarkVersionError, match="v0.3"):
@@ -225,7 +225,10 @@ def test_compare_curricula_refuses_mixed_benchmark_versions(tmp_path):
         return subprocess.run([sys.executable, str(script), "--eval-dir",
                                str(tmp_path), "--runs", *runs],
                               capture_output=True, text=True)
-    write("a", "0.2"); write("b", "0.2"); write("c", "0.3"); write("d", None)
+    write("a", "0.2")
+    write("b", "0.2")
+    write("c", "0.3")
+    write("d", None)
     ok = run("a", "b")
     assert ok.returncode == 0 and "benchmark version: 0.2" in ok.stdout
     for other in ("c", "d"):

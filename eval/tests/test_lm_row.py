@@ -6,11 +6,11 @@ import re
 from pathlib import Path
 
 import pytest
+from plumb_forge.schema import Verdict
+from plumb_forge.verify import verify
 
 from plumb_eval import floors as F
 from plumb_eval import lmrow, recorder, rule_program, textpayload
-from plumb_forge.schema import Verdict
-from plumb_forge.verify import verify
 
 ROOT = Path(__file__).resolve().parents[2]
 N = 120
@@ -62,8 +62,8 @@ def test_payload_carries_every_field_the_oracle_reads(fixed, twin):
 def test_payload_prints_descriptions_untruncated(fixed):
     for t in fixed[:40]:
         text = textpayload.render_payload(t)
-        for l in t.payapp.lines:
-            assert f"| {l.description} |" in text
+        for ln in t.payapp.lines:
+            assert f"| {ln.description} |" in text
 
 
 def test_system_prompt_names_every_type_with_its_severity():
@@ -201,7 +201,8 @@ def test_strict_loading(tmp_path, rows):
         recorder.load_records(p)
     with pytest.raises(recorder.RecordError, match="duplicate"):
         recorder.load_records(_write(p, [good[0], good[0]]))
-    short = dict(good[1]); del short["raw_completion"]
+    short = dict(good[1])
+    del short["raw_completion"]
     with pytest.raises(recorder.RecordError, match="missing keys"):
         recorder.load_records(_write(p, [good[0], short]))
     with pytest.raises(recorder.RecordError, match="second model"):
@@ -320,7 +321,8 @@ def _load_script(name):
 def test_shard_merge_orders_and_refuses():
     m = _load_script("lm_merge_shards")
     prompts = [{"prompt_sha256": h} for h in "abcd"]
-    rec = lambda h, **kw: {"prompt_sha256": h, "threads": 4, **kw}
+    def rec(h, **kw):
+        return {"prompt_sha256": h, "threads": 4, **kw}
     assert [r["prompt_sha256"] for r in m.merge(
         prompts, [[rec("c"), rec("a")], [rec("b")]])] == ["a", "b", "c"]
     with pytest.raises(ValueError, match="two records"):
@@ -339,7 +341,8 @@ def test_thread_count_changes_one_greedy_answer_of_four():
     main = d / "lm_zero_shot" / "completions.qwen2.5-3b-instruct-q4_k_m.jsonl"
     if not main.exists():
         pytest.skip("the R12 completions are not committed yet")
-    read = lambda p: [json.loads(l) for l in p.read_text().splitlines()]
+    def read(p):
+        return [json.loads(ln) for ln in p.read_text().splitlines()]
     reg = {r["prompt_sha256"]: r for r in read(main)}
     one = read(d / "lm_thread_check" / "one_thread.reanswered.jsonl")
     assert len(one) == 4 and all(r["threads"] == 1 for r in one)

@@ -18,8 +18,8 @@ from __future__ import annotations
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
-from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Exception_, Verdict
+from plumb_forge.schema import ExceptionType as T
 from plumb_forge.verify import _SEV
 
 CENT = Decimal("0.01")
@@ -73,21 +73,21 @@ def parse_payload(text: str) -> dict:
 def check_payload(text: str) -> Verdict:
     a = parse_payload(text)
     out: list[Exception_] = []
-    for l in a["lines"]:
-        prior = l["prior"] if l["prior"] is not None else Decimal(0)
+    for ln in a["lines"]:
+        prior = ln["prior"] if ln["prior"] is not None else Decimal(0)
         # Two checks, two exceptions: the oracle reports each failed
         # identity on a line separately.
-        if abs(l["this_period"] - (l["cumulative"] - prior)) > TOL:
-            out.append(_exc(T.MATH_ERROR, l["description"]))
-        if abs(l["balance"] - (l["contract"] - l["cumulative"])) > TOL:
-            out.append(_exc(T.MATH_ERROR, l["description"]))
-        if l["cumulative"] > l["contract"] + TOL:
-            out.append(_exc(T.OVERPAYMENT, l["description"]))
-        if l["percent"] > 1:
-            out.append(_exc(T.PERCENT_OVERSTATED, l["description"]))
-    if abs(sum(l["contract"] for l in a["lines"]) - a["contract_sum"]) > TOL:
+        if abs(ln["this_period"] - (ln["cumulative"] - prior)) > TOL:
+            out.append(_exc(T.MATH_ERROR, ln["description"]))
+        if abs(ln["balance"] - (ln["contract"] - ln["cumulative"])) > TOL:
+            out.append(_exc(T.MATH_ERROR, ln["description"]))
+        if ln["cumulative"] > ln["contract"] + TOL:
+            out.append(_exc(T.OVERPAYMENT, ln["description"]))
+        if ln["percent"] > 1:
+            out.append(_exc(T.PERCENT_OVERSTATED, ln["description"]))
+    if abs(sum(ln["contract"] for ln in a["lines"]) - a["contract_sum"]) > TOL:
         out.append(_exc(T.TOTAL_MISMATCH, "G702 (1)"))
-    if abs(sum(l["cumulative"] for l in a["lines"]) - a["completed"]) > TOL:
+    if abs(sum(ln["cumulative"] for ln in a["lines"]) - a["completed"]) > TOL:
         out.append(_exc(T.TOTAL_MISMATCH, "G702 (2)"))
     want = (a["completed"] * a["rate"]).quantize(CENT, ROUND_HALF_UP)
     if abs(a["retainage"] - want) > TOL:
@@ -98,8 +98,8 @@ def check_payload(text: str) -> Verdict:
         if applied > approved + TOL:
             out.append(_exc(T.CO_EXCEEDED, f"CO {number}"))
     seen: dict[str, int] = {}
-    for l in a["lines"]:
-        seen[l["description"]] = seen.get(l["description"], 0) + 1
+    for ln in a["lines"]:
+        seen[ln["description"]] = seen.get(ln["description"], 0) + 1
     out += [_exc(T.DOUBLE_COUNT, d) for d, k in seen.items() if k > 1]
     if a["due"] > a["waiver"] + TOL:
         out.append(_exc(T.WAIVER_MISSING, "waivers"))

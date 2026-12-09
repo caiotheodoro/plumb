@@ -18,7 +18,7 @@ import json
 import os
 import random
 
-from plumb_forge.schema import Task, Verdict
+from plumb_forge.schema import Task
 
 
 def _clip(x: float, lo: float = 0.05, hi: float = 1.0) -> float:

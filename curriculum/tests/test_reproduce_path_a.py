@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 
 import pytest
+from plumb_forge.score import summarize
 
 from plumb_curriculum.intervals import holm, paired_bootstrap
-from plumb_forge.score import summarize
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location(

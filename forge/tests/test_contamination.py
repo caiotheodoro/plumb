@@ -50,8 +50,8 @@ def test_one_cent_copy_is_a_near_duplicate_not_an_exact_one():
 
 def test_renamed_copy_is_caught_by_the_money_rule():
     t = C.plant_one_cent_copy(EVAL[0])
-    for i, l in enumerate(t.payapp.lines):
-        l.description = f"Item {i}"
+    for i, ln in enumerate(t.payapp.lines):
+        ln.description = f"Item {i}"
     t.context.state = "ZZ"
     t.difficulty = round(1.0 - t.difficulty, 2)
     assert C.structural_key(t) != C.structural_key(EVAL[0])
@@ -91,17 +91,17 @@ def test_composite_copy_beyond_tolerance_is_not_flagged():
     """Reordering must not collapse genuinely different tasks: a renamed,
     reordered task whose amounts moved past tol is not a near-duplicate."""
     t = C.plant_composite_copy(EVAL[0], seed=0)
-    for l in t.payapp.lines:
-        l.contract_amount += 10 * C.DEFAULT_TOL
-        l.balance += 10 * C.DEFAULT_TOL
+    for ln in t.payapp.lines:
+        ln.contract_amount += 10 * C.DEFAULT_TOL
+        ln.balance += 10 * C.DEFAULT_TOL
     assert C.near_duplicates([t], EVAL[:1]) == []
 
 
 def test_far_perturbation_is_not_flagged_by_the_money_rule():
     t = EVAL[0].model_copy(deep=True)
-    for i, l in enumerate(t.payapp.lines):
-        l.description = f"Item {i}"
-        l.contract_amount += 10 * C.DEFAULT_TOL
+    for i, ln in enumerate(t.payapp.lines):
+        ln.description = f"Item {i}"
+        ln.contract_amount += 10 * C.DEFAULT_TOL
     assert C.near_duplicates([t], EVAL[:1]) == []
 
 
@@ -165,7 +165,7 @@ def _legacy_sorted_close(a, b, tol=C.DEFAULT_TOL):
     """R34's rejected sorted-position comparison, retained here only to prove
     that the adversarial fixture exercises the class it regressions against."""
     x, y = C.money_vector(a), C.money_vector(b)
-    return len(x) == len(y) and all(abs(u - v) <= tol for u, v in zip(x, y))
+    return len(x) == len(y) and all(abs(u - v) <= tol for u, v in zip(x, y, strict=False))
 
 
 def test_structural_only_generation_preserves_the_contamination_draw():

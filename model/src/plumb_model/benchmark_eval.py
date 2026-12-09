@@ -27,6 +27,7 @@ import urllib.request
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 from .config import get_config
 from .dataset_builder import USER_PROMPT
@@ -180,6 +181,7 @@ def _default_post(url: str, headers: dict, body: dict, timeout: int = 0,
                 time.sleep(2 ** attempt)
                 continue
             raise
+    assert last is not None
     raise last
 
 
@@ -251,28 +253,29 @@ class APIProvider(Provider):
     def _payload_text(self, task) -> dict:
         lines = []
         p, c = task.payapp, task.context
-        f = lambda v: f"{v:.2f}"  # full currency precision, no %g truncation
+        def money(v):
+            return f"{v:.2f}"  # full currency precision, no %g truncation
         lines.append("G702 APPLICATION AND CERTIFICATION FOR PAYMENT")
-        lines.append(f"1. Original contract sum: {f(c.contract_sum)}")
-        lines.append(f"2. Total completed + stored: {f(p.completed_stored)}")
-        lines.append(f"4. Less retainage: {f(p.less_retainage)}")
-        lines.append(f"6. Less prior payments: {f(p.prior_payments)}")
-        lines.append(f"8. Current payment due: {f(p.current_due)}")
+        lines.append(f"1. Original contract sum: {money(c.contract_sum)}")
+        lines.append(f"2. Total completed + stored: {money(p.completed_stored)}")
+        lines.append(f"4. Less retainage: {money(p.less_retainage)}")
+        lines.append(f"6. Less prior payments: {money(p.prior_payments)}")
+        lines.append(f"8. Current payment due: {money(p.current_due)}")
         lines.append(f"State: {c.state}  retainage %: {c.retainage_pct:.4f}  "
-                     f"waiver coverage: {f(c.waiver_amount)}")
+                     f"waiver coverage: {money(c.waiver_amount)}")
         lines.append("")
         lines.append("G703 SCHEDULE OF VALUES")
-        for i, l in enumerate(p.lines):
-            prior = c.prior_cumulative.get(l.description, 0.0)
+        for i, line in enumerate(p.lines):
+            prior = c.prior_cumulative.get(line.description, 0.0)
             lines.append(
-                f"{i+1}. {l.description}: contract={f(l.contract_amount)} "
-                f"%complete={l.percent_complete:.4f} this-period={f(l.this_period)} "
-                f"cumulative={f(l.cumulative)} balance={f(l.balance)} "
-                f"prior-cumulative={f(prior)}")
+                f"{i+1}. {line.description}: contract={money(line.contract_amount)} "
+                f"%complete={line.percent_complete:.4f} this-period={money(line.this_period)} "
+                f"cumulative={money(line.cumulative)} balance={money(line.balance)} "
+                f"prior-cumulative={money(prior)}")
         lines.append("")
         for co in c.change_orders:
-            lines.append(f"Change order {co.number}: approved={f(co.approved_amount)} "
-                         f"applied={f(co.applied_amount)}")
+            lines.append(f"Change order {co.number}: approved={money(co.approved_amount)} "
+                         f"applied={money(co.applied_amount)}")
         text = "\n".join(lines)
         return {
             "model": self.name,
@@ -346,14 +349,15 @@ class LocalHFProvider(Provider):
         self.model_name = model_name
         self.adapter_path = adapter_path
         self.mode = mode
-        self._pipe = None
+        self._pipe: tuple[Any, Any] | None = None
 
     def predict(self, task, img_bytes: bytes) -> str:
         if self._pipe is None:
             self._pipe = self._load()
         model, processor = self._pipe
         from plumb_forge.schema import Task
-        t = task if isinstance(task, Task) else Task.model_validate(task)
+        if not isinstance(task, Task):
+            Task.model_validate(task)
         img = resize_image(self._to_pil(img_bytes), IMAGE_MAX_SIDE)
         # Same IMAGE_MAX_SIDE as train (Round 0: train/eval pixel mismatch
         # collapsed parse rate to ~0). Qwen2.5-VL: image + extract prompt.
@@ -383,13 +387,14 @@ class LocalHFProvider(Provider):
     @staticmethod
     def _to_pil(img_bytes: bytes):
         from io import BytesIO
+
         from PIL import Image
         return Image.open(BytesIO(img_bytes)).convert("RGB")
 
     def _load(self):
         try:
-            from transformers import AutoModelForImageTextToText, AutoProcessor
             from peft import PeftModel
+            from transformers import AutoModelForImageTextToText, AutoProcessor
         except ImportError as e:
             raise NotImplementedError(
                 "LocalHFProvider needs torch+transformers+peft (install via "
@@ -559,8 +564,9 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
     Returns summary/scored_now.
     """
     from plumb_forge.generate import render_app
-    from .extract import extract_image_png
     from plumb_forge.score import score_predictions, summarize
+
+    from .extract import extract_image_png
 
     tasks = _load_tasks_jsonl(tasks_jsonl)
     task_ids: set[str] = set()

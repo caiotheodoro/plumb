@@ -21,9 +21,8 @@ from __future__ import annotations
 import json
 import re
 
-from pydantic import BaseModel
-
 from plumb_forge.schema import Task
+from pydantic import BaseModel
 
 from .schema import Proposal
 

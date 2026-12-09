@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff==0.17.6", "mypy==2.4.1"]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,3 +26,31 @@ package = true
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+check_untyped_defs = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+
+[tool.ruff.lint.per-file-ignores]
+"src/plumb_forge/schema.py" = ["UP042"]  # str Enum is the serialization API
+# v0.6 scan-packet modules are frozen terminal evidence. Cosmetic edits alter
+# recorded source hashes without changing the stopped measurement, so legacy
+# style findings are consciously excluded here rather than rewriting frozen code.
+"scripts/v06*.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_*.py" = ["E", "F", "W", "I", "B", "UP"]
+
+[[tool.mypy.overrides]]
+module = ["plumb_forge.v06_analysis", "plumb_forge.v06_generate", "plumb_forge.v06_leak", "plumb_forge.v06_oracle", "plumb_forge.v06_oracle_independent", "plumb_forge.v06_render", "plumb_forge.v06_score", "plumb_forge.v06_spec", "plumb_forge.v06_validate"]
+ignore_errors = true  # frozen v0.6 terminal-evidence modules; refactor blocked until v06-frozen-code exists

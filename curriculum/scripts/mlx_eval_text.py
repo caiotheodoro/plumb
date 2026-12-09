@@ -43,14 +43,12 @@ def main() -> int:
     from mlx_lm.generate import generate
     from mlx_lm.lora import load
     from mlx_lm.sample_utils import make_sampler
-
-    from plumb_model.benchmark_eval import to_forge_verdict
-    from plumb_model.schema import parse as parse_verdict
     from plumb_forge.schema import Verdict
     from plumb_forge.score import score_predictions
-    from plumb_curriculum.evalrun import (
-        build_artifact, load_eval_records, load_resume, prediction_row,
-        scored_row)
+    from plumb_model.benchmark_eval import to_forge_verdict
+    from plumb_model.schema import parse as parse_verdict
+
+    from plumb_curriculum.evalrun import build_artifact, load_eval_records, load_resume, prediction_row, scored_row
     from plumb_curriculum.textdata import SYSTEM_PROMPT_TEXT
 
     # Raises if the records are not stamped with the current benchmark

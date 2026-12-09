@@ -26,9 +26,9 @@ sys.path.insert(0, str(ROOT / "eval"))
 sys.path.insert(0, str(ROOT / "eval" / "scripts"))
 
 from plumb_forge.schema import Task  # noqa: E402
+from v04_audit import v04_tasks  # noqa: E402
 
 from plumb_eval import controls, gap, lmrow, pilot, recorder, textpayload  # noqa: E402
-from v04_audit import v04_tasks  # noqa: E402
 
 ZS = ROOT / "docs" / "artifacts" / "lm_zero_shot"
 PL = ROOT / "docs" / "artifacts" / "lm_pilot"

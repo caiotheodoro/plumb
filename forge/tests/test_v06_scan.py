@@ -6,9 +6,9 @@ from plumb_forge.v06_comparator import template_ocr_decimal_predict
 from plumb_forge.v06_generate import generate_v06_tasks
 from plumb_forge.v06_oracle import verify_v06
 from plumb_forge.v06_oracle_independent import verify_v06_independent
-from plumb_forge.v06_render import legibility_check, render_packet
-from plumb_forge.v06_spec import PAPER_TOKEN_BUDGET, MODEL, STOP_RULES
+from plumb_forge.v06_render import legibility_check
 from plumb_forge.v06_score import scan_context_only_predict
+from plumb_forge.v06_spec import MODEL, PAPER_TOKEN_BUDGET, STOP_RULES
 from plumb_forge.v06_validate import mutate_task
 
 

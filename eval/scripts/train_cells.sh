@@ -9,19 +9,19 @@
 # training had succeeded. Each child is waited individually here and any
 # nonzero exit propagates.
 #
-# TORCH_PY: interpreter with torch installed (trained_baseline.py train
+# TORCH_PY: command with torch installed (word splitting is intentional) (trained_baseline.py train
 # needs it; it is not a repo dependency). Invoked from the eval/ directory,
 # same as the Makefile recipe it serves.
 set -u
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$here/.." || exit 2
-TORCH_PY=${TORCH_PY:-python3}
+TORCH_PY=${TORCH_PY:-uv run --extra torch python}
 
 pids=""
 for a in pos nopos; do
   for t in fixed random; do
-    "$TORCH_PY" scripts/trained_baseline.py train --arch "$a" --train "$t" &
+    $TORCH_PY scripts/trained_baseline.py train --arch "$a" --train "$t" &
     pids="$pids $!"
   done
 done

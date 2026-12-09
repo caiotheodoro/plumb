@@ -20,8 +20,9 @@ sys.path.insert(0, str(ROOT / "forge" / "src"))
 sys.path.insert(0, str(ROOT / "eval"))
 sys.path.insert(0, str(ROOT / "eval" / "scripts"))
 
-from plumb_eval import gap, pilot  # noqa: E402
 from v04_audit import v04_tasks  # noqa: E402
+
+from plumb_eval import gap, pilot  # noqa: E402
 
 
 def benchmarks(data_dir: str) -> dict:

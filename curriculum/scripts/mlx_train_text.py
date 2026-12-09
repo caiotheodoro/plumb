@@ -58,8 +58,8 @@ def main() -> int:
 
     import mlx.core as mx
     from mlx_lm.lora import load, load_dataset, train_model
-    from mlx_lm.tuner.trainer import evaluate
     from mlx_lm.tuner.datasets import CacheDataset
+    from mlx_lm.tuner.trainer import evaluate
 
     n_train = sum(1 for _ in open(Path(opts.data_dir) / "train.jsonl"))
     iters = max(10, round(opts.epochs * n_train / opts.batch_size))

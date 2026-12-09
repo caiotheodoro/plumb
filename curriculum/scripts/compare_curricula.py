@@ -50,7 +50,8 @@ def main() -> int:
     print(f"{'run':12s} {'n':>5s} {'parse':>6s} {'sw-recall':>9s} {'high':>6s} "
           f"{'prec':>6s} {'exact':>6s}")
     for r in rows:
-        fmt = lambda v: f"{v:.3f}" if isinstance(v, float) else str(v if v is not None else "-")
+        def fmt(v):
+            return f"{v:.3f}" if isinstance(v, float) else str(v if v is not None else "-")
         print(f"{r['run']:12s} {r['n']:>5d} {fmt(r['parse_rate']):>6s} "
               f"{fmt(r['severity_weighted_recall']):>9s} {fmt(r['high_recall']):>6s} "
               f"{fmt(r['precision']):>6s} {fmt(r['corrected_figure_exact_match']):>6s}")

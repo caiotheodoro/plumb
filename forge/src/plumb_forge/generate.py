@@ -18,7 +18,7 @@ import io
 import json
 import random
 
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from . import rules
 from .schema import (
@@ -83,10 +83,10 @@ def _valid_app(rng: random.Random, difficulty: float, n_lines: int | None = None
             cumulative=cumulative,
             balance=round(contract - cumulative, 2),
         ))
-    state = rules.get(state) if state is not None else rules.get(rng.choice(rules.states()))
-    overall_done = sum(l.cumulative for l in lines) / contract_sum if contract_sum else 0.0
-    retainage_pct = rules.effective_retainage_pct(state, overall_done)
-    completed = round(sum(l.cumulative for l in lines), 2)
+    state_rule = rules.get(state) if state is not None else rules.get(rng.choice(rules.states()))
+    overall_done = sum(line.cumulative for line in lines) / contract_sum if contract_sum else 0.0
+    retainage_pct = rules.effective_retainage_pct(state_rule, overall_done)
+    completed = round(sum(line.cumulative for line in lines), 2)
     less_ret = round(completed * retainage_pct, 2)
     prior_payments = round(prior_total * rng.uniform(0.9, 1.0), 2)
     due = round(completed - less_ret - prior_payments, 2)
@@ -96,7 +96,7 @@ def _valid_app(rng: random.Random, difficulty: float, n_lines: int | None = None
                           retainage_pct=retainage_pct,
                           prior_cumulative=prior_cumulative,
                           change_orders=[co], waiver_amount=due,
-                          state=state.state, difficulty=difficulty)
+                          state=state_rule.state, difficulty=difficulty)
     payapp = PayApplication(lines=lines, completed_stored=completed,
                             less_retainage=less_ret, prior_payments=prior_payments,
                             current_due=due)
@@ -134,7 +134,7 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
     payapp, ctx = _valid_app(rng, difficulty, n_lines=n_lines, n_decoy=n_decoy,
                              state=state)
     inj = set(injections)
-    pristine = [l.model_copy() for l in payapp.lines]
+    pristine = [line.model_copy() for line in payapp.lines]
     i_math, i_over, i_pct, i_dup, at_dup = _positions(position_rng, len(payapp.lines))
 
     if ExceptionType.MATH_ERROR in inj and payapp.lines:
@@ -156,7 +156,7 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
         ctx.change_orders[0].applied_amount = round(ctx.change_orders[0].approved_amount * 1.2, 2)
 
     # Recompute G702 summary fields consistently (order matters).
-    completed = round(sum(l.cumulative for l in payapp.lines), 2)
+    completed = round(sum(line.cumulative for line in payapp.lines), 2)
     if ExceptionType.TOTAL_MISMATCH in inj:
         completed = round(completed + (CENT if difficulty >= 0.6 else 1000), 2)
     payapp.completed_stored = completed
@@ -390,14 +390,21 @@ def render_app(payapp: PayApplication, ctx: ContractContext) -> bytes:
     font = ImageFont.load_default(size=18)
     small = ImageFont.load_default(size=14)
     y = 20
-    d.text((20, y), "APPLICATION AND CERTIFICATION FOR PAYMENT (G702)", fill="black", font=font); y += 24
-    d.text((20, y), f"1. Original contract sum: {_money(ctx.contract_sum)}", fill="black", font=small); y += 18
-    d.text((20, y), f"2. Total completed + stored: {_money(payapp.completed_stored)}", fill="black", font=small); y += 18
-    d.text((20, y), f"4. Less retainage: {_money(payapp.less_retainage)}", fill="black", font=small); y += 18
-    d.text((20, y), f"6. Less prior payments: {_money(payapp.prior_payments)}", fill="black", font=small); y += 18
-    d.text((20, y), f"8. Current payment due: {_money(payapp.current_due)}", fill="black", font=small); y += 26
-    d.text((20, y), "SCHEDULE OF VALUES (G703)", fill="black", font=font); y += 22
-    for i, l in enumerate(payapp.lines):
+    d.text((20, y), "APPLICATION AND CERTIFICATION FOR PAYMENT (G702)", fill="black", font=font)
+    y += 24
+    d.text((20, y), f"1. Original contract sum: {_money(ctx.contract_sum)}", fill="black", font=small)
+    y += 18
+    d.text((20, y), f"2. Total completed + stored: {_money(payapp.completed_stored)}", fill="black", font=small)
+    y += 18
+    d.text((20, y), f"4. Less retainage: {_money(payapp.less_retainage)}", fill="black", font=small)
+    y += 18
+    d.text((20, y), f"6. Less prior payments: {_money(payapp.prior_payments)}", fill="black", font=small)
+    y += 18
+    d.text((20, y), f"8. Current payment due: {_money(payapp.current_due)}", fill="black", font=small)
+    y += 26
+    d.text((20, y), "SCHEDULE OF VALUES (G703)", fill="black", font=font)
+    y += 22
+    for _i, line in enumerate(payapp.lines):
         # Money is `:,.2f`, never `:g`. `:g` is 6 significant digits: it
         # dropped cents on every field over ~$10k and switched to scientific
         # notation over ~$1M, so the printed image did not carry the answer
@@ -407,9 +414,9 @@ def render_app(payapp: PayApplication, ctx: ContractContext) -> bytes:
         # is 21 and silently clipping it scores the model wrong on a field
         # it read correctly. Same fix as render_extract_view (Round 2f).
         d.text((20, y),
-               f"{l.description:22s} {_money(l.contract_amount):>{MONEY_COL}} "
-               f"{l.percent_complete:6.3f} {_money(l.this_period):>{MONEY_COL}} "
-               f"{_money(l.cumulative):>{MONEY_COL}} {_money(l.balance):>{MONEY_COL}}",
+               f"{line.description:22s} {_money(line.contract_amount):>{MONEY_COL}} "
+               f"{line.percent_complete:6.3f} {_money(line.this_period):>{MONEY_COL}} "
+               f"{_money(line.cumulative):>{MONEY_COL}} {_money(line.balance):>{MONEY_COL}}",
                fill="black", font=small)
         y += 16
     img = _augment(img, ctx)

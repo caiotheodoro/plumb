@@ -3,8 +3,8 @@
 from pathlib import Path
 
 from plumb_model.config import (
-    Config,
     DEFAULTS,
+    Config,
     build_config,
     get_config,
     load_env,

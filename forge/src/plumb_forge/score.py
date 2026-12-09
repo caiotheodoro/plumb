@@ -28,7 +28,7 @@ def _corrected_match(a: str, b: str, tol: float = 0.005) -> bool:
         return a.strip() == b.strip()
     if len(na) != len(nb):
         return False
-    return all(abs(x - y) <= tol for x, y in zip(na, nb))
+    return all(abs(x - y) <= tol for x, y in zip(na, nb, strict=False))
 
 
 def _caught(e, pred_types, pred_sev):
@@ -52,6 +52,7 @@ def score_predictions(expected: Verdict, predicted: Verdict | None) -> dict[str,
         return {"caught": 0.0, "total": total, "fp": 0.0, "parsed": 0.0,
                 "emitted": 0.0, "precision": 0.0, "high_total": high_total,
                 "high_caught": 0.0, "exact_total": exact_total, "exact_hit": 0.0}
+    assert predicted is not None
     pred = {(e.type, e.severity) for e in predicted.exceptions}
     pred_types = {t for t, _ in pred}
     pred_sev: dict = {}
@@ -157,7 +158,7 @@ def verdict_correct(row: dict[str, float]) -> float:
 def class_recall(expected: list[Verdict], predicted: list[Verdict | None],
                  cls: ExceptionType) -> float:
     denom = caught = 0
-    for e, p in zip(expected, predicted):
+    for e, p in zip(expected, predicted, strict=False):
         if cls in types_of(e):
             denom += 1
             if p is not None and cls in types_of(p):

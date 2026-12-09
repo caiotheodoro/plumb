@@ -52,7 +52,7 @@ def score_completions(completions: list[str], buffer: TaskBuffer,
     from .proposer import parse_proposal
     rewards: list[float] = []
     records: list[CurriculumRecord | None] = []
-    for text, seed in zip(completions, seeds):
+    for text, seed in zip(completions, seeds, strict=False):
         proposal = parse_proposal(text)
         r, rec = proposal_reward(proposal, buffer, policy=policy,
                                  rollouts=rollouts, seed=seed)
