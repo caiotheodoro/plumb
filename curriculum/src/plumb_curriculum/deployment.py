@@ -159,7 +159,7 @@ class DeploymentProfile:
         )
 
     @classmethod
-    def from_jsonl(cls, path: str) -> "DeploymentProfile":
+    def from_jsonl(cls, path: str) -> DeploymentProfile:
         tasks = []
         with open(path) as f:
             for line in f:

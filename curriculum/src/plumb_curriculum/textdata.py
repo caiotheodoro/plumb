@@ -57,11 +57,11 @@ def render_text(task: Task) -> str:
     """Structured-text rendering of a pay app (the Path-A 'image')."""
     payapp, ctx = task.payapp, task.context
     lines = []
-    for i, l in enumerate(payapp.lines, 1):
+    for i, line in enumerate(payapp.lines, 1):
         lines.append(
-            f"{i:<4} | {l.description[:20]:<20} | {l.contract_amount:>11,.2f} | "
-            f"{l.percent_complete:>10.3f} | {l.this_period:>11,.2f} | "
-            f"{l.cumulative:>11,.2f} | {l.balance:>11,.2f}")
+            f"{i:<4} | {line.description[:20]:<20} | {line.contract_amount:>11,.2f} | "
+            f"{line.percent_complete:>10.3f} | {line.this_period:>11,.2f} | "
+            f"{line.cumulative:>11,.2f} | {line.balance:>11,.2f}")
     prior = "; ".join(f"{k}={v:,.2f}" for k, v in sorted(ctx.prior_cumulative.items()))
     cos = "; ".join(f"{c.number} approved ${c.approved_amount:,.2f} "
                     f"applied ${c.applied_amount:,.2f}" for c in ctx.change_orders) or "none"

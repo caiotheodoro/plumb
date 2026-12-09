@@ -79,7 +79,7 @@ def test_twin_is_stamped_and_round_trips(twin):
 
 def test_twin_has_the_same_tasks_and_the_same_gold_types(fixed, twin):
     assert [t.task_id for t in fixed] == [t.task_id for t in twin]
-    for a, b in zip(fixed, twin):
+    for a, b in zip(fixed, twin, strict=False):
         assert Counter(e.type for e in a.expected.exceptions) == \
             Counter(e.type for e in b.expected.exceptions)
         assert a.expected.verdict == b.expected.verdict
@@ -89,7 +89,7 @@ def test_twin_has_the_same_tasks_and_the_same_gold_types(fixed, twin):
         # Totals are NOT asserted equal: duplicating or overstating a
         # different line changes the sums that derive from it.
     assert any(contamination.signature_of(a) != contamination.signature_of(b)
-               for a, b in zip(fixed, twin))
+               for a, b in zip(fixed, twin, strict=False))
 
 
 def test_twin_gold_is_the_oracle_verdict(twin):

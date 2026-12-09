@@ -17,11 +17,12 @@ from __future__ import annotations
 
 import hashlib
 import math
+from functools import partial
 
 import numpy as np
-
 from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Task
+from plumb_forge.stats import holm as _shared_holm
 
 from . import cuetwin
 
@@ -208,13 +209,7 @@ def version_block(tables: list[dict]) -> dict:
     return out
 
 
-def holm(ps: dict[str, float]) -> dict[str, float]:
-    order = sorted(ps, key=lambda k: ps[k])
-    m, run, out = len(order), 0.0, {}
-    for i, k in enumerate(order):
-        run = max(run, min(1.0, (m - i) * ps[k]))
-        out[k] = round(run, 6)
-    return out
+holm = partial(_shared_holm, digits=6)
 
 
 def verdict(block: dict, paired: dict | None, p_holm: dict | None,
@@ -249,10 +244,10 @@ def build_report(tables: dict[str, list[dict]]) -> dict:
         if len(tables[v]) != len(SEEDS):
             raise ValueError(f"v{v}: {len(tables[v])} seed tables, "
                              f"expected {len(SEEDS)}")
-        for ft, s in zip(tables[v], SEEDS):
+        for ft, s in zip(tables[v], SEEDS, strict=False):
             check_features(ft, v, s)
     a, b = tables["0.4"], tables["0.5"]
-    for fa, fb in zip(a, b):
+    for fa, fb in zip(a, b, strict=False):
         if fa["labels"] != fb["labels"]:
             raise ValueError("v0.4 and v0.5 gold classes differ on seed "
                              f"{fa['seed']}; the comparison is not paired")

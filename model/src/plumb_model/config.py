@@ -44,7 +44,7 @@ DEFAULTS: dict[str, str] = {
     "GCP_MACHINE": "g2-standard-12",
 }
 
-_CONFIG_CACHE: "Config | None" = None
+_CONFIG_CACHE: Config | None = None
 
 
 def _default_env_path() -> Path:
@@ -121,7 +121,7 @@ class Config:
     raw: dict[str, str] = field(default_factory=dict)
 
     @classmethod
-    def from_mapping(cls, env: dict[str, str]) -> "Config":
+    def from_mapping(cls, env: dict[str, str]) -> Config:
         return cls(
             base_model=env.get("BASE_MODEL", ""),
             base_model_fallback=env.get("BASE_MODEL_FALLBACK", ""),

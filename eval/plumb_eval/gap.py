@@ -18,13 +18,13 @@ tasks, 10,000 resamples, numpy seed 11.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
-
 from plumb_forge.schema import ExceptionType, Task, Verdict
 from plumb_forge.score import class_recall, score_predictions, summarize
+from plumb_forge.stats import score_row_arrays
 from plumb_forge.verify import verify
 from plumb_forge.version import (
     BENCHMARK_VERSION,
@@ -55,8 +55,9 @@ def benchmark_pair(data_dir: Path | None = None, seed: int = 777, n: int = 1000,
     signature digest is recomputed from the fields and must equal `expect`
     (the committed docs/FLOORS.json digests), and its stored gold must equal
     a fresh oracle verdict on every task."""
-    from plumb_forge.contamination import signature_of
     import hashlib
+
+    from plumb_forge.contamination import signature_of
     out = []
     for version, pos in ((BENCHMARK_VERSION, None),
                          (POSITION_TWIN_VERSION, position_seed)):
@@ -96,16 +97,10 @@ def committed_digests() -> dict:
 
 def score_rows(tasks: list[Task], predict: Callable[[Task], Verdict | None]):
     preds = [predict(t) for t in tasks]
-    return [score_predictions(t.expected, p) for t, p in zip(tasks, preds)], preds
+    return [score_predictions(t.expected, p) for t, p in zip(tasks, preds, strict=False)], preds
 
 
-def row_arrays(rows: list[dict]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Per-task (caught weight, total weight, verdict correct)."""
-    c = np.array([r["caught"] for r in rows], float)
-    t = np.array([r["total"] for r in rows], float)
-    v = np.array([float(bool(r["parsed"]) and (r["emitted"] > 0) == (r["total"] > 0))
-                  for r in rows], float)
-    return c, t, v
+row_arrays = score_row_arrays
 
 
 def _ci(x: np.ndarray) -> list[float]:
@@ -144,7 +139,7 @@ def paired_gap(rows_a: list[dict], rows_b: list[dict],
             "exactly_zero": bool(np.array_equal(va, vb)),
         },
         "tasks_with_a_different_score_row": int(sum(
-            1 for x, y in zip(rows_a, rows_b) if x != y)),
+            1 for x, y in zip(rows_a, rows_b, strict=False) if x != y)),
     }
 
 

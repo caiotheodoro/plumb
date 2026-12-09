@@ -39,13 +39,13 @@ from __future__ import annotations
 import hashlib
 import random
 import re
-from typing import Callable
+from collections.abc import Callable
 
 from plumb_forge import BENCHMARK_VERSION
 from plumb_forge.schema import (
-    ExceptionType,
     HISTORICAL_EXCEPTION_TYPES,
     Exception_,
+    ExceptionType,
     Task,
     Verdict,
 )
@@ -114,12 +114,12 @@ def _cue_waiver(task: Task) -> list[Exception_]:
 
 
 def _cue_dup_first_last(task: Task) -> list[Exception_]:
-    d = [l.description for l in task.payapp.lines]
+    d = [ln.description for ln in task.payapp.lines]
     return [_bare(T.DOUBLE_COUNT)] if len(d) > 1 and d[0] == d[-1] else []
 
 
 def _cue_dup_any(task: Task) -> list[Exception_]:
-    d = [l.description for l in task.payapp.lines]
+    d = [ln.description for ln in task.payapp.lines]
     return [_bare(T.DOUBLE_COUNT)] if len(set(d)) != len(d) else []
 
 
@@ -129,25 +129,25 @@ def _cue_pct_line1(task: Task) -> list[Exception_]:
 
 
 def _cue_pct_any(task: Task) -> list[Exception_]:
-    hit = any(l.percent_complete > 1 for l in task.payapp.lines)
+    hit = any(ln.percent_complete > 1 for ln in task.payapp.lines)
     return [_bare(T.PERCENT_OVERSTATED)] if hit else []
 
 
 def _cue_over_last(task: Task) -> list[Exception_]:
-    l = task.payapp.lines[-1]
-    return [_bare(T.OVERPAYMENT)] if l.cumulative > l.contract_amount + 0.005 else []
+    ln = task.payapp.lines[-1]
+    return [_bare(T.OVERPAYMENT)] if ln.cumulative > ln.contract_amount + 0.005 else []
 
 
 def _cue_negative_balance_any(task: Task) -> list[Exception_]:
-    hit = any(l.balance < 0 for l in task.payapp.lines)
+    hit = any(ln.balance < 0 for ln in task.payapp.lines)
     return [_bare(T.OVERPAYMENT)] if hit else []
 
 
 def _cue_math_line1(task: Task) -> list[Exception_]:
     """The one subtraction: this-period vs cumulative - prior, line 1 only."""
-    l = task.payapp.lines[0]
-    prior = task.context.prior_cumulative.get(l.description, 0.0)
-    hit = abs(l.this_period - round(l.cumulative - prior, 2)) > 0.005
+    ln = task.payapp.lines[0]
+    prior = task.context.prior_cumulative.get(ln.description, 0.0)
+    hit = abs(ln.this_period - round(ln.cumulative - prior, 2)) > 0.005
     return [_bare(T.MATH_ERROR)] if hit else []
 
 
@@ -176,11 +176,11 @@ def oracle(task: Task) -> Verdict:
 def oracle_rounded(task: Task) -> Verdict:
     p = task.payapp.model_copy(deep=True)
     c = task.context.model_copy(deep=True)
-    for l in p.lines:
-        l.contract_amount = float(round(l.contract_amount))
-        l.this_period = float(round(l.this_period))
-        l.cumulative = float(round(l.cumulative))
-        l.balance = float(round(l.balance))
+    for ln in p.lines:
+        ln.contract_amount = float(round(ln.contract_amount))
+        ln.this_period = float(round(ln.this_period))
+        ln.cumulative = float(round(ln.cumulative))
+        ln.balance = float(round(ln.balance))
     p.completed_stored = float(round(p.completed_stored))
     p.less_retainage = float(round(p.less_retainage))
     p.prior_payments = float(round(p.prior_payments))
@@ -232,7 +232,7 @@ def true_corrected_figures(task: Task) -> list[tuple[Exception_, list[float] | N
             if e.line == "G702 (1)":
                 fig = [c.contract_sum]
             else:
-                fig = [sum(l.cumulative for l in p.lines)]
+                fig = [sum(ln.cumulative for ln in p.lines)]
         elif e.type == T.RETAINAGE_ERROR:
             fig = [retainage_due(p.completed_stored, c.retainage_pct,
                                  task_rounding(task))]
@@ -365,13 +365,13 @@ def pairing_audit(a: list[Task], b: list[Task]) -> dict:
         "n": len(a),
         "same_task_ids_in_order": [t.task_id for t in a] == [t.task_id for t in b],
         "tasks_with_equal_gold_type_multiset":
-            sum(1 for x, y in zip(a, b) if types(x) == types(y)),
+            sum(1 for x, y in zip(a, b, strict=False) if types(x) == types(y)),
         "tasks_with_equal_difficulty_state_and_summary_shape":
-            sum(1 for x, y in zip(a, b)
+            sum(1 for x, y in zip(a, b, strict=False)
                 if (x.difficulty, x.context.state, len(x.payapp.lines))
                 == (y.difficulty, y.context.state, len(y.payapp.lines))),
         "tasks_whose_content_signature_differs":
-            sum(1 for x, y in zip(a, b) if x.signature != y.signature),
+            sum(1 for x, y in zip(a, b, strict=False) if x.signature != y.signature),
         "stored_gold_equals_fresh_oracle":
             sum(1 for t in b if t.expected == verify_task(t)),
     }

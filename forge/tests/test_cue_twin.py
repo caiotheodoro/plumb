@@ -6,7 +6,8 @@ import random
 import pytest
 
 from plumb_forge.generate import benchmark_tasks, task
-from plumb_forge.schema import ExceptionType as T, Task
+from plumb_forge.schema import ExceptionType as T
+from plumb_forge.schema import Task
 from plumb_forge.verify import retainage_due, verify, verify_task
 from plumb_forge.version import (
     CUE_TWIN_VERSION,

@@ -6,6 +6,7 @@ import random
 from plumb_forge.generate import task
 from plumb_forge.schema import ExceptionType
 from plumb_forge.score import score_predictions
+
 from plumb_model.extract import (
     CONTEXT_SIDE_TYPES,
     EXTRACT_PROMPT,
@@ -46,9 +47,10 @@ def test_resize_image_caps_longest_edge():
 def test_extract_view_is_large_type_not_the_official_scan():
     """Official render is 760x900 / 14px + blur. The extractor sees a
     clean large-type view whose longest edge stays on IMAGE_MAX_SIDE."""
-    from plumb_forge.generate import render_app
-    from PIL import Image
     import io
+
+    from PIL import Image
+    from plumb_forge.generate import render_app
     t = task(random.Random(7), seed=7, n_exceptions=1)
     official = Image.open(io.BytesIO(render_app(t.payapp, t.context)))
     view = render_extract_view(t.payapp, t.context)

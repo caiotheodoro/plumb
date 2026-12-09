@@ -45,8 +45,8 @@ def grpo_loss(new_logps: list[list[float]], old_logps: list[list[float]],
     """
     total = 0.0
     count = 0
-    for nl, ol, adv in zip(new_logps, old_logps, advantages):
-        for n, o in zip(nl, ol):
+    for nl, ol, adv in zip(new_logps, old_logps, advantages, strict=False):
+        for n, o in zip(nl, ol, strict=False):
             ratio = math.exp(n - o)
             total += decoupled_clip(ratio, eps_low, eps_high) * adv
             count += 1

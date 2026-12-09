@@ -127,7 +127,7 @@ def test_committed_report_is_rebuilt_from_the_committed_tables(tables):
 
 def test_committed_tables_are_paired_and_one_regenerates(tables):
     import leak_audit
-    for a, b in zip(tables["0.4"], tables["0.5"]):
+    for a, b in zip(tables["0.4"], tables["0.5"], strict=False):
         assert a["labels"] == b["labels"]
         assert a["fields"]["current_due"] == b["fields"]["current_due"]
         assert a["fields"]["max_approved_amount"] == b["fields"]["max_approved_amount"]

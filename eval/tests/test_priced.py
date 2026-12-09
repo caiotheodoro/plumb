@@ -5,10 +5,9 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-
 from plumb_forge.priced import misstatement_usd
 from plumb_forge.schema import ExceptionType as T
-from plumb_eval.priced import INPUTS
+
 from plumb_eval.gap import benchmark_pair, committed_digests
 
 ROOT = Path(__file__).resolve().parents[2]

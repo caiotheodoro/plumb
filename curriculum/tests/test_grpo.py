@@ -75,6 +75,7 @@ def test_torch_twin_matches_python():
     old = [[math.log(0.5), math.log(0.5)], [math.log(0.5), math.log(0.5)]]
     adv = [1.0, -1.0]
     expected = grpo_loss(new, old, adv)
-    nt = torch.tensor(new); ot = torch.tensor(old)
+    nt = torch.tensor(new)
+    ot = torch.tensor(old)
     got = grpo_loss_torch(nt, ot, adv).item()
     assert got == pytest.approx(expected, abs=1e-6)

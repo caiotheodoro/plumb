@@ -47,7 +47,7 @@ gold of unknown version).
 
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 BENCHMARK_VERSION = "0.2"
 POSITION_TWIN_VERSION = "0.3"

@@ -6,13 +6,12 @@ metric, exception taxonomy, floor, seed, or Holm family.
 
 from __future__ import annotations
 
-import json
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
-from typing import Callable
+from typing import Any, cast
 
 import numpy as np
-
 from plumb_forge.priced import misstatement_usd
 from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Task
@@ -62,7 +61,7 @@ INPUTS = {
 }
 
 
-def _task_priced_row(task: Task, verdict) -> dict[str, float]:
+def _task_priced_row(task: Task, verdict) -> dict[str, Any]:
     missed = missed_exceptions(task.expected, verdict)
     loss = sum(
         (misstatement_usd(task, e) for e in missed if e.type is not T.WAIVER_MISSING),
@@ -91,7 +90,7 @@ def _task_priced_row(task: Task, verdict) -> dict[str, float]:
     }
 
 
-def mean_seed_rows(seed_rows: list[list[dict[str, float]]]) -> list[dict[str, float]]:
+def mean_seed_rows(seed_rows: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
     """Average same-task priced rows across completed model seeds."""
     if not seed_rows:
         return []
@@ -100,7 +99,7 @@ def mean_seed_rows(seed_rows: list[list[dict[str, float]]]) -> list[dict[str, fl
         raise ValueError("seed row lengths differ")
     out = []
     for i in range(n):
-        merged = {}
+        merged: dict[str, Any] = {}
         for key in ("missed_usd", "unwaived_usd", "fp", "gold_flag", "pred_flag"):
             merged[key] = float(np.mean([rows[i][key] for rows in seed_rows]))
         types = sorted({k for rows in seed_rows for k in rows[i]["by_type"]})
@@ -127,7 +126,7 @@ def summarize_priced(per_task: list[dict], minutes: int = MINUTES_PRIMARY, wage:
     arrays = {k: np.array([r[k] for r in per_task], dtype=float) for k in metrics}
     rng = np.random.default_rng(BOOT_SEED)
     idx = rng.integers(0, n, size=(BOOT_RESAMPLES, n))
-    out = {
+    out: dict[str, Any] = {
         "n": n,
         "resamples": BOOT_RESAMPLES,
         "seed": BOOT_SEED,
@@ -209,11 +208,12 @@ def _priced_oracle(tasks: list[Task]) -> dict:
 
 
 def _lm_predictions(tasks: list[Task], records: dict[str, dict]) -> list:
-    recs = [recorder.completion_for(t, records) for t in tasks]
+    recs = [cast(dict, recorder.completion_for(t, records)) for t in tasks]
     return [recorder.parse_completion(r["raw_completion"]) for r in recs]
 
 
 def build_report(data_dir: str | Path) -> dict:
+    data_dir = Path(data_dir)
     v02, v03 = benchmark_pair(data_dir, expect=committed_digests())
     # Importing the script helper would duplicate little, but scripts are not
     # packages; keep the same cached-file validation path explicit here.
@@ -238,7 +238,7 @@ def build_report(data_dir: str | Path) -> dict:
             seed_rows = []
             for run in d["runs"]:
                 masks = run["predicted_type_mask"][version]
-                seed_rows.append([_task_priced_row(t, trained.mask_to_verdict(m)) for t, m in zip(tasks, masks)])
+                seed_rows.append([_task_priced_row(t, trained.mask_to_verdict(m)) for t, m in zip(tasks, masks, strict=False)])
             rows[version][f"trained|{arch}|{train}"] = summarize_priced(mean_seed_rows(seed_rows))
 
     # LM rows live on the R10/R11 sample prefixes of v0.2/v0.3, not on the
@@ -258,7 +258,7 @@ def build_report(data_dir: str | Path) -> dict:
             if not subset:
                 continue
             lm_rows[f"{model}|{version}"] = summarize_priced(
-                [_task_priced_row(t, pred) for t, pred in zip(subset, _lm_predictions(subset, records))]
+                [_task_priced_row(t, pred) for t, pred in zip(subset, _lm_predictions(subset, records), strict=False)]
             )
 
     return {

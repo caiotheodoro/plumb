@@ -1,0 +1,10 @@
+{
+  "schema": "plumb.v06_migration_fixture/0",
+  "status": "skeleton_only_not_a_measurement",
+  "frozen_source": "forge/src/plumb_forge/v06_render.py",
+  "future_compare": {
+    "input_task_sha256": null,
+    "expected_png_sha256": null,
+    "note": "populate only in an owner-approved migration branch after v06-frozen-code exists"
+  }
+}

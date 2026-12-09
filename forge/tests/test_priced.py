@@ -7,7 +7,6 @@ import pytest
 from plumb_forge.generate import benchmark_tasks
 from plumb_forge.priced import misstatement_usd
 from plumb_forge.schema import ExceptionType as T
-from plumb_forge.schema import Verdict
 from plumb_forge.score import _nums, missed_exceptions, score_predictions, summarize
 from plumb_forge.verify import verify_task
 
@@ -60,8 +59,8 @@ def test_duplicate_line_selection_uses_pristine_copy():
     for t in tasks:
         for e in t.expected.exceptions:
             if e.type is T.DOUBLE_COUNT:
-                copies = [l for l in t.payapp.lines if l.description == e.line]
+                copies = [ln for ln in t.payapp.lines if ln.description == e.line]
                 assert len(copies) > 1
-                assert misstatement_usd(t, e) == Decimal(str(min(l.cumulative for l in copies))).quantize(Decimal("0.01"))
+                assert misstatement_usd(t, e) == Decimal(str(min(ln.cumulative for ln in copies))).quantize(Decimal("0.01"))
                 return
     pytest.fail("no duplicate-count fixture in first 200 tasks")

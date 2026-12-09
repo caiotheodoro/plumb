@@ -15,7 +15,7 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(n).decode())
+        _ = json.loads(self.rfile.read(n).decode())
         proposal = {
             "seed": 5, "n_lines": 6, "n_decoy": 1, "n_exceptions": 1,
             "injections": ["MATH_ERROR"], "difficulty": 0.7, "state": "CA",

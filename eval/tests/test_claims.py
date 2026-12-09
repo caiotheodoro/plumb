@@ -210,8 +210,8 @@ def test_blog_task_counts_come_from_the_committed_rows():
         n_pass = sum(r["total"] == 0 for r in rows)
         counts[arm] = (
             n_pass, len(rows) - n_pass,
-            sum(f for f, r in zip(flagged, rows) if r["total"] == 0),
-            sum(not f for f, r in zip(flagged, rows) if r["total"] > 0))
+            sum(f for f, r in zip(flagged, rows, strict=False) if r["total"] == 0),
+            sum(not f for f, r in zip(flagged, rows, strict=False) if r["total"] > 0))
     (n_pass, n_flag, hs_ff, hs_miss), (_, _, bl_ff, bl_miss) = \
         counts["handseeded"], counts["blended"]
     want = (f"fewer of the {n_pass} PASS tasks than hand-seeded "
@@ -225,6 +225,7 @@ def test_contamination_audit_is_versioned_and_covers_positive_controls():
     """The committed audit is evidence for the current detector, not stale
     pre-R34/pre-R35/pre-R36 bytes, and its required evasion controls all fire."""
     import hashlib
+
     from plumb_forge import contamination as C
     ca = _json("CONTAMINATION_AUDIT.json")
     assert ca["artifact_schema"] == "plumb.contamination_audit/2"

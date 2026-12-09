@@ -2737,3 +2737,42 @@ Decisions:
 Reading fixed now: this entry licenses a cost profile and stakeholder description only. It is not evidence that plumb works on real pay applications, not a payment-certification system, and not external validation. A future verification of the public wage pages can change only the input status label through a dated entry; it does not alter frozen benchmark evidence.
 
 Validation for this entry: `forge/tests/test_priced.py` and `eval/tests/test_priced.py` cover the miss rule, Decimal pricing formulas, waiver separation, duplicate-copy pricing, oracle zero loss, always-PASS exposure, input status labels, and not-priceable reasons. `make priced-check` regenerates `docs/PRICED.json` byte-for-byte in the validation environment; exact final counts are recorded in the wave implementation report.
+
+## 2026-12-09 — wave1-engineering — reproducibility, lint/type gates, and shared statistics (non-measurement)
+
+Status: non-measurement. No benchmark data, gold labels, scoring semantics, registered metric, frozen protocol, seed, prediction row, or committed result artifact is intentionally changed.
+
+Decision:
+
+1. `make reproduce` is the one-command local reproduction path: `sync`, lint/typecheck, package tests, the artifact freshness checks, `status-check`, and `git diff --exit-code -- docs artifacts README.md`. The existing `v06-evidence-verify` target remains outside that path because its raw evidence bundle is gitignored and absent from a fresh clone; this is a limitation, not silent evidence.
+2. Ruff and mypy are pinned development tools in all four packages, and the torch/llama runtime extras are pinned from the committed evidence (`torch==2.15.0+cpu`, `llama-cpp-python==0.3.38`). `LM_DIR` defaults inside the repository's generated-data tree rather than `/tmp`.
+3. `plumb_forge.stats` is the single maintained home for the shared bootstrap/Holm helpers. The consolidation is required to preserve historical RNG-consumption order and artifact bytes; it is not a licence to change digits. Frozen v0.6 scan-packet code remains byte-identical in this branch. Its ruff/mypy exemptions are explicit in `pyproject.toml` because cosmetic edits to terminal evidence could invalidate recorded source hashes. This exemption is disclosed debt, not a claim that those modules are typed.
+4. The v0.6 CLI migration is not implemented. The blocking trigger remains an owner-created and pushed annotated `v06-frozen-code` tag on the exact `code_commit` recorded in `artifacts/v06/freeze.json`. Until then only the migration map and fixture skeleton exist. `path-a-rescore` is likewise fail-closed until real adapter publication metadata and authorized Apple/MLX execution exist; the fixture mode is not an adapter result.
+5. Ubuntu+macOS CI is configured for `make reproduce`. This wave was validated on Linux only, so no independent macOS outcome is claimed until the matrix runs.
+
+Validation evidence available when this entry was written:
+
+- `make lint`: exit 0. Ruff reported `All checks passed` for forge/model/eval/curriculum; mypy reported success for 22, 8, 16, and 13 source files respectively.
+- Prior artifact freshness checks passed byte-for-byte for `docs/PATH_A_PAIRED.json`, `docs/SHORTCUT_GAP.json`, `docs/TRAINED_BASELINE.json`, and `docs/FLOORS.json` after the statistics consolidation. Final focused test counts and any incomplete full-run validation are recorded in the wave implementation report rather than transcribed here before execution.
+
+Alternatives rejected: editing frozen v0.6 code to satisfy lint (rejected because the stopped measurement family is terminal evidence); regenerating artifacts to force green (rejected because byte identity is the acceptance criterion); inventing adapter hashes or a macOS result (always rejected).
+
+## 2026-12-09 — post28-integration — priced lane merged onto the reproduction-path main (non-measurement)
+
+Status: non-measurement. No benchmark data, gold label, scoring rule, seed, predictor output, or committed result artifact is changed; `docs/PRICED.json` regenerates byte-for-byte before and after every edit in this entry.
+
+Decision:
+
+1. The priced-stakes head `e5fd421` is merged with the wave1-engineering main `0f01265`. The conflicts were `.github/workflows/ci.yml`, `Makefile`, and `docs/DECISIONS.md` only. CI keeps the main reproduction path: the `artifacts-are-fresh` job runs `make reproduce` on Ubuntu and macOS, and the older per-target CI list is not restored. Both decision entries (R37 and the wave1-engineering entry) are kept verbatim; neither is rewritten.
+2. `priced-check` is added to the Makefile `CHECKS` list exactly once, so `make reproduce` gates the priced artifact's freshness alongside the other offline checks and `eval/tests/test_reproduce.py::test_reproduce_covers_every_check_target` holds. It is not in `EXTERNAL_CHECKS`: it needs no network, no model, and no live state. CI therefore runs the priced check through `make reproduce` and nowhere else.
+3. The lint/type gate inherited from main is applied to the priced lane rather than exempted. Corrected in `eval/plumb_eval/priced.py`, `eval/tests/test_priced.py`, and `forge/tests/test_priced.py`: import ordering and unused imports, exact `zip(..., strict=False)` parameters matching the prior implicit truncation semantics, heterogeneous-row types annotated as `dict[str, Any]`, a zero-runtime-effect `cast` for LM completion records, and `data_dir` coerced to `Path` at the top of `build_report`. No numeric code path, bootstrap draw, or rounding rule was altered; the artifact freshness check is the proof.
+4. `eval/plumb_eval/priced.py` is fully typechecked and is not added to the `ignore_errors` legacy-module list in `eval/pyproject.toml`; that list keeps exactly the modules main placed there.
+
+Validation for this entry:
+
+- `make priced-check`: `docs/PRICED.json` matches a fresh run byte-for-byte after the corrections.
+- `make status-check`: README status block current.
+- Ruff `All checks passed` and mypy `Success` for forge (23 files), model (8), eval (18), curriculum (13).
+- Focused pytest: `eval/tests/test_reproduce.py` + `eval/tests/test_claims.py` 18 passed; `eval/tests/test_priced.py` + `test_single_home.py` + `test_hub_manifest.py` 30 passed; `forge/tests/test_priced.py` + `test_stats.py` 13 passed.
+
+Limits, honestly restated: the full `make reproduce` run (all freshness checks and the four complete test suites) was not re-executed end-to-end in the integration environment because of shared-VM clock cost; the floors/gap/leak/v04/lm-row/lm-controls checks were green on both parents and their inputs are unchanged by this merge, but that is an argument, not a re-measurement. The macOS CI leg remains unclaimed until the matrix runs. Wage inputs in the priced artifact remain `assumed_pending_reverification` per R37.

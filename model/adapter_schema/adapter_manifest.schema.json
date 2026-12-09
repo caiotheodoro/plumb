@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/plumb/adapter_manifest.schema.json",
+  "title": "plumb adapter manifest skeleton",
+  "type": "object",
+  "required": ["schema", "base_model", "base_revision", "adapter_revision", "train_file_sha256", "seed", "data_seed", "benchmark_versions"],
+  "properties": {
+    "schema": {"const": "plumb.adapter_manifest/1"},
+    "base_model": {"type": "string"},
+    "base_revision": {"type": "string"},
+    "adapter_revision": {"type": "string"},
+    "train_file_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "seed": {"type": "integer"},
+    "data_seed": {"type": "integer"},
+    "benchmark_versions": {"type": "array", "items": {"type": "string"}},
+    "path_a_rescore": {"type": "object"}
+  },
+  "additionalProperties": true
+}

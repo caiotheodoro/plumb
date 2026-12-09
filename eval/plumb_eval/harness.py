@@ -15,10 +15,10 @@ import sys
 import threading
 import time
 import warnings
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from pydantic import ValidationError
 
@@ -27,8 +27,9 @@ if str(_FORGE_SRC) not in sys.path:
     sys.path.insert(0, str(_FORGE_SRC))
 
 from plumb_forge.schema import (  # noqa: E402
-    ExceptionType, HISTORICAL_EXCEPTION_TYPES,
+    HISTORICAL_EXCEPTION_TYPES,
     Exception_,
+    ExceptionType,
     Severity,
     Task,
     Verdict,

@@ -3,7 +3,7 @@
 import random
 
 from plumb_forge import contamination, generate
-from plumb_forge.schema import ExceptionType, Verdict, Exception_, Severity
+from plumb_forge.schema import Exception_, ExceptionType, Severity, Verdict
 from plumb_forge.score import score_predictions, summarize
 from plumb_forge.verify import oracle_gate, verify
 

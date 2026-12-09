@@ -16,7 +16,7 @@ FLAGGED = [t for t in TASKS if t.expected.exceptions]
 
 def _loc(preds):
     return summarize_located(
-        [score_located(t.expected, p) for t, p in zip(FLAGGED, preds)])
+        [score_located(t.expected, p) for t, p in zip(FLAGGED, preds, strict=False)])
 
 
 def test_gold_is_fully_located():
@@ -30,7 +30,7 @@ def test_wrong_line_keeps_registered_recall_and_loses_located_recall():
         e.model_copy(update={"line": "no such line"})
         for e in t.expected.exceptions]) for t in FLAGGED]
     reg = summarize([score_predictions(t.expected, p)
-                     for t, p in zip(FLAGGED, wrong)])
+                     for t, p in zip(FLAGGED, wrong, strict=False)])
     assert reg["severity_weighted_recall"] == 1.0   # the documented blindness
     m = _loc(wrong)
     assert m["located_recall"] == 0.0 and m["located_precision"] == 0.0

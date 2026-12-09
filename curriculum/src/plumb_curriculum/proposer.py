@@ -22,7 +22,7 @@ from abc import ABC, abstractmethod
 
 from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES, ExceptionType
 
-from .schema import Proposal, Scaffold, schema_description
+from .schema import Proposal, schema_description
 
 SYSTEM_PROMPT = """You are the task proposer for an AIA G702/G703 pay-application review system.
 
@@ -278,7 +278,7 @@ class MlxProposer(Proposer):
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.anchor_note = anchor_note
-        self._loaded = None
+        self._loaded: tuple[object, object, object] | None = None
 
     def _load(self):
         if self._loaded is None:

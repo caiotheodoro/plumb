@@ -84,8 +84,8 @@ def main() -> int:
            "model_file_bytes": gguf.stat().st_size, "decoding": decoding,
            "runtime": f"llama-cpp-python {llama_cpp.__version__}",
            "threads": o.threads, "cpu": cpu_model(), "gpu": None}
-    prompts = [json.loads(l) for l in Path(o.prompts).read_text().splitlines()
-               if l.strip()]
+    prompts = [json.loads(ln) for ln in Path(o.prompts).read_text().splitlines()
+               if ln.strip()]
     if o.limit:
         prompts = prompts[:o.limit]
     out = Path(o.out)

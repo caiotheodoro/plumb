@@ -1,0 +1,15 @@
+{
+  "schema": "plumb.adapter_manifest/1",
+  "status": "skeleton_only_not_a_trained_adapter",
+  "base_model": "UNSET_OWNER_OR_TRAINING_RUN_REQUIRED",
+  "base_revision": "UNSET",
+  "adapter_revision": "UNSET",
+  "train_file_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "seed": 0,
+  "data_seed": 0,
+  "benchmark_versions": [],
+  "path_a_rescore": {
+    "status": "not_run",
+    "reason": "no adapter or training provenance is available in this autonomous wave"
+  }
+}

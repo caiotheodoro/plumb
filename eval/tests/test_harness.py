@@ -3,6 +3,15 @@
 import json
 
 from click.testing import CliRunner
+from plumb_forge.schema import (
+    ContractContext,
+    Exception_,
+    ExceptionType,
+    PayApplication,
+    Severity,
+    Task,
+    Verdict,
+)
 
 from plumb_eval.cli import cli
 from plumb_eval.harness import (
@@ -16,15 +25,6 @@ from plumb_eval.harness import (
     render_table,
     run_predictor,
     score_task,
-)
-from plumb_forge.schema import (
-    ContractContext,
-    Exception_,
-    ExceptionType,
-    PayApplication,
-    Severity,
-    Task,
-    Verdict,
 )
 
 
@@ -217,8 +217,9 @@ def test_parse_verdict_string():
 
 def test_score_table_names_the_version_of_the_task_file(tmp_path):
     """A position-twin (v0.3) file is never reported under the v0.2 label."""
-    from plumb_eval.cli import _score
     from plumb_forge.generate import benchmark_tasks
+
+    from plumb_eval.cli import _score
     for pos, v in ((None, "0.2"), (303, "0.3")):
         tasks = benchmark_tasks(777, 3, pos)
         tf = tmp_path / f"t{v}.jsonl"
@@ -394,8 +395,9 @@ def test_scoring_refuses_unstamped_rows(tmp_path):
     """A predictions file written before the stamp existed must not score:
     the same rows resume validation refuses cannot reach the table either."""
     import pytest
-    from plumb_eval.cli import _score
     from plumb_forge.version import BenchmarkVersionError
+
+    from plumb_eval.cli import _score
     tf, tasks = _stamped_tasks_file(tmp_path)
     pf = tmp_path / "preds.jsonl"
     pf.write_text(json.dumps(
@@ -412,8 +414,9 @@ def test_scoring_refuses_wrong_version_rows_both_directions(tmp_path):
     """v0.3 rows against v0.2 gold and v0.2 rows against v0.3 gold are both
     silent cross-benchmark mixtures; scoring must refuse each direction."""
     import pytest
-    from plumb_eval.cli import _score
     from plumb_forge.version import BenchmarkVersionError
+
+    from plumb_eval.cli import _score
     tf2, tasks = _stamped_tasks_file(tmp_path)
     tf3, pf3 = _v3_pair(tmp_path)
 
@@ -436,8 +439,9 @@ def test_scoring_refuses_a_single_bad_row_among_good_ones(tmp_path):
     """The check is per-row, not per-file: one unstamped row in a stamped
     file poisons the score exactly as it poisons a resume."""
     import pytest
-    from plumb_eval.cli import _score
     from plumb_forge.version import BenchmarkVersionError
+
+    from plumb_eval.cli import _score
     tf, tasks = _stamped_tasks_file(tmp_path)
     lines = []
     for i, t in enumerate(tasks):
@@ -469,8 +473,9 @@ def test_scoring_rejects_unknown_version_stamp(tmp_path):
     """A row stamped with a version string the tree does not know is not a
     v0.2 row either; it must not pass silently."""
     import pytest
-    from plumb_eval.cli import _score
     from plumb_forge.version import BenchmarkVersionError
+
+    from plumb_eval.cli import _score
     tf, tasks = _stamped_tasks_file(tmp_path)
     pf = tmp_path / "preds.jsonl"
     pf.write_text(json.dumps(
@@ -488,6 +493,7 @@ def test_malformed_prediction_jsonl_is_a_structured_input_error(tmp_path):
     file and JSONL line in a HarnessInputError, and the CLI prints a click
     error rather than a traceback."""
     import pytest
+
     from plumb_eval.cli import _score
     tf, tasks = _stamped_tasks_file(tmp_path)
     pf = tmp_path / "broken.jsonl"
@@ -530,6 +536,7 @@ def test_unknown_prediction_ids_are_refused_by_public_scoring(tmp_path):
     id means the predictions file belongs to another task file (or is corrupt)
     and must not be silently ignored."""
     import pytest
+
     from plumb_eval.cli import _score
     tf, tasks = _stamped_tasks_file(tmp_path)
     pf = tmp_path / "foreign.jsonl"

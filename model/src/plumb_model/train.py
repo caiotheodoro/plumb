@@ -36,9 +36,10 @@ def records_from_tasks(tasks_file: Path, max_tasks: int | None = None,
     re-rendered G702/G703 PNG (sha256 self-checked by dataset_builder).
     """
     from plumb_forge.schema import Task
+
     from .dataset_builder import build_record
 
-    records = []
+    records: list[dict] = []
     for line in tasks_file.read_text().splitlines():
         if not line.strip():
             continue
@@ -104,16 +105,18 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
     unless --smoke still needs a shorter max_length.
     """
     from datasets import Dataset
+    from peft import LoraConfig, PeftModel, get_peft_model
     from transformers import AutoModelForImageTextToText, AutoProcessor
-    from peft import LoraConfig, get_peft_model, PeftModel
-    from trl import SFTTrainer, SFTConfig
+    from trl import SFTConfig, SFTTrainer
 
     cfg = get_config()
     model_id = cfg.base_model
     tasks_file = Path(data)
 
     import gc as _gc
+
     from plumb_forge.schema import Task
+
     from .dataset_builder import build_record
 
     def row_from_task(task):
