@@ -15,7 +15,7 @@ The 27B model it was planned for has not been trained. What is measured is in <a
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-666660?style=flat-square&labelColor=111111" alt="License: Apache-2.0"></a>
 </p>
 
-<p align="center"><a href="#status"><strong>Status</strong></a> · <a href="#v06-scan-multidoc-lane-r28">Scan lane</a> · <a href="#reproduce">Reproduce</a> · <a href="#limits">Limits</a> · <a href="#the-process-end-to-end-fully-automatable">Process</a> · <a href="#targets-golden-benchmark-held-out-seed-zero-contamination">Targets</a> · <a href="#risks-honest">Risks</a></p>
+<p align="center"><a href="#status"><strong>Status</strong></a> · <a href="#v06-scan-multidoc-lane-r28">Scan lane</a> · <a href="#reproduce">Reproduce</a> · <a href="#limits">Limits</a> · <a href="#the-process-document-review-final-action-not-automated">Process</a> · <a href="#targets-golden-benchmark-held-out-seed-zero-contamination">Targets</a> · <a href="#risks-honest">Risks</a></p>
 
 <p align="center">
   <picture>
@@ -245,7 +245,7 @@ positions, see `injection_position_audit` in `docs/FLOORS.json`).
 - **Perfect-level target is crisp:** every check is recomputable arithmetic.
   The verifier gives dense, deterministic RLVR rewards.
 
-## The process (end-to-end, fully automatable)
+## The process (document review; final action not automated)
 
 1. Ingest G702 + G703 (PDF/scans or Procore/QuickBooks/Sage exports) + the
    contract SOV, prior approved apps, approved change orders, retainage
@@ -258,7 +258,10 @@ positions, see `injection_position_audit` in `docs/FLOORS.json`).
    citation, correction}`. That is the design intent, not a deployment
    claim: the benchmark is synthetic, nothing here has been run on a real pay
    application, and the output is not legal, accounting or lien-law advice.
-   A person signs off on every payment.
+   It is decision support only, never an automated final payment or legal
+   determination. Qualified human review, notice, evidence access, and a
+   contest/correction channel are required before action; the machine-checkable
+   boundary is `docs/DOMAIN_GOVERNANCE.md` and `docs/domain_governance.json`.
 
 ## Benchmark contracts
 
@@ -293,7 +296,9 @@ P4 RLVR, P5 self-play/judges and the P6 full head-to-head are not done.
   CA, TX, WA; `forge/src/plumb_forge/rules.py`) and its figures have not been
   checked against statute. Fifty states is the requirement, not the coverage.
 - Scanned/hand-stamped form variance → OCR-noise augmentation.
-- Financial-data security → synthetic-only; liability → human sign-off.
+- Financial-data security → synthetic-only benchmark content; real contractor
+  or personal data requires minimization, redaction review, qualified human
+  sign-off, and contestability before use or sharing (`docs/DOMAIN_GOVERNANCE.md`).
 
 ## More detail
 

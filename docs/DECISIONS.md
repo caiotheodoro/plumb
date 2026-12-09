@@ -2548,3 +2548,46 @@ Adversarial regression tests live in `eval/tests/test_harness.py`,
 and the updated zero-emission precision test in
 `forge/tests/test_gold_figures.py`. No measurement rerun, no inference, no
 evidence-byte mutation.
+
+## R32. Construction-payment domain-safety and document-governance boundary (non-measurement)
+
+Round-78 governance review found that the repository correctly described the
+output as requiring sign-off, but the boundary was prose-only and the process
+heading still said "end-to-end, fully automatable". That is unsafe wording for
+construction payment review: arithmetic exception detection can be automated,
+but final payment, lien, accounting, contract, and legal consequences cannot
+be automated by this repository.
+
+This entry adds a separate machine-checkable governance contract, outside the
+benchmark scorer:
+
+1. `docs/domain_governance.json` registers minimal public-document provenance
+   facts, including the AIA G702/G703 product-page license/terms uncertainty,
+   without copying dynamic page or form payloads; states the privacy and
+   minimization boundary; and registers the identifier-scan classifications.
+2. `forge/src/plumb_forge/domain_governance.py` implements the schema,
+   operational-envelope validator, synthetic-envelope constructor, and a
+   redacted identifier tripwire scan. The envelope requires decision-support
+   only, forbids automated final payment/legal determinations, requires
+   qualified human review before action, requires contestability terms, and
+   requires source-document provenance/redaction status.
+3. `docs/operational_review_envelope.schema.json` is the exact exported
+   pydantic JSON schema. `docs/DOMAIN_GOVERNANCE.md` is the human-readable
+   contract; README wording now says document review is automatable while
+   final action is not, and the dataset card states the same operational
+   boundary beside its synthetic-data statement.
+4. The scan classifies the reserved documentation placeholder addresses as
+   non-identifying and the upstream attribution/contact/license strings in
+   `artifacts/v06/fonts/DejaVu-copyright.txt` as public upstream license text
+   inside immutable v0.6 evidence. Those evidence bytes are preserved, not
+   redacted or rewritten. No contractor-identifying fixture content was found
+   by the registered scan; the scan is documented as a tripwire rather than a
+   proof of anonymity.
+
+Tests are `forge/tests/test_domain_governance.py`. They compare live scan
+counts with the registry without copying matched payloads, verify the exported
+schema equals the live pydantic JSON schema, reject automated determinations
+and missing contestability/privacy terms, and check that canonical task fields do
+not carry party or personal identity fields. No measurement rerun, no
+inference, no benchmark label/scoring change, no frozen-protocol change, and
+no evidence-byte mutation.

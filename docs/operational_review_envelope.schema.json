@@ -1,0 +1,364 @@
+{
+  "$defs": {
+    "Contestability": {
+      "additionalProperties": false,
+      "properties": {
+        "correction_reconsideration_available": {
+          "const": true,
+          "title": "Correction Reconsideration Available",
+          "type": "boolean"
+        },
+        "evidence_export_available": {
+          "const": true,
+          "title": "Evidence Export Available",
+          "type": "boolean"
+        },
+        "human_review_channel": {
+          "const": true,
+          "title": "Human Review Channel",
+          "type": "boolean"
+        },
+        "notice_before_adverse_action": {
+          "const": true,
+          "title": "Notice Before Adverse Action",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "notice_before_adverse_action",
+        "human_review_channel",
+        "evidence_export_available",
+        "correction_reconsideration_available"
+      ],
+      "title": "Contestability",
+      "type": "object"
+    },
+    "ExceptionType": {
+      "enum": [
+        "MATH_ERROR",
+        "OVERPAYMENT",
+        "CO_EXCEEDED",
+        "TOTAL_MISMATCH",
+        "RETAINAGE_ERROR",
+        "PRIOR_PAYMENT_ERROR",
+        "WAIVER_MISSING",
+        "DOUBLE_COUNT",
+        "PERCENT_OVERSTATED",
+        "PERCENT_INCONSISTENT"
+      ],
+      "title": "ExceptionType",
+      "type": "string"
+    },
+    "Exception_": {
+      "properties": {
+        "citation": {
+          "title": "Citation",
+          "type": "string"
+        },
+        "corrected": {
+          "title": "Corrected",
+          "type": "string"
+        },
+        "correction": {
+          "title": "Correction",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "string"
+        },
+        "observed": {
+          "title": "Observed",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "type": {
+          "$ref": "#/$defs/ExceptionType"
+        }
+      },
+      "required": [
+        "type",
+        "severity",
+        "line",
+        "observed",
+        "corrected",
+        "citation",
+        "correction"
+      ],
+      "title": "Exception_",
+      "type": "object"
+    },
+    "OperationalSourceDocument": {
+      "additionalProperties": false,
+      "description": "Provenance for one document represented in an operational envelope.",
+      "properties": {
+        "document_id": {
+          "title": "Document Id",
+          "type": "string"
+        },
+        "license_terms_status": {
+          "enum": [
+            "internal_synthetic",
+            "open",
+            "verified_permission",
+            "customer_authorized",
+            "customer_terms_unverified",
+            "restricted_or_uncertain",
+            "unknown"
+          ],
+          "title": "License Terms Status",
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "synthetic_generated",
+            "customer_supplied",
+            "license_verified_public",
+            "public_document_reference",
+            "unknown"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "payload_included_in_output": {
+          "const": false,
+          "title": "Payload Included In Output",
+          "type": "boolean"
+        },
+        "redaction_status": {
+          "enum": [
+            "not_applicable_synthetic",
+            "applied"
+          ],
+          "title": "Redaction Status",
+          "type": "string"
+        },
+        "reuse_posture": {
+          "title": "Reuse Posture",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document_id",
+        "role",
+        "origin",
+        "license_terms_status",
+        "payload_included_in_output",
+        "redaction_status",
+        "reuse_posture"
+      ],
+      "title": "OperationalSourceDocument",
+      "type": "object"
+    },
+    "PrivacyAttestation": {
+      "additionalProperties": false,
+      "properties": {
+        "contractor_data_minimized": {
+          "const": true,
+          "title": "Contractor Data Minimized",
+          "type": "boolean"
+        },
+        "direct_identifiers_in_output": {
+          "const": false,
+          "title": "Direct Identifiers In Output",
+          "type": "boolean"
+        },
+        "personal_data_minimized": {
+          "const": true,
+          "title": "Personal Data Minimized",
+          "type": "boolean"
+        },
+        "redaction_required_before_external_sharing": {
+          "const": true,
+          "title": "Redaction Required Before External Sharing",
+          "type": "boolean"
+        },
+        "redaction_status": {
+          "enum": [
+            "not_applicable_synthetic",
+            "applied"
+          ],
+          "title": "Redaction Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "personal_data_minimized",
+        "contractor_data_minimized",
+        "direct_identifiers_in_output",
+        "redaction_required_before_external_sharing",
+        "redaction_status"
+      ],
+      "title": "PrivacyAttestation",
+      "type": "object"
+    },
+    "QualifiedHumanReview": {
+      "additionalProperties": false,
+      "properties": {
+        "completed": {
+          "title": "Completed",
+          "type": "boolean"
+        },
+        "decision_authority": {
+          "const": "human",
+          "title": "Decision Authority",
+          "type": "string"
+        },
+        "required_before_action": {
+          "const": true,
+          "title": "Required Before Action",
+          "type": "boolean"
+        },
+        "reviewed_at_utc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewed At Utc"
+        },
+        "reviewer_identity_in_output": {
+          "const": false,
+          "title": "Reviewer Identity In Output",
+          "type": "boolean"
+        },
+        "reviewer_qualification": {
+          "minLength": 1,
+          "title": "Reviewer Qualification",
+          "type": "string"
+        },
+        "reviewer_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer Reference"
+        }
+      },
+      "required": [
+        "required_before_action",
+        "completed",
+        "decision_authority",
+        "reviewer_qualification",
+        "reviewer_identity_in_output"
+      ],
+      "title": "QualifiedHumanReview",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "Verdict": {
+      "properties": {
+        "exceptions": {
+          "items": {
+            "$ref": "#/$defs/Exception_"
+          },
+          "title": "Exceptions",
+          "type": "array"
+        },
+        "verdict": {
+          "enum": [
+            "PASS",
+            "FLAG"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict"
+      ],
+      "title": "Verdict",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Machine-checkable safety envelope around a benchmark-style report.\n\nThe embedded `exception_report` remains a benchmark/extraction artifact.\nThe envelope is the only place where operational use is represented, and\nit never turns the report itself into payment approval, payment denial,\nor a legal conclusion.",
+  "properties": {
+    "action_taken": {
+      "enum": [
+        "none_pending_qualified_human_review",
+        "informational_only",
+        "human_approved_after_review"
+      ],
+      "title": "Action Taken",
+      "type": "string"
+    },
+    "automated_final_payment_determination": {
+      "const": false,
+      "title": "Automated Final Payment Determination",
+      "type": "boolean"
+    },
+    "automated_legal_determination": {
+      "const": false,
+      "title": "Automated Legal Determination",
+      "type": "boolean"
+    },
+    "contestability": {
+      "$ref": "#/$defs/Contestability"
+    },
+    "decision_support_only": {
+      "const": true,
+      "title": "Decision Support Only",
+      "type": "boolean"
+    },
+    "exception_report": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "privacy": {
+      "$ref": "#/$defs/PrivacyAttestation"
+    },
+    "qualified_human_review": {
+      "$ref": "#/$defs/QualifiedHumanReview"
+    },
+    "schema": {
+      "const": "plumb.operational_review_envelope/1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "source_documents": {
+      "items": {
+        "$ref": "#/$defs/OperationalSourceDocument"
+      },
+      "minItems": 1,
+      "title": "Source Documents",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "exception_report",
+    "decision_support_only",
+    "automated_final_payment_determination",
+    "automated_legal_determination",
+    "action_taken",
+    "qualified_human_review",
+    "contestability",
+    "privacy",
+    "source_documents"
+  ],
+  "title": "OperationalEnvelope",
+  "type": "object"
+}
