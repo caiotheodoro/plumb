@@ -33,7 +33,9 @@ def parse() -> list[dict]:
             continue
         if current is None:
             continue
-        if line.startswith("- Status:") and not current["status"]:
+        if line.startswith("- Date:") and not current["date"]:
+            current["date"] = line.split(":", 1)[1].strip().rstrip(".")
+        elif line.startswith("- Status:") and not current["status"]:
             current["status"] = line.split(":", 1)[1].strip()
         elif line.startswith("- Decision:") and not current["status"]:
             current["status"] = line.split(":", 1)[1].strip()

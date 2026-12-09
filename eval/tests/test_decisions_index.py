@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,3 +22,18 @@ def test_decisions_index_check_exits_zero():
     p = subprocess.run([sys.executable, str(ROOT / "eval/scripts/decisions_index.py"), "--check"],
                        cwd=ROOT, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
+
+
+def test_r_numbered_entries_are_numbered_unique_and_monotonic():
+    headings = [x[3:] for x in (ROOT / "docs" / "DECISIONS.md").read_text().splitlines()
+                if x.startswith("## ")
+                and not x.startswith(("## Format", "## How to", "## YYYY-MM-DD — <study id>"))]
+    first_r = next(i for i, h in enumerate(headings) if re.match(r"R\d+[A-Z]?\.\s", h))
+    r_headings = headings[first_r:]
+    assert all(re.match(r"R\d+[A-Z]?\.\s", h) for h in r_headings), r_headings
+
+    base_numbers = [int(re.match(r"R(\d+)\.\s", h).group(1))
+                    for h in r_headings if re.match(r"R\d+\.\s", h)]
+    assert len(base_numbers) == len(set(base_numbers))
+    assert base_numbers == sorted(base_numbers)
+    assert base_numbers == list(range(base_numbers[0], base_numbers[-1] + 1))

@@ -92,7 +92,7 @@ Each entry attacks one headline claim. The machine-readable ledger is `docs/CLAI
 
 **Date.** 2026-12-09 ledger review.
 
-**Evidence.** `docs/ROUND2_RESULTS.json` `/field_accuracy`.
+**Evidence.** `docs/ROUND2_RESULTS.json` `/rows/6/field_accuracy`.
 
 **Resolution.** HANDOFF and ledger carry the narrowed scope.
 
@@ -128,7 +128,7 @@ Each entry attacks one headline claim. The machine-readable ledger is `docs/CLAI
 
 **Date.** 2026-12-09 ledger review.
 
-**Evidence.** `docs/V06_MEASUREMENT_CARD.json` `/verdicts`.
+**Evidence.** `docs/V06_MEASUREMENT_CARD.json` `/terminal_outcome`.
 
 **Resolution.** Terminal verdict is negative/infeasible, not a capability claim. Raw-evidence verification requires the gitignored evidence bundle and is outside fresh-clone reproduce.
 

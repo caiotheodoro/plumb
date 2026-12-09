@@ -81,9 +81,9 @@
     },
     {
       "text": "49",
-      "line_hint": "README outside generated status block",
-      "kind": "count_in_text",
-      "reason": "count, dimensions, or version-like prose number; no result claim"
+      "line_hint": "Limits: R15 pilot forms per cell",
+      "artifact": "docs/LM_CONTROLS.json",
+      "pointer": "/pilot/cells/phi-4-mini-instruct-q4_k_m|text-v1|v0.3/n"
     },
     {
       "text": "54",
@@ -93,9 +93,9 @@
     },
     {
       "text": "60",
-      "line_hint": "README outside generated status block",
-      "kind": "count_in_text",
-      "reason": "count, dimensions, or version-like prose number; no result claim"
+      "line_hint": "Limits: R15 pilot forms per cell",
+      "artifact": "docs/LM_CONTROLS.json",
+      "pointer": "/pilot/cells/qwen2.5-3b-instruct-q4_k_m|text-v2|v0.3/n"
     },
     {
       "text": "880",

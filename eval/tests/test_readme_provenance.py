@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from plumb_eval.provenance import resolve_json_pointer
+
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
 NUMBERS = ROOT / "docs" / "README_NUMBERS.json"
@@ -26,10 +28,15 @@ def _parse(x: str):
 
 def _resolve(artifact: str, pointer: str):
     obj = json.loads((ROOT / artifact).read_text())
-    cur = obj
-    for part in [p for p in pointer.split("/") if p]:
-        cur = cur[int(part)] if isinstance(cur, list) else cur[part]
-    return cur
+    return resolve_json_pointer(obj, pointer)
+
+
+def test_every_artifact_backed_number_pointer_resolves_to_a_number():
+    for entry in json.loads(NUMBERS.read_text())["numbers"]:
+        if "artifact" not in entry:
+            continue
+        value = _resolve(entry["artifact"], entry["pointer"])
+        assert isinstance(value, (int, float)) and not isinstance(value, bool), (entry, value)
 
 
 def test_every_readme_number_outside_the_block_is_traced():
