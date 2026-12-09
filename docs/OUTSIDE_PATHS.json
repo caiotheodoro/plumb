@@ -1,0 +1,25 @@
+{
+  "schema": "plumb.outside_paths/1",
+  "paths": [
+    {
+      "path": "docs/artifacts/round3/MANIFEST.json",
+      "reason": "gitignored Round 3 evidence; required only when the 7B claim is verified"
+    },
+    {
+      "path": "forge/data",
+      "reason": "generated benchmark cache; reproducible, not source"
+    },
+    {
+      "path": "hf-cache",
+      "reason": "local model cache; gitignored"
+    },
+    {
+      "path": "runs",
+      "reason": "training outputs; AWS artifacts are not committed wholesale"
+    },
+    {
+      "path": "docs/V07_PAIRED.json",
+      "reason": "future registered v0.7 result artifact; absent until the frozen run lands"
+    }
+  ]
+}

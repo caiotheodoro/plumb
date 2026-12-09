@@ -1,0 +1,10 @@
+# plumb
+
+A deterministic synthetic pay-application review benchmark whose claims are tied to artifacts and cheap floors.
+
+- [README status](README.md#status)
+- [Claims ledger](docs/CLAIMS.json)
+- [Plan status](docs/PLAN-STATUS.md)
+- [Decision index](docs/DECISIONS_INDEX.md)
+- [Contracts](CONTRACTS.md)
+- [Red team](docs/RED-TEAM.md)

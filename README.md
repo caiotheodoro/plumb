@@ -153,7 +153,36 @@ Zero-shot open-weights language models on the text track, v0.2 and v0.3 (`make l
 | five position-blind cues, no arithmetic, same 1000 tasks | 1000 | 0.519 | 0.519 | 1.000 | 1.000 | 0.722 | 0.722 | 0.000 | 0.000 | 1.000 |
 | rule program on the same text (regex + Decimal, no model), same 1000 tasks | 1000 | 0.999 | 0.999 | 0.988 | 0.987 | 0.997 | 0.997 | 0.999 | 0.999 | 1.000 |
 
-Qwen2.5-0.5B-Instruct (Q4_K_M) minus the position-blind cue floor: sw-recall v0.2 -0.615 [-0.763, -0.472], Holm p < 0.0024, below; verdict accuracy v0.2 -0.705 [-0.841, -0.545], Holm p < 0.0024, below; sw-recall v0.3 -0.615 [-0.763, -0.472], Holm p < 0.0024, below; verdict accuracy v0.3 -0.682 [-0.818, -0.523], Holm p < 0.0024, below. Its v0.2 minus v0.3 gap: sw-recall +0.000 [0.000, 0.000], Holm p 1.0000, not separated from 0; verdict accuracy -0.023 [-0.068, 0.000], Holm p 1.0000, not separated from 0; post hoc, not the registered row: 18 / 19 completions wrote the verdict `FAIL`, which the frozen rule counts as a parse miss; read as `FLAG` they give sw-recall 0.000 / 0.000, precision 0.000 / 0.000, verdict accuracy 0.432 / 0.477, parse rate 1.000 / 1.000; FLAG tasks with at least one exception caught: 0 of 35 on v0.2 (exact 95% interval [0.000, 0.100]) and 0 of 35 on v0.3 (exact 95% interval [0.000, 0.100]); read that interval where the bootstrap one is [0.000, 0.000] (22 of 44 tasks have a different prompt on v0.3). Output concentration: flag_rate 0.045 / 0.068 on v0.2 / v0.3, with 4 / 4 distinct raw completions; the always-FLAG comparator on the same tasks is in the table. Observed effort, all recorded calls: 66 calls, 3917 CPU-seconds, 2201 wall-seconds on a shared machine, no GPU, USD 0. Qwen2.5-1.5B-Instruct (Q4_K_M) minus the position-blind cue floor: sw-recall v0.2 -0.645 [-0.826, -0.465], Holm p < 0.0024, below; verdict accuracy v0.2 -0.613 [-0.774, -0.452], Holm p < 0.0024, below; sw-recall v0.3 -0.645 [-0.826, -0.465], Holm p < 0.0024, below; verdict accuracy v0.3 -0.613 [-0.774, -0.452], Holm p < 0.0024, below. Its v0.2 minus v0.3 gap: sw-recall +0.000 [0.000, 0.000], Holm p 1.0000, not separated from 0; verdict accuracy +0.000 [0.000, 0.000], Holm p 1.0000, not separated from 0; FLAG tasks with at least one exception caught: 0 of 23 on v0.2 (exact 95% interval [0.000, 0.148]) and 0 of 23 on v0.3 (exact 95% interval [0.000, 0.148]); read that interval where the bootstrap one is [0.000, 0.000] (16 of 31 tasks have a different prompt on v0.3). Output concentration: flag_rate 0.000 / 0.000 on v0.2 / v0.3, with 1 / 1 distinct raw completions; the always-FLAG comparator on the same tasks is in the table. Observed effort, all recorded calls: 48 calls, 4026 CPU-seconds, 2202 wall-seconds on a shared machine, no GPU, USD 0. Qwen2.5-3B-Instruct (Q4_K_M) minus the position-blind cue floor: sw-recall v0.2 -0.338 [-0.387, -0.289], Holm p < 0.0012, below; verdict accuracy v0.2 -0.031 [-0.080, 0.016], Holm p 0.6132, not separated; sw-recall v0.3 -0.320 [-0.369, -0.272], Holm p < 0.0012, below; verdict accuracy v0.3 -0.029 [-0.078, 0.018], Holm p 0.6132, not separated. Its v0.2 minus v0.3 gap: sw-recall -0.018 [-0.027, -0.010], Holm p < 0.0012, position-sensitive; verdict accuracy -0.002 [-0.009, 0.005], Holm p 0.6418, not separated from 0; FLAG tasks with at least one exception caught: 152 of 770 on v0.2 (exact 95% interval [0.170, 0.227]) and 176 of 770 on v0.3 (exact 95% interval [0.199, 0.260]); read that interval where the bootstrap one is [0.000, 0.000] (367 of 1000 tasks have a different prompt on v0.3). Output concentration: flag_rate 0.919 / 0.921 on v0.2 / v0.3, with 11 / 21 distinct raw completions; the always-FLAG comparator on the same tasks is in the table. Observed effort, all recorded calls: 1367 calls, 170654 CPU-seconds, 68580 wall-seconds on a shared machine, first call started 2026-12-03T04:07:41Z, last finished 2026-12-03T14:10:14Z, no GPU, USD 0. Thread-count reproducibility for the 3B row: 4 of 28 overlapping one-thread raw completions differ from the registered four-thread records (the predeclared four-prompt subset: 1 of 4). Holm adjusts the 12 contrasts of the first two models together; the 6 contrasts of the 3B row are a second family, adjusted on their own (R12), and the first family is not re-adjusted. The cue floors emit no line, so their located recall is 0 by construction.
+| Model | Version/contrast | Metric | model minus cue floor or gap [95% CI] | Holm p | reading |
+|---|---|---|---|---|---|
+| Qwen2.5-0.5B-Instruct (Q4_K_M) | v0.2 | sw-recall | -0.615 [-0.763, -0.472] | < 0.0024 | below |
+| Qwen2.5-0.5B-Instruct (Q4_K_M) | v0.2 | verdict accuracy | -0.705 [-0.841, -0.545] | < 0.0024 | below |
+| Qwen2.5-0.5B-Instruct (Q4_K_M) | v0.3 | sw-recall | -0.615 [-0.763, -0.472] | < 0.0024 | below |
+| Qwen2.5-0.5B-Instruct (Q4_K_M) | v0.3 | verdict accuracy | -0.682 [-0.818, -0.523] | < 0.0024 | below |
+| Qwen2.5-0.5B-Instruct (Q4_K_M) | v0.2 minus v0.3 | sw-recall gap | +0.000 [0.000, 0.000] | 1.0000 | not separated |
+| Qwen2.5-0.5B-Instruct (Q4_K_M) | v0.2 minus v0.3 | verdict accuracy gap | -0.023 [-0.068, 0.000] | 1.0000 | not separated |
+| Qwen2.5-1.5B-Instruct (Q4_K_M) | v0.2 | sw-recall | -0.645 [-0.826, -0.465] | < 0.0024 | below |
+| Qwen2.5-1.5B-Instruct (Q4_K_M) | v0.2 | verdict accuracy | -0.613 [-0.774, -0.452] | < 0.0024 | below |
+| Qwen2.5-1.5B-Instruct (Q4_K_M) | v0.3 | sw-recall | -0.645 [-0.826, -0.465] | < 0.0024 | below |
+| Qwen2.5-1.5B-Instruct (Q4_K_M) | v0.3 | verdict accuracy | -0.613 [-0.774, -0.452] | < 0.0024 | below |
+| Qwen2.5-1.5B-Instruct (Q4_K_M) | v0.2 minus v0.3 | sw-recall gap | +0.000 [0.000, 0.000] | 1.0000 | not separated |
+| Qwen2.5-1.5B-Instruct (Q4_K_M) | v0.2 minus v0.3 | verdict accuracy gap | +0.000 [0.000, 0.000] | 1.0000 | not separated |
+| Qwen2.5-3B-Instruct (Q4_K_M) | v0.2 | sw-recall | -0.338 [-0.387, -0.289] | < 0.0012 | below |
+| Qwen2.5-3B-Instruct (Q4_K_M) | v0.2 | verdict accuracy | -0.031 [-0.080, 0.016] | 0.6132 | not separated |
+| Qwen2.5-3B-Instruct (Q4_K_M) | v0.3 | sw-recall | -0.320 [-0.369, -0.272] | < 0.0012 | below |
+| Qwen2.5-3B-Instruct (Q4_K_M) | v0.3 | verdict accuracy | -0.029 [-0.078, 0.018] | 0.6132 | not separated |
+| Qwen2.5-3B-Instruct (Q4_K_M) | v0.2 minus v0.3 | sw-recall gap | -0.018 [-0.027, -0.010] | < 0.0012 | below |
+| Qwen2.5-3B-Instruct (Q4_K_M) | v0.2 minus v0.3 | verdict accuracy gap | -0.002 [-0.009, 0.005] | 0.6418 | not separated |
+
+Qwen2.5-0.5B-Instruct (Q4_K_M): Post hoc, not the registered row: 18 / 19 completions wrote the verdict `FAIL`, which the frozen rule counts as a parse miss; read as `FLAG` they give sw-recall 0.000 / 0.000, precision 0.000 / 0.000, verdict accuracy 0.432 / 0.477, parse rate 1.000 / 1.000. FLAG tasks with at least one exception caught: 0 of 35 on v0.2 (exact 95% interval [0.000, 0.100]) and 0 of 35 on v0.3 (exact 95% interval [0.000, 0.100]). Output concentration: flag_rate 0.045 / 0.068 on v0.2 / v0.3, with 4 / 4 distinct raw completions; 22 of 44 tasks have a different prompt on v0.3. Observed effort, all recorded calls: 66 calls, 3917 CPU-seconds, 2201 wall-seconds on a shared machine, no GPU, USD 0.
+
+Qwen2.5-1.5B-Instruct (Q4_K_M): No completion wrote the verdict `FAIL`. FLAG tasks with at least one exception caught: 0 of 23 on v0.2 (exact 95% interval [0.000, 0.148]) and 0 of 23 on v0.3 (exact 95% interval [0.000, 0.148]). Output concentration: flag_rate 0.000 / 0.000 on v0.2 / v0.3, with 1 / 1 distinct raw completions; 16 of 31 tasks have a different prompt on v0.3. Observed effort, all recorded calls: 48 calls, 4026 CPU-seconds, 2202 wall-seconds on a shared machine, no GPU, USD 0.
+
+Qwen2.5-3B-Instruct (Q4_K_M): No completion wrote the verdict `FAIL`. FLAG tasks with at least one exception caught: 152 of 770 on v0.2 (exact 95% interval [0.170, 0.227]) and 176 of 770 on v0.3 (exact 95% interval [0.199, 0.260]). Output concentration: flag_rate 0.919 / 0.921 on v0.2 / v0.3, with 11 / 21 distinct raw completions; 367 of 1000 tasks have a different prompt on v0.3. Observed effort, all recorded calls: 1367 calls, 170654 CPU-seconds, 68580 wall-seconds on a shared machine, first call started 2026-12-03T04:07:41Z, last finished 2026-12-03T14:10:14Z, no GPU, USD 0.
+
+Thread-count reproducibility for the 3B row: 4 of 28 overlapping one-thread raw completions differ from the registered four-thread records (the predeclared four-prompt subset: 1 of 4).
+
+Holm adjusts the 12 contrasts of the first two models together; the 6 contrasts of the 3B row are a second family, adjusted on their own (R12), and the first family is not re-adjusted. The cue floors emit no line, so their located recall is 0 by construction.
 
 Rule-program ceiling for the text track, all 1000 tasks of each file: a program that reads only the prompt text (regular expressions and `Decimal` arithmetic, no model) scores sw-recall 0.999 / 0.999, precision 0.988 / 0.987, verdict accuracy 0.997 / 0.997, located recall 0.999 / 0.999 on v0.2 / v0.3. The frozen bar for writing 'the text track is solved by parsing and arithmetic' was 0.99 recall and 0.99 precision on both files; precision misses it, so that sentence is not written. What the row does show: a text-track score measures whether a model can do what this program does. The program and the oracle disagree on 13 / 14 tasks. Post hoc: every one is a RETAINAGE_ERROR on a form where line 2 times the retainage rate ends in exactly half a cent; the oracle rounds a binary float there and the program rounds half-up, so the gold on those tasks is set by float representation, not by a stated rounding rule. v0.2 and v0.3 keep that gold; v0.4 states the rule (decimal, half-up).
 
@@ -233,7 +262,7 @@ Rows measurable only on the earlier files or on the committed LM prefixes:
 
 For the payer-side reviewer of a monthly G702/G703, on benchmark v0.4: passing every form as filed lets through $14,571.20 of synthetic misstatement per form [12124.937, 17200.124]; flagging every type costs 1.998 reviewer-hours per form ($110.42 at the assumed $55.28/hour) to clear false exceptions; the rule program on the same text lets through $0.00 and costs 0.000 reviewer-hours per form ($0.00). These are synthetic injection magnitudes, not measured real-world losses.
 
-7B extract-then-verify adapter on the official scan, first 50 tasks (`docs/ROUND3_RESULTS.json`, not reproducible from this repo): field accuracy 0.852, severity-weighted recall 1.000, precision 0.174, FP/task 5.14, corrected-figure exact match 0.887 (scored against v0.1 gold strings). Precision and exact-match targets are missed. No frontier model has been scored on the full benchmark.
+**NOT_VERIFIED** 7B extract-then-verify adapter on the official scan, first 50 tasks (`docs/ROUND3_RESULTS.json`, not reproducible from this repo): field accuracy 0.852, severity-weighted recall 1.000, precision 0.174, FP/task 5.14, corrected-figure exact match 0.887 (scored against v0.1 gold strings). Precision and exact-match targets are missed. No frontier model has been scored on the full benchmark.
 
 Contamination monitor (`docs/CONTAMINATION_AUDIT.json`): published train sets vs benchmark, exact / near-duplicate — hand-seeded 0 / 0, Ornith-only 0 / 0, blend 0 / 0. Planted money-copy positive controls caught: 850 of 850 across restatement, reorder+rename, sorted-vector-crossover, inclusive-boundary, zero-padding, copied-noise-subset and zero-row-replacement modes; detector 2026-12-09.r36-exact-decimal-zero-replacement. Verbatim copies with a stale stored signature: 50 of 50 (the previous monitor: 0). Template overlap (same exception types, state and line count) with the benchmark is hand-seeded 0.427, Ornith-only 0.048, blend 0.457: the split is signature-disjoint, not template-disjoint.
 
@@ -323,7 +352,7 @@ Qwen3.8-27B. Not run on the full benchmark.
 
 P0 scaffold → P1 verifier + hand-verified cases → P2 generator + golden set
 are done. P3 dataset + SFT has been run at 1.7B (text) and 7B (image) only.
-P4 RLVR, P5 self-play/judges and the P6 full head-to-head are not done.
+P4 RLVR, P5 self-play/judges and the P6 full head-to-head are not done. The 27B (logged as 28B) was cut in Round 2 (`docs/DECISIONS.md`).
 
 ## Risks (honest)
 
@@ -366,8 +395,8 @@ operable in parallel.
 
 Shared stack (`docs/methodology.md`): QLoRA 4-bit SFT → GRPO/Dr.GRPO
 (DAPO-style) RLVR against the pay-app verifier → ReST-EM → s1 curation →
-benchmark. Modal `your-modal-profile` primary, GCP fallback. Smoke LoRA first
-(DeltaNet gate).
+benchmark. Training runs on AWS (g5.xlarge, A10G 24 GB). Modal is a backup
+only when that instance is unavailable. Smoke LoRA first (DeltaNet gate).
 
 </details>
 

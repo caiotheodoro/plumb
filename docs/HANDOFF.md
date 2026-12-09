@@ -1,3 +1,5 @@
+> **Historical: status as of 2026-08-23.** Current state: README Status, `docs/PLAN-STATUS.md`, `docs/CLAIMS.json`. The AWS operating notes below are current.
+
 # Plumb — Handoff (fresh-agent bootstrap)
 
 **What this is:** an extract-then-verify pay-app QC loop. A 7B VLM
