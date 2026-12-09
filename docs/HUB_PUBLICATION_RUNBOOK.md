@@ -6,14 +6,25 @@ values, owner decisions, publication venues, or external adoption.
 ## Completed offline preparation
 
 - `scripts/hub_check.py` validates `plumb.hub/1` manifests and compares pinned
-  files by sha256. It is read-only and uses no token.
+  files by sha256. It is read-only and uses no token. Manifest revisions must
+  be full 40-character lowercase hex commit object ids, not branch names,
+  refs, or short shorthands; sha256 values must be 64 lowercase hex digits.
 - `scripts/hub_publish.py` encodes the manual upload path. It fails closed
   unless `HF_TOKEN` is present in the environment and `--yes` is supplied by
-  an authorized operator.
+  an authorized operator. The locked `huggingface_hub` 1.27.0 API was checked
+  offline: `upload_file` returns `CommitInfo | Future[CommitInfo]`; the
+  synchronous path's immutable commit id is the separate lowercase hex `.oid`
+  attribute. Because `CommitInfo` stringifies to the commit URL, the publisher
+  never coerces the object to a string and fails closed if `.oid` is absent or
+  malformed.
 - `eval/tests/test_hub_manifest.py` tests validation, drift detection,
-  provenance requirements, and fail-closed behaviour entirely offline.
-- `make hub-check` / `make hub-publish` are manual targets. Neither is in
-  `make reproduce`; both require operator action or network context.
+  provenance requirements, immutable-pin negative controls, upload return
+  handling, the exact manual Make invocation, and fail-closed behaviour
+  entirely offline.
+- `make hub-check` / `make hub-publish PLAN=path/to/plan.json YES=1` are
+  manual targets. Neither is in `make reproduce`; both require operator
+  action or network context. `YES=1` is the Make-level acknowledgement that
+  causes the script's required `--yes` argument to be supplied.
 - `.github/workflows/hub.yml` is a read-only scheduled/dispatch draft that
   performs no upload and uses no secrets. It skips cleanly until a real
   `docs/HUB.json` exists.
@@ -49,6 +60,13 @@ make floors-check v04-check
 
 Then build a `plumb.hub_publish_plan/1` file outside git or in a temporary
 operator workspace. Upload cards last, after the data configs they name exist.
+Invoke the manual target only in the authorized network environment, with the
+plan path and acknowledgement explicit:
+
+```sh
+make hub-publish PLAN=/absolute/or/relative/path/to/plan.json YES=1
+```
+
 After upload, inspect the generated `docs/HUB.json`, commit it separately, and
 run `make hub-check` in the authorized network environment.
 

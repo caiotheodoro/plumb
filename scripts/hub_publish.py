@@ -17,7 +17,22 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from hub_check import sha256_file, validate_manifest
+from hub_check import is_commit_revision, sha256_file, validate_manifest
+
+
+def upload_commit_oid(info: Any) -> str:
+    """Return the immutable commit oid from a locked `upload_file` result.
+
+    The locked `huggingface_hub` 1.27.0 API returns `CommitInfo` for
+    `upload_file(..., run_as_future=False)`.  `CommitInfo` inherits from `str`
+    for backward compatibility, but its string value is the commit URL; the
+    lowercase 40-hex object id is the separate `.oid` attribute.  Fail closed
+    for any other shape instead of coercing a URL or querying a mutable head.
+    """
+    oid = getattr(info, "oid", None)
+    if not is_commit_revision(oid):
+        raise ValueError("upload_file result did not carry a full lowercase hex commit oid in .oid")
+    return oid
 
 
 def git_head() -> str:
@@ -82,15 +97,10 @@ def main() -> int:
             repo_type=u["type"],
             commit_message=f"plumb {u['path']} from {head}",
         )
-        # huggingface_hub 1.27.0 returns a commit-like object with `.oid`.
-        # Fall back to list_repo_commits if a future locked version changes it;
-        # never invent the revision.
-        revision = getattr(info, "oid", None)
-        if not revision:
-            commits = api.list_repo_commits(u["repo"], repo_type=u["type"])
-            revision = commits[0].commit_id if commits else None
-        if not revision:
-            print(f"ERROR: upload returned no commit revision for {u['path']}", file=sys.stderr)
+        try:
+            revision = upload_commit_oid(info)
+        except ValueError as exc:
+            print(f"ERROR: upload returned no usable pinned commit revision for {u['path']}: {exc}", file=sys.stderr)
             return 1
         entry = {
             "repo": u["repo"],

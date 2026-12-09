@@ -218,6 +218,13 @@ v06-corrective-artifacts:
 # part of reproduce: publication writes externally and checking real pins uses
 # the network. Neither target may invent revisions or sha256 values.
 hub-publish:
-	cd model && uv run --extra ml python ../scripts/hub_publish.py
+	@if [ -z "$(PLAN)" ]; then \
+		echo "REFUSED: set PLAN=path/to/plan.json; no default publication plan exists"; exit 2; \
+	fi
+	@if [ "$(YES)" != "1" ]; then \
+		echo "REFUSED: set YES=1 only after owner authorization for Hugging Face writes"; exit 2; \
+	fi
+	@plan="$$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$(PLAN)")"; \
+	cd model && uv run --extra ml python ../scripts/hub_publish.py --plan "$$plan" --yes
 hub-check:
 	cd model && uv run --extra ml python ../scripts/hub_check.py

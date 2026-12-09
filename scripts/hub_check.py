@@ -11,12 +11,29 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
 
 REQUIRED_OBJECT_KEYS = {"repo", "type", "path", "revision", "sha256"}
 VALID_TYPES = {"dataset", "model", "space"}
+COMMIT_REVISION_RE = re.compile(r"[0-9a-f]{40}")
+SHA256_RE = re.compile(r"[0-9a-f]{64}")
+
+
+def is_commit_revision(value: Any) -> bool:
+    """True only for a full lowercase hex git commit object id.
+
+    Hugging Face revisions can also be branch names or refs, but those are
+    mutable and therefore forbidden in this manifest schema.
+    """
+    return isinstance(value, str) and COMMIT_REVISION_RE.fullmatch(value) is not None
+
+
+def is_sha256_hex(value: Any) -> bool:
+    """True only for a lowercase hexadecimal SHA-256 digest."""
+    return isinstance(value, str) and SHA256_RE.fullmatch(value) is not None
 
 
 def sha256_file(path: Path) -> str:
@@ -60,10 +77,10 @@ def validate_manifest(data: dict[str, Any], *, base: Path) -> list[str]:
             continue
         if obj["type"] not in VALID_TYPES:
             errors.append(f"{label}.type must be one of {sorted(VALID_TYPES)}")
-        if not isinstance(obj["revision"], str) or len(obj["revision"]) < 7:
-            errors.append(f"{label}.revision must be a pinned commit revision")
-        if not isinstance(obj["sha256"], str) or len(obj["sha256"]) != 64:
-            errors.append(f"{label}.sha256 must be 64 hex characters")
+        if not is_commit_revision(obj["revision"]):
+            errors.append(f"{label}.revision must be a full lowercase hex commit sha (40 characters)")
+        if not is_sha256_hex(obj["sha256"]):
+            errors.append(f"{label}.sha256 must be 64 lowercase hex characters")
         key = (obj["repo"], obj["type"], obj["path"])
         if key in seen:
             errors.append(f"{label} duplicates repo/type/path {key}")
