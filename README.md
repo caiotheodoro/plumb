@@ -31,6 +31,8 @@ For the payer-side reviewer of a monthly G702/G703, the decision is whether to c
 with a generator, an arithmetic/entitlement oracle, a scorer, model-free
 floors, and the small-model studies run on it so far.**
 
+Its user is the payer-side reviewer of a monthly G702/G703 (architect, owner's representative, lender's draw reviewer or general contractor's accounts-payable reviewer), who decides to pay, hold, or return the application; what a wrong verdict costs that reviewer is in Status and `docs/STAKES.md`.
+
 The original goal was a fine-tuned multimodal Qwen3.8-27B that outperforms
 frontier models on this task. That has not been shown: the 27B model has not
 been trained, and no frontier model has been scored on the full benchmark.
