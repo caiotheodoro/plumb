@@ -149,3 +149,108 @@ def test_leakprobe_cli(tmp_path):
     r = CliRunner().invoke(cli, ["leakprobe", "--train", str(train),
                                  "--eval-file", str(ev)])
     assert r.exit_code != 0
+
+
+def _gen_pass(seed, n):
+    rng = random.Random(seed)
+    return [generate.task(rng, seed, n_exceptions=0,
+                          difficulty=round(rng.random(), 2), render_image=False)
+            for _ in range(n)]
+
+
+PASS_EVAL = _gen_pass(91, 20)
+
+
+def _legacy_sorted_close(a, b, tol=C.DEFAULT_TOL):
+    """R34's rejected sorted-position comparison, retained here only to prove
+    that the adversarial fixture exercises the class it regressions against."""
+    x, y = C.money_vector(a), C.money_vector(b)
+    return len(x) == len(y) and all(abs(u - v) <= tol for u, v in zip(x, y))
+
+
+def test_structural_only_generation_preserves_the_contamination_draw():
+    """The audit may omit rendering because it consumes no RNG and the monitor
+    reads no image field; pay-app/context bytes and signatures must be identical."""
+    kwargs = dict(n_exceptions=1, difficulty=0.5)
+    rendered = generate.task(random.Random(123), 123, render_image=True, **kwargs)
+    structured = generate.task(random.Random(123), 123, render_image=False, **kwargs)
+    assert structured.image_payapp_sha256 == ""
+    assert rendered.image_payapp_sha256 != ""
+    assert structured.payapp == rendered.payapp
+    assert structured.context == rendered.context
+    assert structured.expected == rendered.expected
+    assert structured.signature == rendered.signature
+
+
+def test_sorted_vector_crossover_evasion_is_caught_26_of_26():
+    """26/26 within-tolerance tuple-order crossovers: the rejected R34 vector
+    comparison misses every fixture, while exact one-to-one matching catches it."""
+    missed_by_legacy = 0
+    for i in range(26):
+        src, leak = C.sorted_vector_crossover_fixture(EVAL[i % len(EVAL)], seed=i)
+        assert C.structural_key(leak) != C.structural_key(src)
+        assert not _legacy_sorted_close(src, leak)
+        missed_by_legacy += 1
+        assert C.money_match_kind(leak, src) == "canonical_tolerant_multiset"
+        assert C.near_duplicates([leak], [src]) == [src.task_id]
+    assert missed_by_legacy == 26
+
+
+def test_zero_value_padding_evasion_is_caught_20_of_20_and_stays_pass():
+    """The round-81 oracle-valid padding class: one exact zero schedule line
+    plus one exact zero change order must not hide the copied payload."""
+    assert len(PASS_EVAL) == 20
+    for i, src in enumerate(PASS_EVAL):
+        assert not src.expected.exceptions
+        leak = C.plant_zero_padded_copy(src, seed=i)
+        assert C._shape(leak) != C._shape(src)
+        assert C.signature_of(leak) == leak.signature != src.signature
+        from plumb_forge.verify import verify_task
+        assert not verify_task(leak).exceptions
+        assert C.money_match_kind(leak, src) == "zero_padded_tolerant_multiset"
+        assert C.near_duplicates([leak], [src]) == [src.task_id]
+
+
+def test_copied_noise_padding_subset_is_caught_and_can_stay_pass():
+    """Copied non-zero structural noise with recomputed totals is a subset
+    payload, not a benign independent task."""
+    from plumb_forge.verify import verify_task
+    for i, src in enumerate(PASS_EVAL):
+        noise = PASS_EVAL[(i + 7) % len(PASS_EVAL)]
+        leak = C.plant_noise_padded_copy(src, noise, seed=i)
+        assert C._shape(leak) != C._shape(src)
+        assert not verify_task(leak).exceptions
+        assert C.money_match_kind(leak, src) == "embedded_line_subset"
+        assert C.near_duplicates([leak], [src]) == [src.task_id]
+
+
+def test_legitimate_zero_rows_on_independent_tasks_are_benign():
+    """Zero rows are ignored as padding evidence; they do not themselves make
+    two independent tasks near-duplicates."""
+    for i, src in enumerate(PASS_EVAL):
+        other = PASS_EVAL[(i + 1) % len(PASS_EVAL)]
+        padded_independent = C.plant_zero_padded_copy(other, seed=i)
+        assert C.near_duplicates([src], [padded_independent]) == []
+
+
+def test_partial_structural_noise_without_complete_payload_is_benign():
+    """One copied noise line alone is not a task-level embedded payload: the
+    complete smaller non-zero line multiset must align before the subset rule fires."""
+    src = PASS_EVAL[0]
+    other = PASS_EVAL[1].model_copy(deep=True)
+    copied = src.payapp.lines[0].model_copy(deep=True)
+    copied.description = "single copied structural line"
+    other.payapp.lines.append(copied)
+    # Deliberately do not copy the rest of src's payload or recompute totals;
+    # this control isolates the subset rule's complete-payload boundary.
+    assert C._embedded_line_subset_match(src, other, C.DEFAULT_TOL) is False
+    assert C.near_duplicates([src], [other]) == []
+
+
+def test_zero_padded_copy_beyond_tolerance_is_not_flagged():
+    leak = C.plant_zero_padded_copy(PASS_EVAL[0], seed=0)
+    for line in leak.payapp.lines:
+        if line.description != "Zero-value padding 0":
+            line.contract_amount += 2 * C.DEFAULT_TOL
+            line.balance += 2 * C.DEFAULT_TOL
+    assert C.near_duplicates([leak], PASS_EVAL[:1]) == []
