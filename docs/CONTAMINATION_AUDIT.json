@@ -2,12 +2,12 @@
   "what": "False alarms and planted-leak detection for plumb_forge.contamination. Regenerate with forge/scripts/contamination_audit.py.",
   "artifact_schema": "plumb.contamination_audit/2",
   "provenance": {
-    "detector_version": "2026-12-09.r35-tolerant-multiset-subset",
+    "detector_version": "2026-12-09.r36-exact-decimal-zero-replacement",
     "generated_by": "forge/scripts/contamination_audit.py",
-    "generated_from_commit": "3b1973171ae198045771fffb7fd7ade820f605ff",
+    "generated_from_commit": "9263356c5eb2483dda914e948d4a0ce5a7a9affb",
     "detector_module": "forge/src/plumb_forge/contamination.py",
-    "detector_module_sha256": "2e68f8f269b037062c555ea6fbd98b66e8b336acc62d03e0ab72b70f157f3afc",
-    "audit_script_sha256": "326735a562995782b42f77bc00016327b4a5470250a95a1df4810ebfe8d02420",
+    "detector_module_sha256": "d52dc8f25c7531dd3846e3ac5faabd69a99b5ff3295aa366dee05b2a9bec606a",
+    "audit_script_sha256": "85e8329b766b04fab933142f6dc25a1874acb99b93ff22d2a123ec7de810c91e",
     "structured_regeneration": {
       "image_rendering": "omitted",
       "image_hash_sentinel": "",
@@ -117,6 +117,19 @@
       "legacy_sorted_vector_caught": 0,
       "oracle_validity": "schema-valid detector-algebra fixture; not oracle-valid by construction"
     },
+    "tolerance_boundary@100": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50,
+      "oracle_valid_pass": 50
+    },
+    "zero_row_replacement_subset@recomputed": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50,
+      "oracle_valid_pass": 50,
+      "oracle_valid_source_pass": 50
+    },
     "zero_value_padding_subset@0": {
       "n": 50,
       "exact_overlap": 0,
@@ -163,6 +176,12 @@
     ],
     "copied_noise_subset": [
       "copied_noise_subset@recomputed"
+    ],
+    "tolerance_boundary": [
+      "tolerance_boundary@100"
+    ],
+    "zero_row_replacement_subset": [
+      "zero_row_replacement_subset@recomputed"
     ]
   }
 }
