@@ -3,14 +3,9 @@
     "Contestability": {
       "additionalProperties": false,
       "properties": {
-        "correction_reconsideration_available": {
+        "notice_before_adverse_action": {
           "const": true,
-          "title": "Correction Reconsideration Available",
-          "type": "boolean"
-        },
-        "evidence_export_available": {
-          "const": true,
-          "title": "Evidence Export Available",
+          "title": "Notice Before Adverse Action",
           "type": "boolean"
         },
         "human_review_channel": {
@@ -18,9 +13,14 @@
           "title": "Human Review Channel",
           "type": "boolean"
         },
-        "notice_before_adverse_action": {
+        "evidence_export_available": {
           "const": true,
-          "title": "Notice Before Adverse Action",
+          "title": "Evidence Export Available",
+          "type": "boolean"
+        },
+        "correction_reconsideration_available": {
+          "const": true,
+          "title": "Correction Reconsideration Available",
           "type": "boolean"
         }
       },
@@ -51,17 +51,11 @@
     },
     "Exception_": {
       "properties": {
-        "citation": {
-          "title": "Citation",
-          "type": "string"
+        "type": {
+          "$ref": "#/$defs/ExceptionType"
         },
-        "corrected": {
-          "title": "Corrected",
-          "type": "string"
-        },
-        "correction": {
-          "title": "Correction",
-          "type": "string"
+        "severity": {
+          "$ref": "#/$defs/Severity"
         },
         "line": {
           "title": "Line",
@@ -71,11 +65,17 @@
           "title": "Observed",
           "type": "string"
         },
-        "severity": {
-          "$ref": "#/$defs/Severity"
+        "corrected": {
+          "title": "Corrected",
+          "type": "string"
         },
-        "type": {
-          "$ref": "#/$defs/ExceptionType"
+        "citation": {
+          "title": "Citation",
+          "type": "string"
+        },
+        "correction": {
+          "title": "Correction",
+          "type": "string"
         }
       },
       "required": [
@@ -95,7 +95,24 @@
       "description": "Provenance for one document represented in an operational envelope.",
       "properties": {
         "document_id": {
+          "minLength": 1,
           "title": "Document Id",
+          "type": "string"
+        },
+        "role": {
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "synthetic_generated",
+            "customer_supplied",
+            "license_verified_public",
+            "public_document_reference",
+            "unknown"
+          ],
+          "title": "Origin",
           "type": "string"
         },
         "license_terms_status": {
@@ -111,17 +128,6 @@
           "title": "License Terms Status",
           "type": "string"
         },
-        "origin": {
-          "enum": [
-            "synthetic_generated",
-            "customer_supplied",
-            "license_verified_public",
-            "public_document_reference",
-            "unknown"
-          ],
-          "title": "Origin",
-          "type": "string"
-        },
         "payload_included_in_output": {
           "const": false,
           "title": "Payload Included In Output",
@@ -130,17 +136,15 @@
         "redaction_status": {
           "enum": [
             "not_applicable_synthetic",
-            "applied"
+            "applied",
+            "required_before_external_sharing"
           ],
           "title": "Redaction Status",
           "type": "string"
         },
         "reuse_posture": {
+          "minLength": 1,
           "title": "Reuse Posture",
-          "type": "string"
-        },
-        "role": {
-          "title": "Role",
           "type": "string"
         }
       },
@@ -159,6 +163,11 @@
     "PrivacyAttestation": {
       "additionalProperties": false,
       "properties": {
+        "personal_data_minimized": {
+          "const": true,
+          "title": "Personal Data Minimized",
+          "type": "boolean"
+        },
         "contractor_data_minimized": {
           "const": true,
           "title": "Contractor Data Minimized",
@@ -169,11 +178,6 @@
           "title": "Direct Identifiers In Output",
           "type": "boolean"
         },
-        "personal_data_minimized": {
-          "const": true,
-          "title": "Personal Data Minimized",
-          "type": "boolean"
-        },
         "redaction_required_before_external_sharing": {
           "const": true,
           "title": "Redaction Required Before External Sharing",
@@ -182,7 +186,8 @@
         "redaction_status": {
           "enum": [
             "not_applicable_synthetic",
-            "applied"
+            "applied",
+            "required_before_external_sharing"
           ],
           "title": "Redaction Status",
           "type": "string"
@@ -201,6 +206,11 @@
     "QualifiedHumanReview": {
       "additionalProperties": false,
       "properties": {
+        "required_before_action": {
+          "const": true,
+          "title": "Required Before Action",
+          "type": "boolean"
+        },
         "completed": {
           "title": "Completed",
           "type": "boolean"
@@ -210,32 +220,15 @@
           "title": "Decision Authority",
           "type": "string"
         },
-        "required_before_action": {
-          "const": true,
-          "title": "Required Before Action",
-          "type": "boolean"
-        },
-        "reviewed_at_utc": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Reviewed At Utc"
+        "reviewer_qualification": {
+          "minLength": 1,
+          "title": "Reviewer Qualification",
+          "type": "string"
         },
         "reviewer_identity_in_output": {
           "const": false,
           "title": "Reviewer Identity In Output",
           "type": "boolean"
-        },
-        "reviewer_qualification": {
-          "minLength": 1,
-          "title": "Reviewer Qualification",
-          "type": "string"
         },
         "reviewer_reference": {
           "anyOf": [
@@ -248,6 +241,18 @@
           ],
           "default": null,
           "title": "Reviewer Reference"
+        },
+        "reviewed_at_utc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewed At Utc"
         }
       },
       "required": [
@@ -271,13 +276,6 @@
     },
     "Verdict": {
       "properties": {
-        "exceptions": {
-          "items": {
-            "$ref": "#/$defs/Exception_"
-          },
-          "title": "Exceptions",
-          "type": "array"
-        },
         "verdict": {
           "enum": [
             "PASS",
@@ -285,6 +283,13 @@
           ],
           "title": "Verdict",
           "type": "string"
+        },
+        "exceptions": {
+          "items": {
+            "$ref": "#/$defs/Exception_"
+          },
+          "title": "Exceptions",
+          "type": "array"
         }
       },
       "required": [
@@ -297,14 +302,18 @@
   "additionalProperties": false,
   "description": "Machine-checkable safety envelope around a benchmark-style report.\n\nThe embedded `exception_report` remains a benchmark/extraction artifact.\nThe envelope is the only place where operational use is represented, and\nit never turns the report itself into payment approval, payment denial,\nor a legal conclusion.",
   "properties": {
-    "action_taken": {
-      "enum": [
-        "none_pending_qualified_human_review",
-        "informational_only",
-        "human_approved_after_review"
-      ],
-      "title": "Action Taken",
+    "schema": {
+      "const": "plumb.operational_review_envelope/1",
+      "title": "Schema",
       "type": "string"
+    },
+    "exception_report": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "decision_support_only": {
+      "const": true,
+      "title": "Decision Support Only",
+      "type": "boolean"
     },
     "automated_final_payment_determination": {
       "const": false,
@@ -316,27 +325,23 @@
       "title": "Automated Legal Determination",
       "type": "boolean"
     },
-    "contestability": {
-      "$ref": "#/$defs/Contestability"
-    },
-    "decision_support_only": {
-      "const": true,
-      "title": "Decision Support Only",
-      "type": "boolean"
-    },
-    "exception_report": {
-      "$ref": "#/$defs/Verdict"
-    },
-    "privacy": {
-      "$ref": "#/$defs/PrivacyAttestation"
+    "action_taken": {
+      "enum": [
+        "none_pending_qualified_human_review",
+        "informational_only",
+        "human_approved_after_review"
+      ],
+      "title": "Action Taken",
+      "type": "string"
     },
     "qualified_human_review": {
       "$ref": "#/$defs/QualifiedHumanReview"
     },
-    "schema": {
-      "const": "plumb.operational_review_envelope/1",
-      "title": "Schema",
-      "type": "string"
+    "contestability": {
+      "$ref": "#/$defs/Contestability"
+    },
+    "privacy": {
+      "$ref": "#/$defs/PrivacyAttestation"
     },
     "source_documents": {
       "items": {

@@ -112,8 +112,8 @@ class OperationalSourceDocument(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    document_id: str
-    role: str
+    document_id: str = Field(min_length=1)
+    role: str = Field(min_length=1)
     origin: Literal[
         "synthetic_generated",
         "customer_supplied",
@@ -131,8 +131,45 @@ class OperationalSourceDocument(BaseModel):
         "unknown",
     ]
     payload_included_in_output: Literal[False]
-    redaction_status: Literal["not_applicable_synthetic", "applied"]
-    reuse_posture: str
+    redaction_status: Literal[
+        "not_applicable_synthetic",
+        "applied",
+        "required_before_external_sharing",
+    ]
+    reuse_posture: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def provenance_redaction_license_coherence(self):
+        synthetic = self.origin == "synthetic_generated"
+        if synthetic:
+            if self.license_terms_status != "internal_synthetic":
+                raise ValueError(
+                    f"{self.document_id}: synthetic_generated origin requires internal_synthetic license terms"
+                )
+            if self.redaction_status != "not_applicable_synthetic":
+                raise ValueError(
+                    f"{self.document_id}: synthetic_generated origin requires not_applicable_synthetic redaction status"
+                )
+        else:
+            if self.license_terms_status == "internal_synthetic":
+                raise ValueError(
+                    f"{self.document_id}: internal_synthetic license terms are incoherent with non-synthetic origin"
+                )
+            if self.redaction_status == "not_applicable_synthetic":
+                raise ValueError(
+                    f"{self.document_id}: non-synthetic origin requires redaction status 'applied'; "
+                    "not_applicable_synthetic is only coherent for synthetic documents"
+                )
+        customer_license = self.license_terms_status in {"customer_authorized", "customer_terms_unverified"}
+        if self.origin == "customer_supplied" and not customer_license:
+            raise ValueError(
+                f"{self.document_id}: customer_supplied origin requires customer_authorized or customer_terms_unverified license terms"
+            )
+        if customer_license and self.origin != "customer_supplied":
+            raise ValueError(
+                f"{self.document_id}: customer license terms are incoherent with non-customer origin"
+            )
+        return self
 
 
 class QualifiedHumanReview(BaseModel):
@@ -172,7 +209,11 @@ class PrivacyAttestation(BaseModel):
     contractor_data_minimized: Literal[True]
     direct_identifiers_in_output: Literal[False]
     redaction_required_before_external_sharing: Literal[True]
-    redaction_status: Literal["not_applicable_synthetic", "applied"]
+    redaction_status: Literal[
+        "not_applicable_synthetic",
+        "applied",
+        "required_before_external_sharing",
+    ]
 
 
 class OperationalEnvelope(BaseModel):
@@ -205,13 +246,22 @@ class OperationalEnvelope(BaseModel):
     def action_matches_review(self):
         if self.action_taken == "human_approved_after_review" and not self.qualified_human_review.completed:
             raise ValueError("human_approved_after_review requires completed qualified human review")
+        restricted_posture = "reference_only_no_payload_redistribution_without_verified_permission"
         for doc in self.source_documents:
             if doc.redaction_status == "required_before_external_sharing":
                 raise ValueError(f"{doc.document_id}: redaction is required before external sharing")
             if doc.license_terms_status in {"restricted_or_uncertain", "unknown", "customer_terms_unverified"}:
-                required = "reference_only_no_payload_redistribution_without_verified_permission"
-                if doc.reuse_posture != required:
-                    raise ValueError(f"{doc.document_id}: restricted/unknown terms require {required}")
+                if doc.reuse_posture != restricted_posture:
+                    raise ValueError(f"{doc.document_id}: restricted/unknown terms require {restricted_posture}")
+            if doc.origin == "unknown" and doc.reuse_posture != restricted_posture:
+                raise ValueError(f"{doc.document_id}: unknown provenance requires {restricted_posture}")
+        if self.privacy.redaction_status == "required_before_external_sharing":
+            raise ValueError("privacy: redaction is required before external sharing")
+        non_synthetic = any(doc.origin != "synthetic_generated" for doc in self.source_documents)
+        if non_synthetic and self.privacy.redaction_status == "not_applicable_synthetic":
+            raise ValueError(
+                "privacy: not_applicable_synthetic redaction status is incoherent when any source document is non-synthetic"
+            )
         return self
 
 

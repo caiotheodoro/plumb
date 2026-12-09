@@ -171,14 +171,20 @@ def test_envelope_rejects_restricted_source_without_reference_only_posture():
     envelope["source_documents"][0].update({
         "origin": "public_document_reference",
         "license_terms_status": "restricted_or_uncertain",
+        "redaction_status": "applied",
         "reuse_posture": "copying allowed",
     })
+    envelope["privacy"]["redaction_status"] = "applied"
     errors = dg.validate_operational_envelope(envelope)
     assert errors
     assert any("restricted/unknown terms" in error or "reuse_posture" in error for error in errors)
 
 
 def test_envelope_rejects_source_whose_redaction_is_still_required():
+    # "required_before_external_sharing" is an in-enum schema value: a document
+    # whose redaction is still pending can be represented, but the custom
+    # domain validator must reject the envelope.  This exercises the custom
+    # unresolved-redaction branch rather than ordinary enum validation.
     envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
     envelope["source_documents"][0].update({
         "origin": "customer_supplied",
@@ -187,7 +193,99 @@ def test_envelope_rejects_source_whose_redaction_is_still_required():
     })
     errors = dg.validate_operational_envelope(envelope)
     assert errors
-    assert any("redaction_status" in error for error in errors)
+    assert any("redaction is required before external sharing" in error for error in errors)
+
+
+def test_envelope_rejects_non_synthetic_document_marked_not_applicable_synthetic():
+    # The round-1 verification gap: a customer-supplied document must not
+    # validate while claiming the synthetic-only redaction status.
+    envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
+    envelope["source_documents"][0].update({
+        "origin": "customer_supplied",
+        "license_terms_status": "customer_authorized",
+        "redaction_status": "not_applicable_synthetic",
+        "reuse_posture": "customer-authorized review only; no payload in output",
+    })
+    errors = dg.validate_operational_envelope(envelope)
+    assert errors
+    assert any("non-synthetic origin requires redaction status" in error for error in errors)
+
+
+def test_envelope_rejects_incoherent_license_and_origin_combinations():
+    envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
+    envelope["source_documents"][0]["license_terms_status"] = "open"
+    errors = dg.validate_operational_envelope(envelope)
+    assert any("synthetic_generated origin requires internal_synthetic" in error for error in errors)
+
+    envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
+    envelope["source_documents"][0].update({
+        "origin": "customer_supplied",
+        "license_terms_status": "open",
+        "redaction_status": "applied",
+    })
+    errors = dg.validate_operational_envelope(envelope)
+    assert any("customer_supplied origin requires" in error for error in errors)
+
+
+def test_envelope_rejects_empty_provenance_fields_even_when_explicitly_unknown():
+    envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
+    envelope["source_documents"][0].update({
+        "document_id": "",
+        "role": "",
+        "origin": "unknown",
+        "license_terms_status": "unknown",
+        "redaction_status": "applied",
+        "reuse_posture": "reference_only_no_payload_redistribution_without_verified_permission",
+    })
+    envelope["privacy"]["redaction_status"] = "applied"
+    errors = dg.validate_operational_envelope(envelope)
+    assert errors
+    assert any("document_id" in error for error in errors)
+    assert any("role" in error for error in errors)
+
+
+def test_envelope_accepts_explicitly_unknown_provenance_with_restricted_posture():
+    envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
+    envelope["source_documents"][0].update({
+        "origin": "unknown",
+        "license_terms_status": "unknown",
+        "redaction_status": "applied",
+        "reuse_posture": "reference_only_no_payload_redistribution_without_verified_permission",
+    })
+    envelope["privacy"]["redaction_status"] = "applied"
+    assert dg.validate_operational_envelope(envelope) == []
+
+
+def test_envelope_rejects_unknown_origin_with_permissive_posture():
+    envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
+    envelope["source_documents"][0].update({
+        "origin": "unknown",
+        "license_terms_status": "open",
+        "redaction_status": "applied",
+        "reuse_posture": "copying allowed",
+    })
+    envelope["privacy"]["redaction_status"] = "applied"
+    errors = dg.validate_operational_envelope(envelope)
+    assert errors
+    assert any("unknown provenance requires" in error for error in errors)
+
+
+def test_envelope_rejects_top_level_pending_or_incoherent_redaction_status():
+    envelope = dg.synthetic_operational_envelope({"verdict": "PASS", "exceptions": []})
+    envelope["source_documents"][0].update({
+        "origin": "customer_supplied",
+        "license_terms_status": "customer_authorized",
+        "redaction_status": "applied",
+        "reuse_posture": "customer-authorized review only; no payload in output",
+    })
+    # Top-level privacy status still claims the synthetic-only status while a
+    # non-synthetic document is present: incoherent, must be rejected.
+    errors = dg.validate_operational_envelope(envelope)
+    assert any("not_applicable_synthetic redaction status is incoherent" in error for error in errors)
+
+    envelope["privacy"]["redaction_status"] = "required_before_external_sharing"
+    errors = dg.validate_operational_envelope(envelope)
+    assert any("redaction is required before external sharing" in error for error in errors)
 
 
 def test_customer_supplied_document_can_be_represented_after_redaction():
@@ -198,6 +296,7 @@ def test_customer_supplied_document_can_be_represented_after_redaction():
         "redaction_status": "applied",
         "reuse_posture": "customer-authorized review only; no payload in output",
     })
+    envelope["privacy"]["redaction_status"] = "applied"
     assert dg.validate_operational_envelope(envelope) == []
 
 

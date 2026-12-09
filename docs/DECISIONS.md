@@ -2591,3 +2591,43 @@ and missing contestability/privacy terms, and check that canonical task fields d
 not carry party or personal identity fields. No measurement rerun, no
 inference, no benchmark label/scoring change, no frozen-protocol change, and
 no evidence-byte mutation.
+
+## R33. Provenance/redaction coherence hardening of the operational envelope (non-measurement)
+
+Round-2 adversarial verification of R32 found that the operational envelope
+still validated incoherent provenance states: a customer-supplied document
+could claim the synthetic-only redaction status, empty document identifiers
+and roles validated even with explicitly unknown origin and license terms,
+and the pending-redaction negative test used an out-of-enum value so the
+custom unresolved-redaction branch was unreachable. These were safety-contract
+defects in the non-measurement governance layer only.
+
+This entry corrects exactly those defects without touching any measurement
+surface:
+
+1. `OperationalSourceDocument` now requires nonempty `document_id`, `role`,
+   and `reuse_posture`, and carries a model validator enforcing
+   origin/license/redaction coherence: synthetic origin requires the internal
+   synthetic license status and the synthetic-only redaction status;
+   non-synthetic origins forbid both; customer origins require customer
+   license terms and vice versa.
+2. `required_before_external_sharing` is now an in-enum redaction status on
+   both the per-document and envelope-level privacy fields, so a document or
+   output whose redaction is still pending can be represented but is always
+   rejected by the custom domain validator. The negative test now exercises
+   that custom branch instead of ordinary enum validation.
+3. The envelope validator additionally rejects unknown provenance without the
+   reference-only reuse posture, a top-level pending redaction status, and a
+   top-level synthetic-only redaction status while any non-synthetic source
+   document is present.
+4. `docs/operational_review_envelope.schema.json` is regenerated from the
+   live pydantic schema; `docs/DOMAIN_GOVERNANCE.md` documents the coherence
+   rules. Explicitly unknown provenance remains representable under redaction
+   applied plus the reference-only posture, with a positive test.
+
+New negative tests cover each round-1 probe: customer-supplied with the
+synthetic-only redaction status, empty identifier/role under unknown
+provenance, incoherent license/origin pairs, unknown origin with a permissive
+posture, and incoherent or pending top-level redaction status. No measurement
+rerun, no inference, no benchmark label/scoring change, no frozen-protocol
+change, and no evidence-byte mutation.

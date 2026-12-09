@@ -25,6 +25,29 @@ envelope rejects automated final payment/legal determinations, missing human
 review requirements, missing contestability terms, direct identifiers in the
 output, and undocumented source documents.
 
+Source-document provenance is machine-checked for coherence, not merely for
+presence:
+
+- every source document carries a nonempty identifier, role, and reuse
+  posture; empty provenance is rejected even when origin and license terms
+  are explicitly recorded as unknown;
+- the synthetic-only redaction status is coherent only for synthetic
+  generated documents; any non-synthetic origin must record redaction as
+  applied before the envelope can validate, and a document whose redaction
+  is still pending can be represented in the schema but is always rejected
+  by the domain validator;
+- synthetic origin requires the internal synthetic license status, customer
+  origins require customer license terms, and unknown provenance forces the
+  reference-only reuse posture regardless of the recorded license terms;
+- the envelope-level privacy redaction status must be coherent with the
+  source documents: it cannot claim the synthetic-only status while any
+  non-synthetic document is present, and a pending top-level redaction
+  status is rejected.
+
+Explicit uncertainty remains representable: a document of unknown origin with
+unknown license terms validates only with redaction applied and the
+reference-only reuse posture.
+
 ## Public-document provenance and license uncertainty
 
 The repository nominatively refers to AIA G702/G703 because that is the domain
