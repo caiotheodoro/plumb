@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .config import get_config
 from .extract import EXTRACT_PROMPT, extract_image_png
-from .schema import SYSTEM_PROMPT, VerdictOut
+from .schema import SYSTEM_PROMPT, ExceptionOut, VerdictOut
 
 _log = logging.getLogger(__name__)
 
@@ -47,15 +47,15 @@ def convert_verdict(verdict) -> dict:
     return VerdictOut(
         verdict=verdict.verdict,
         exceptions=[
-            {
-                "type": e.type.value,
-                "severity": e.severity.value,
-                "line": e.line,
-                "observed": e.observed,
-                "corrected": e.corrected,
-                "citation": e.citation,
-                "correction": e.correction,
-            }
+            ExceptionOut(
+                type=e.type.value,
+                severity=e.severity.value,
+                line=e.line,
+                observed=e.observed,
+                corrected=e.corrected,
+                citation=e.citation,
+                correction=e.correction,
+            )
             for e in verdict.exceptions
         ],
     ).model_dump()
@@ -76,7 +76,7 @@ def build_record(task, target: str = "extract",
     (oracle exception report). None if the re-rendered bytes don't hash
     to Task.image_payapp_sha256 (mismatch is logged and the task skipped).
     """
-    from plumb_forge.generate import render_app, _raw_pixels
+    from plumb_forge.generate import _raw_pixels, render_app
 
     if target not in ("extract", "verdict"):
         raise ValueError(f"unknown target {target!r}")

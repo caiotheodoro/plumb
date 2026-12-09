@@ -18,9 +18,9 @@ import json
 from pathlib import Path
 
 import numpy as np
-
-from plumb_forge.schema import ExceptionType, HISTORICAL_EXCEPTION_TYPES, Exception_, Task, Verdict
+from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES, Exception_, Task, Verdict
 from plumb_forge.score import score_predictions, summarize
+from plumb_forge.stats import seed_task_bootstrap_interval
 from plumb_forge.verify import _SEV
 from plumb_forge.version import BENCHMARK_VERSION, POSITION_TWIN_VERSION
 
@@ -49,7 +49,7 @@ def score_masks(tasks: list[Task], masks: list[int]) -> list[dict]:
     if len(masks) != len(tasks):
         raise ValueError(f"{len(masks)} predictions for {len(tasks)} tasks")
     return [score_predictions(t.expected, mask_to_verdict(m))
-            for t, m in zip(tasks, masks)]
+            for t, m in zip(tasks, masks, strict=False)]
 
 
 def _ci(x) -> list[float]:
@@ -64,14 +64,6 @@ def _r(x) -> float:
 def _stats(x: np.ndarray) -> dict:
     return {"mean": _r(x.mean()), "sd": _r(x.std(ddof=1)) if len(x) > 1 else None,
             "min": _r(x.min()), "max": _r(x.max())}
-
-
-def _boot(fn, n_seeds: int, n_tasks: int, rng) -> list[float]:
-    out = np.empty(RESAMPLES)
-    for b in range(RESAMPLES):
-        out[b] = fn(rng.integers(0, n_seeds, n_seeds),
-                    rng.integers(0, n_tasks, n_tasks), rng)
-    return _ci(out)
 
 
 def _swr(c, t, si, ti):
@@ -123,8 +115,11 @@ def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
                 m = r["predicted_type_mask"]["v" + v]
                 rows = score_masks(tasks[v], m)
                 a = row_arrays(rows)
-                c.append(a[0]); t.append(a[1]); vv.append(a[2])
-                summ.append(summarize(rows, legacy_vacuous_precision)); masks.append(m)
+                c.append(a[0])
+                t.append(a[1])
+                vv.append(a[2])
+                summ.append(summarize(rows, legacy_vacuous_precision))
+                masks.append(m)
             c, t, vv = np.array(c), np.array(t), np.array(vv)
             C[arch, tr, v], T[arch, tr, v], V[arch, tr, v] = c, t, vv
             M = np.array(masks)
@@ -152,14 +147,14 @@ def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
                     {str(k): int((emitted == k).sum())
                      for k in sorted(set(emitted.ravel().tolist()))},
                 "line_type_recall": lt,
-                "verdict_accuracy_minus_flag_all_ci95": _boot(
-                    lambda si, ti, _: vv[si].mean(0)[ti].mean()
+                "verdict_accuracy_minus_flag_all_ci95": seed_task_bootstrap_interval(
+                    lambda si, ti, _, vv=vv, v=v: vv[si].mean(0)[ti].mean()
                     - flag_all_v[v][ti].mean(), S, n, rng),
                 "best_cheap_floor": best[v],
                 "verdict_accuracy_minus_best_cheap_floor": _r(
                     vv.mean() - floor_v[v].mean()),
-                "verdict_accuracy_minus_best_cheap_floor_ci95": _boot(
-                    lambda si, ti, _: vv[si].mean(0)[ti].mean()
+                "verdict_accuracy_minus_best_cheap_floor_ci95": seed_task_bootstrap_interval(
+                    lambda si, ti, _, vv=vv, v=v: vv[si].mean(0)[ti].mean()
                     - floor_v[v][ti].mean(), S, n, rng),
             }
 
@@ -174,13 +169,13 @@ def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
         gaps[f"{arch}|{tr}"] = {
             "severity_weighted_recall": {
                 "gap_per_seed": [_r(x) for x in g], **_stats(g),
-                "ci95_seed_and_task": _boot(
-                    lambda si, ti, _: _swr(c0, t0, si, ti) - _swr(c1, t1, si, ti),
+                "ci95_seed_and_task": seed_task_bootstrap_interval(
+                    lambda si, ti, _, c0=c0, t0=t0, c1=c1, t1=t1: _swr(c0, t0, si, ti) - _swr(c1, t1, si, ti),
                     S, n, rng)},
             "verdict_accuracy": {
                 **_stats(gv),
-                "ci95_seed_and_task": _boot(
-                    lambda si, ti, _: v0[si].mean(0)[ti].mean()
+                "ci95_seed_and_task": seed_task_bootstrap_interval(
+                    lambda si, ti, _, v0=v0, v1=v1: v0[si].mean(0)[ti].mean()
                     - v1[si].mean(0)[ti].mean(), S, n, rng)},
         }
 
@@ -191,21 +186,21 @@ def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
             cb, tb, vb = C[arch, "fixed", v], T[arch, "fixed", v], V[arch, "fixed", v]
             S = len(ca)
 
-            def f(si, ti, r):
+            def f(si, ti, r, ca=ca, ta=ta, cb=cb, tb=tb):
                 sj = r.integers(0, len(cb), len(cb))
                 return _swr(ca, ta, si, ti) - _swr(cb, tb, sj, ti)
 
-            def fv(si, ti, r):
+            def fv(si, ti, r, va=va, vb=vb):
                 sj = r.integers(0, len(vb), len(vb))
                 return va[si].mean(0)[ti].mean() - vb[sj].mean(0)[ti].mean()
             contrasts[f"{arch}|random-train minus fixed-train|v{v}"] = {
                 "severity_weighted_recall": {
                     "diff": _r((ca.sum(1) / ta.sum(1)).mean()
                                - (cb.sum(1) / tb.sum(1)).mean()),
-                    "ci95_seed_and_task": _boot(f, S, n, rng)},
+                    "ci95_seed_and_task": seed_task_bootstrap_interval(f, S, n, rng)},
                 "verdict_accuracy": {
                     "diff": _r(va.mean() - vb.mean()),
-                    "ci95_seed_and_task": _boot(fv, S, n, rng)},
+                    "ci95_seed_and_task": seed_task_bootstrap_interval(fv, S, n, rng)},
             }
 
     def gci(arch, tr):

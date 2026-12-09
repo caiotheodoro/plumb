@@ -7,6 +7,7 @@ import random
 from pathlib import Path
 
 from plumb_forge.generate import _raw_pixels, render_app, task
+
 from plumb_model.dataset_builder import (
     DEFAULT_TASKS_FILE,
     USER_PROMPT,
@@ -184,9 +185,12 @@ def test_build_record_render_official_trains_on_the_locked_scan():
     """Default trains on the large-type view; --render official trains on the
     scan deployment actually sees. The view-trained adapter reads the scan at
     0.852 field accuracy (Round 3), so the two are not interchangeable."""
-    import base64, hashlib
+    import base64
+    import hashlib
+
+    from plumb_forge.generate import _raw_pixels
+
     from plumb_model.dataset_builder import build_record
-    from plumb_forge.generate import render_app, _raw_pixels
 
     t = task(random.Random(23), seed=23, n_exceptions=1)
     view = build_record(t, target="extract")

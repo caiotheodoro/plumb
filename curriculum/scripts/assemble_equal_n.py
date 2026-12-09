@@ -15,9 +15,10 @@ import random
 from collections import Counter
 from pathlib import Path
 
+from plumb_forge.schema import Task
+
 from plumb_curriculum.buffer import BufferEntry, TaskBuffer, content_dump, jaccard, shingles
 from plumb_curriculum.textdata import build_dataset
-from plumb_forge.schema import Task
 
 
 def load_buffer_tasks(path: Path) -> list[Task]:
@@ -29,7 +30,7 @@ def load_buffer_tasks(path: Path) -> list[Task]:
 
 
 def load_tasks(path: Path) -> list[Task]:
-    return [Task.model_validate_json(l) for l in path.read_text().splitlines() if l.strip()]
+    return [Task.model_validate_json(ln) for ln in path.read_text().splitlines() if ln.strip()]
 
 
 def filter_novelty_floor(entries: list[BufferEntry], floor: float) -> list[BufferEntry]:

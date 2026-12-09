@@ -12,8 +12,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from .schema import (
     ContractContext,
-    ExceptionType,
     Exception_,
+    ExceptionType,
     PayApplication,
     Severity,
     SOVLine,
@@ -209,7 +209,7 @@ def verify(payapp: PayApplication, ctx: ContractContext,
         seen_desc.setdefault(line.description, []).append(line)
     for desc, dupes in seen_desc.items():
         if len(dupes) > 1:
-            amts = {round(l.contract_amount, 2) for l in dupes}
+            amts = {round(ln.contract_amount, 2) for ln in dupes}
             amounts = " ".join(f"{_money(a)}" for a in sorted(amts))
             out.append(_exc(ExceptionType.DOUBLE_COUNT, desc,
                             f"listed {len(dupes)}x at {amounts}",

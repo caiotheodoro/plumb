@@ -6,7 +6,8 @@ import re
 
 import pytest
 
-from plumb_forge import BENCHMARK_VERSION, generate, verify as verify_mod
+from plumb_forge import BENCHMARK_VERSION, generate
+from plumb_forge import verify as verify_mod
 from plumb_forge.schema import ExceptionType
 from plumb_forge.score import _corrected_match, score_predictions, summarize
 from plumb_forge.verify import regold, verify
@@ -89,7 +90,7 @@ def test_regold_refreshes_stale_gold_and_keeps_types(tasks):
     stale = [_stale(t) for t in tasks]
     n = regold(stale)
     assert n > 0
-    for s, t in zip(stale, tasks):
+    for s, t in zip(stale, tasks, strict=False):
         assert s.expected == t.expected
     assert regold(stale) == 0  # idempotent
 

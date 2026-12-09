@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 
+from plumb_forge.schema import ExceptionType
+
 from plumb_curriculum.policies import error_profile, load_error_profile
 from plumb_curriculum.reward import render as render_proposal
 from plumb_curriculum.schema import Proposal
-from plumb_forge.schema import ExceptionType
 
 
 def test_error_profile_uses_count_rates():

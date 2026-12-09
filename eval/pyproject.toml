@@ -12,7 +12,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff==0.17.6", "mypy==2.4.1"]
+torch = ["torch==2.15.0+cpu"]
+llm = ["llama-cpp-python==0.3.38"]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,7 +28,37 @@ package = true
 
 [tool.uv.sources]
 plumb-forge = { path = "../forge" }
+torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["plumb_eval"]
+check_untyped_defs = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+# Type migration boundary: these modules reshape committed JSON measurement
+# artifacts. Their byte-frozen behavior is covered by freshness tests; new
+# shared statistical code in plumb_forge.stats is fully typechecked. Leaving
+# the remaining dynamic-report debt isolated here is deliberate in wave 1.
+[[tool.mypy.overrides]]
+module = ["plumb_eval.cuetwin", "plumb_eval.floors", "plumb_eval.harness", "plumb_eval.leak", "plumb_eval.lmrow", "plumb_eval.pilot", "plumb_eval.trained"]
+ignore_errors = true  # artifact-preserving legacy dynamic report code

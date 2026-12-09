@@ -3,18 +3,17 @@
 from __future__ import annotations
 
 import pytest
+from plumb_forge.schema import ExceptionType
 
 from plumb_curriculum.buffer import (
     BufferEntry,
     TaskBuffer,
     content_dump,
-    jaccard,
     shingles,
     type_similarity,
 )
 from plumb_curriculum.reward import render
 from plumb_curriculum.schema import Proposal
-from plumb_forge.schema import ExceptionType
 
 
 def _entry(seed: int, injections, difficulty: float = 0.5) -> BufferEntry:

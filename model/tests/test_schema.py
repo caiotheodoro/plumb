@@ -1,6 +1,6 @@
 """Parser contract: hardened balanced-brace extraction + verdict validation."""
 
-from plumb_model.schema import ExceptionOut, SYSTEM_PROMPT, VerdictOut, parse
+from plumb_model.schema import SYSTEM_PROMPT, ExceptionOut, VerdictOut, parse
 
 
 def test_parse_empty_is_none():

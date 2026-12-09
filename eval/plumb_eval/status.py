@@ -302,7 +302,7 @@ def _lm_section() -> list[str]:
             "FLAG tasks with at least one exception caught: "
             + " and ".join(f"{x['k']} of {x['n']} on {v} (exact 95% interval "
                            f"{_ci(x['clopper_pearson_95'])})"
-                           for x, v in zip(ex, ("v0.2", "v0.3")))
+                           for x, v in zip(ex, ("v0.2", "v0.3"), strict=False))
             + "; read that interval where the bootstrap one is [0.000, 0.000]")
         e = blk["effort_all_recorded_calls"]
         when = (f", first call started {e['first_call_started_at_utc']}, "
@@ -312,7 +312,7 @@ def _lm_section() -> list[str]:
                for v in ("v0.2", "v0.3")]
         sent.append(
             f"{lab} minus the position-blind cue floor: " + "; ".join(parts)
-            + f". Its v0.2 minus v0.3 gap: " + "; ".join(gaps)
+            + ". Its v0.2 minus v0.3 gap: " + "; ".join(gaps)
             + f" ({blk['tasks_whose_prompt_differs_between_versions']} of "
             f"{blk['n']} tasks have a different prompt on v0.3). Output "
             f"concentration: flag_rate {_f(blk['versions']['v0.2']['model']['flag_rate'])} / "

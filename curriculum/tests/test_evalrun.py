@@ -5,15 +5,15 @@ import json
 from pathlib import Path
 
 import pytest
+from plumb_forge import BENCHMARK_VERSION
+from plumb_forge.schema import ExceptionType, Verdict
+from plumb_forge.score import score_predictions
+from plumb_forge.version import BenchmarkVersionError
 
 from plumb_curriculum import evalrun
 from plumb_curriculum.reward import render as render_proposal
 from plumb_curriculum.schema import Proposal
 from plumb_curriculum.textdata import build_eval_records
-from plumb_forge import BENCHMARK_VERSION
-from plumb_forge.schema import ExceptionType, Verdict
-from plumb_forge.score import score_predictions
-from plumb_forge.version import BenchmarkVersionError
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "mlx_eval_text.py"
 
@@ -64,7 +64,7 @@ def test_records_built_before_the_stamp_are_refused(tmp_path):
     """A records file from the pre-v0.2 builder has no `benchmark_version`;
     its `expected_forge` is stale gold and must not be scored."""
     p = _records(tmp_path)
-    old = [json.loads(l) for l in open(p)]
+    old = [json.loads(ln) for ln in open(p)]
     for r in old:
         del r["benchmark_version"]
     p.write_text("".join(json.dumps(r) + "\n" for r in old))
@@ -74,7 +74,7 @@ def test_records_built_before_the_stamp_are_refused(tmp_path):
 
 def test_records_of_another_version_are_refused(tmp_path):
     p = _records(tmp_path)
-    old = [json.loads(l) for l in open(p)]
+    old = [json.loads(ln) for ln in open(p)]
     old[0]["benchmark_version"] = "0.1"
     p.write_text("".join(json.dumps(r) + "\n" for r in old))
     with pytest.raises(BenchmarkVersionError, match="v0.1"):

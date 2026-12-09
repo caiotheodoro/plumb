@@ -100,7 +100,7 @@ def propose(n: int, backend: str, model: str | None, base_url: str | None,
             api_key: str, policy: str, rollouts: int, base_seed: int,
             out: str, buffer: str) -> None:
     """One proposer round: propose, render, gate (V), score (D, N), emit records."""
-    proposer_kwargs = {}
+    proposer_kwargs: dict[str, object] = {}
     if model:
         proposer_kwargs["model"] = model
     if base_url:
@@ -198,7 +198,7 @@ def sweep(rounds: int, n: int, backend: str, model: str | None, base_url: str | 
           api_key: str, policy: str, rollouts: int, base_seed: int,
           out: str, buffer: str) -> None:
     """Iterative Ornith-style loop: propose -> V/D/N filter -> buffer -> next round."""
-    proposer_kwargs = {}
+    proposer_kwargs: dict[str, object] = {}
     if model:
         proposer_kwargs["model"] = model
     if base_url:
@@ -281,10 +281,10 @@ def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
     mix_feasible AND R=V*D*N>0. The seed-777 benchmark is eval-only and
     must not be passed as --anchor.
     """
-    proposer_kwargs = {}
+    proposer_kwargs: dict[str, object] = {}
     if backend in ("ollama", "mlx", "http"):
         proposer_kwargs["model"] = model
-    profile = None
+    profile: DeploymentProfile | None = None
     if anchor:
         from .deployment import DeploymentProfile
         profile = DeploymentProfile.from_jsonl(anchor)
@@ -292,14 +292,13 @@ def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
         click.echo(f"anchor profile (train/deployment prior): {desc}")
         proposer_kwargs["anchor_note"] = (
             "DEPLOYMENT DISTRIBUTION (training/deployment prior — match it): "
-            "average difficulty %.2f (std %.2f), PASS tasks %.0f%% of the time, "
-            "single-injection %.0f%%, two-injection %.0f%%. Propose PASS and "
-            "easy/mid-difficulty tasks too; do not always maximize difficulty "
-            "or injection count."
-            % (desc["difficulty_mean"], desc["difficulty_std"],
-               desc["count_marginal"].get(0, 0) * 100,
-               desc["count_marginal"].get(1, 0) * 100,
-               desc["count_marginal"].get(2, 0) * 100))
+            f"average difficulty {desc['difficulty_mean']:.2f} "
+            f"(std {desc['difficulty_std']:.2f}), PASS tasks "
+            f"{desc['count_marginal'].get(0, 0) * 100:.0f}% of the time, "
+            f"single-injection {desc['count_marginal'].get(1, 0) * 100:.0f}%, "
+            f"two-injection {desc['count_marginal'].get(2, 0) * 100:.0f}%. "
+            "Propose PASS and easy/mid-difficulty tasks too; do not always "
+            "maximize difficulty or injection count.")
     if backend == "mock" and profile is not None:
         proposer_kwargs["anchor_profile"] = profile
     proposer = make_proposer(backend, **proposer_kwargs)
@@ -409,7 +408,7 @@ def export(ornith_buffer: str, ornith_records: list[str], benchmark: str,
     if not tasks:
         raise SystemExit(f"no tasks assembled from {ornith_buffer} {list(ornith_records)}")
 
-    from .buffer import TaskBuffer, content_dump, shingles, jaccard
+    from .buffer import content_dump, jaccard, shingles
     leaked_exact = []
     near_dups = []
     if os.path.exists(benchmark):

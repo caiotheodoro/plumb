@@ -91,7 +91,7 @@ def main() -> int:
     if o.cmd == "verify-tables":
         bad = 0
         for v in leak.VERSIONS:
-            for ft, seeds in zip(tables[v], leak.SEEDS):
+            for ft, seeds in zip(tables[v], leak.SEEDS, strict=False):
                 same = make_table(v, seeds, leak.N) == ft
                 bad += not same
                 print(f"v{v} seed {seeds[0]}: {'OK' if same else 'DIFFERS'}",
@@ -104,7 +104,7 @@ def main() -> int:
             print(f"STALE: {out} differs from a fresh run", file=sys.stderr)
             return 1
         for v in leak.VERSIONS:
-            for ft, seeds in zip(tables[v], leak.SEEDS):
+            for ft, seeds in zip(tables[v], leak.SEEDS, strict=False):
                 if not prefix_matches(ft, v, seeds):
                     print(f"STALE: v{v} seed {seeds[0]}: the first "
                           f"{leak.PREFIX} regenerated forms differ from the "

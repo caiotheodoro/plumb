@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from plumb_forge.schema import ExceptionType, Exception_, Severity, Task, Verdict
+from plumb_forge.schema import Exception_, ExceptionType, Severity, Task, Verdict
 from plumb_forge.version import task_version
 
 from . import textpayload

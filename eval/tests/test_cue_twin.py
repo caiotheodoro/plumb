@@ -4,10 +4,10 @@ import json
 from pathlib import Path
 
 import pytest
+from plumb_forge.schema import ExceptionType as T
 
 from plumb_eval import cuetwin
 from plumb_eval import floors as F
-from plumb_forge.schema import ExceptionType as T
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMITTED = json.loads((ROOT / "docs" / "V04.json").read_text())

@@ -4,12 +4,23 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check
+.PHONY: sync lint validate reproduce study bench bench-gen eval train rebuild floors floors-check path-a path-a-check path-a-rescore status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
 UNHIDE := if [ "$$(uname)" = "Darwin" ]; then chflags -R nohidden .venv; fi
 export UV_PYTHON ?= 3.12
+
+PKGS := forge model eval curriculum
+# Every committed-artifact freshness check in one list. v06-evidence-verify
+# is deliberately outside this list because the frozen raw-image evidence is
+# gitignored and therefore absent on a fresh clone.
+CHECKS := floors-check path-a-check gap-check trained-baseline-check lm-row-check \
+          v04-check lm-controls-check leak-audit-check
+# Checks whose correctness depends on live external state are not part of
+# offline reproduction. Keep this list exact; adding an entry requires a
+# reason as concrete as hub-check's network-dependent hosted-pin lookup.
+EXTERNAL_CHECKS := hub-check
 
 # No leading `-`: a failing suite must fail the target. Before this, model/,
 # eval/ and curriculum/ failures were ignored and `make validate` exited 0.
@@ -19,11 +30,18 @@ sync:
 	cd eval && uv sync --no-editable --extra dev --reinstall-package plumb-forge && $(UNHIDE)
 	cd curriculum && uv sync --no-editable --extra dev --reinstall-package plumb-forge --reinstall-package plumb-model && $(UNHIDE)
 
-validate:
+lint:
+	@for p in $(PKGS); do (cd $$p && uv run --extra dev ruff check . && uv run --extra dev mypy) || exit 1; done
+
+validate: lint
 	cd forge && uv run --extra dev python -m pytest -q
 	cd model && uv run --extra dev python -m pytest -q
 	cd eval && uv run --extra dev python -m pytest -q
 	cd curriculum && uv run --extra dev python -m pytest -q
+
+reproduce: sync validate
+	$(MAKE) $(CHECKS) status-check
+	git diff --exit-code -- docs artifacts README.md
 
 study: rebuild
 	cd forge && $(PY) python -m plumb_forge.cli pilot --seed 7 --n 400
@@ -86,6 +104,10 @@ path-a:
 path-a-check:
 	cd curriculum && uv run python scripts/reproduce_path_a.py --check
 
+# Fail-closed skeleton until verified adapter pins and approved Apple/MLX execution exist.
+path-a-rescore:
+	cd curriculum && uv run python scripts/path_a_rescore.py
+
 # Shortcut gap (v0.2 minus v0.3) for every model-free predictor, with
 # positive and negative controls -> docs/SHORTCUT_GAP.json. The two benchmark
 # files are cached under forge/data and re-verified (content digest against
@@ -108,7 +130,7 @@ v04-check:
 #   make trained-baseline-train TORCH_PY=/path/to/venv/bin/python
 # `trained-baseline` and `-check` only re-score the committed predictions
 # (numpy, no torch, no training).
-TORCH_PY ?= python3
+TORCH_PY ?= uv run --extra torch python
 trained-baseline-data:
 	cd eval && uv run python scripts/trained_baseline.py data
 trained-baseline-train:
@@ -126,8 +148,8 @@ trained-baseline-check:
 #        GGUF=/path/qwen2.5-0.5b-instruct-q4_k_m.gguf MODEL_ID=repo@revision:file
 # `lm-row` and `lm-row-check` re-parse and re-score the committed raw
 # completions (no model, no network).
-LLM_PY ?= python3
-LM_DIR ?= /tmp/plumb-lm
+LLM_PY ?= uv run --extra llm python
+LM_DIR ?= $(CURDIR)/forge/data/lm
 lm-prompts:
 	cd eval && uv run python scripts/lm_zero_shot.py prepare --out-dir $(LM_DIR)
 lm-generate:
@@ -185,26 +207,26 @@ contamination-audit:
 # inference. Generation is parallelized over at most four nice-10 workers on
 # the shared VM. Raw images and model weights stay local/ignored.
 v06-freeze:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py freeze --out artifacts/v06/freeze.json
+	cd forge && uv run python scripts/v06_pipeline.py freeze --out ../artifacts/v06/freeze.json
 v06-dry-run:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py dry-run --n 6
+	cd forge && uv run python scripts/v06_pipeline.py dry-run --n 6
 v06-generate-audit:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py generate-audit --procs 4
+	cd forge && uv run python scripts/v06_pipeline.py generate-audit --procs 4
 v06-validate:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py validate
+	cd forge && uv run python scripts/v06_pipeline.py validate
 v06-leak:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py leak
+	cd forge && uv run python scripts/v06_pipeline.py leak
 v06-comparator:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py comparator --n 400
+	cd forge && uv run python scripts/v06_pipeline.py comparator --n 400
 v06-train-constant:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py train-constant --n 1000
+	cd forge && uv run python scripts/v06_pipeline.py train-constant --n 1000
 v06-prepare-model:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py prepare-model
+	cd forge && uv run python scripts/v06_pipeline.py prepare-model
 
 v06-frame-comparator:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py frame-comparator
+	cd forge && uv run python scripts/v06_pipeline.py frame-comparator
 v06-terminal-verdict:
-	forge/.venv/bin/python forge/scripts/v06_pipeline.py terminal-verdict
+	cd forge && uv run python scripts/v06_pipeline.py terminal-verdict
 v06-report:
 	forge/.venv/bin/python forge/scripts/v06_report.py
 v06-evidence-verify:

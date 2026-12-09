@@ -3,8 +3,8 @@
 import random
 
 from plumb_forge import generate, rules
-from plumb_forge.schema import ExceptionType, Severity, Verdict, Exception_, Task
-from plumb_forge.score import score_predictions, summarize, class_recall
+from plumb_forge.schema import Exception_, ExceptionType, Severity, Verdict
+from plumb_forge.score import class_recall, score_predictions, summarize
 
 
 def _exc(t=ExceptionType.MATH_ERROR, sev=Severity.HIGH, corrected="1,500"):
@@ -125,6 +125,7 @@ def test_state_reachability():
 
 def test_benchmark_partition_and_overlap(tmp_path):
     from click.testing import CliRunner
+
     from plumb_forge import cli as cli_mod
     from plumb_forge.cli import cli
     runner = CliRunner()
@@ -144,6 +145,7 @@ def test_benchmark_partition_and_overlap(tmp_path):
 
 def test_split_uses_difficulty_deciles(tmp_path):
     from click.testing import CliRunner
+
     from plumb_forge.cli import cli
     runner = CliRunner()
     out = str(tmp_path / "p.jsonl")
@@ -203,8 +205,8 @@ def _perfect():
 
 def test_boundary_tolerances():
     # Off-by-one cent (0.01) must fire; exactly-at-tolerance must not.
-    from plumb_forge.verify import verify, types_of
     from plumb_forge.schema import ContractContext, PayApplication, SOVLine
+    from plumb_forge.verify import types_of, verify
     ctx = ContractContext(contract_sum=1000.0, retainage_pct=0.0,
                           prior_cumulative={"x": 500.0})
     line = SOVLine(description="x", contract_amount=1000.0, percent_complete=0.5,
@@ -245,8 +247,8 @@ def test_render_app_money_round_trips_at_cent_precision():
             vals = [t.context.contract_sum, t.payapp.completed_stored,
                     t.payapp.less_retainage, t.payapp.prior_payments,
                     t.payapp.current_due]
-            for l in t.payapp.lines:
-                vals += [l.contract_amount, l.this_period, l.cumulative, l.balance]
+            for ln in t.payapp.lines:
+                vals += [ln.contract_amount, ln.this_period, ln.cumulative, ln.balance]
             for v in vals:
                 s = _money(v)
                 assert "e" not in s
@@ -263,6 +265,7 @@ def test_render_app_source_has_no_g_format():
 def test_render_app_row_fits_the_canvas():
     """`:,.2f` is wider than `:g`; the SOV row must still fit 760px."""
     from PIL import Image, ImageDraw, ImageFont
+
     from plumb_forge.generate import MONEY_COL, _money
 
     font = ImageFont.load_default(size=14)
@@ -282,8 +285,8 @@ def test_render_app_does_not_truncate_description():
     assert "description[:22]" not in inspect.getsource(generate.render_app)
     for seed in (5, 13, 29):
         t = generate.task(random.Random(seed), seed=seed, n_exceptions=1)
-        for l in t.payapp.lines:
-            assert len(l.description) <= 22
+        for ln in t.payapp.lines:
+            assert len(ln.description) <= 22
 
 
 def test_repeating_a_true_positive_type_cannot_raise_precision():

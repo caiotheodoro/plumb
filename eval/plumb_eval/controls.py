@@ -20,7 +20,6 @@ import itertools
 from collections import Counter
 
 import numpy as np
-
 from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Task, Verdict
 from plumb_forge.score import score_predictions, summarize

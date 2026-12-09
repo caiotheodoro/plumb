@@ -11,10 +11,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from functools import partial
 from pathlib import Path
 
 import numpy as np
-
 from plumb_forge.schema import Task, Verdict
 from plumb_forge.score import (
     score_located,
@@ -22,11 +22,13 @@ from plumb_forge.score import (
     summarize,
     summarize_located,
 )
+from plumb_forge.stats import holm as _shared_holm
+from plumb_forge.stats import vectorized_row_bootstrap
 from plumb_forge.verify import verify
 
 from . import floors as F
 from . import recorder, rule_program, textpayload
-from .gap import BOOT_SEED, RESAMPLES, row_arrays
+from .gap import BOOT_SEED, RESAMPLES
 
 SALT = "plumb-r10"
 PLANNED = {"qwen2.5-0.5b-instruct-q4_k_m": 200,
@@ -50,8 +52,8 @@ def rule_predict(task: Task) -> Verdict:
 
 
 def _metrics(tasks: list[Task], preds: list[Verdict | None]) -> tuple[dict, list[dict]]:
-    rows = [score_predictions(t.expected, p) for t, p in zip(tasks, preds)]
-    loc = [score_located(t.expected, p) for t, p in zip(tasks, preds)]
+    rows = [score_predictions(t.expected, p) for t, p in zip(tasks, preds, strict=False)]
+    loc = [score_located(t.expected, p) for t, p in zip(tasks, preds, strict=False)]
     s, sl = summarize(rows), summarize_located(loc)
     m = {k: (None if s[k] is None else round(s[k], 4)) for k in (
         "severity_weighted_recall", "high_recall", "precision",
@@ -90,23 +92,14 @@ def _ci(x: np.ndarray) -> list[float]:
             round(float(np.percentile(x, 97.5)), 4)]
 
 
-def _boot(rows_a: list[dict], rows_b: list[dict] | None):
-    """Bootstrap draws of (sw-recall, verdict accuracy) for rows_a, or of
-    the paired difference a - b when rows_b is given."""
-    ca, ta, va = row_arrays(rows_a)
-    n = len(ca)
-    rng = np.random.default_rng(BOOT_SEED)
-    idx = rng.integers(0, n, size=(RESAMPLES, n))
+def row_bootstrap(rows_a: list[dict], rows_b: list[dict] | None) -> tuple[np.ndarray, np.ndarray]:
+    """LM-row bootstrap under the protocol resample count and seed.
 
-    def sw(c, t):
-        den = t[idx].sum(1)
-        return np.divide(c[idx].sum(1), den, out=np.ones(RESAMPLES), where=den > 0)
-
-    a_sw, a_v = sw(ca, ta), va[idx].mean(1)
-    if rows_b is None:
-        return a_sw, a_v
-    cb, tb, vb = row_arrays(rows_b)
-    return a_sw - sw(cb, tb), a_v - vb[idx].mean(1)
+    The algorithm lives in ``plumb_forge.stats``; this wrapper only binds the
+    LM-row protocol constants so every caller consumes the identical RNG draw
+    order that produced the committed artifacts.
+    """
+    return vectorized_row_bootstrap(rows_a, rows_b, resamples=RESAMPLES, seed=BOOT_SEED)
 
 
 def _p(d: np.ndarray) -> float:
@@ -116,7 +109,7 @@ def _p(d: np.ndarray) -> float:
 
 def contrast(rows_a: list[dict], rows_b: list[dict]) -> dict:
     sa, sb = summarize(rows_a), summarize(rows_b)
-    d_sw, d_v = _boot(rows_a, rows_b)
+    d_sw, d_v = row_bootstrap(rows_a, rows_b)
     return {
         "severity_weighted_recall": {
             "diff": round(sa["severity_weighted_recall"]
@@ -128,14 +121,7 @@ def contrast(rows_a: list[dict], rows_b: list[dict]) -> dict:
     }
 
 
-def holm(ps: dict[str, float]) -> dict[str, float]:
-    """Holm step-down adjusted p-values."""
-    order = sorted(ps, key=lambda k: ps[k])
-    m, run, out = len(order), 0.0, {}
-    for i, k in enumerate(order):
-        run = max(run, min(1.0, (m - i) * ps[k]))
-        out[k] = round(run, 4)
-    return out
+holm = partial(_shared_holm, digits=4)
 
 
 def effort(records: list[dict]) -> dict:
@@ -181,7 +167,7 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
             used[r["prompt_sha256"]] = r
         preds = [recorder.parse_completion(r["raw_completion"]) for r in recs]
         m, rows = _metrics(tasks, preds)
-        s_sw, s_v = _boot(rows, None)
+        s_sw, s_v = row_bootstrap(rows, None)
         m["ci95"] = {"severity_weighted_recall": _ci(s_sw),
                      "verdict_accuracy": _ci(s_v)}
         # Post hoc (R13 follow-up to the round-2 review): an exact interval
@@ -201,9 +187,9 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
             "distinct_raw_completions": len({r["raw_completion"] for r in recs}),
             "raw_text_names_co_exceeded": {
                 "on_tasks_with_gold_co_exceeded":
-                    [sum(1 for h, x in zip(has_co, names) if h and x), sum(has_co)],
+                    [sum(1 for h, x in zip(has_co, names, strict=False) if h and x), sum(has_co)],
                 "on_tasks_without":
-                    [sum(1 for h, x in zip(has_co, names) if not h and x),
+                    [sum(1 for h, x in zip(has_co, names, strict=False) if not h and x),
                      len(has_co) - sum(has_co)]}}
         m["truncated_completions"] = sum(
             1 for r in recs if r["finish_reason"] != "stop")
@@ -275,7 +261,7 @@ def rule_program_block(a: list[Task], b: list[Task]) -> dict:
         preds = [rule_predict(t) for t in tasks]
         m, _ = _metrics(tasks, preds)
         diff = []
-        for t, p in zip(tasks, preds):
+        for t, p in zip(tasks, preds, strict=False):
             g = sorted(e.type.value for e in verify(t.payapp, t.context).exceptions)
             q = sorted(e.type.value for e in p.exceptions)
             if g != q:

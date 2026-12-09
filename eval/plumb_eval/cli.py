@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 import click
-
 from plumb_forge.version import BenchmarkVersionError
 
 from .harness import (
+    BENCHMARK_VERSION,
     HarnessInputError,
+    _unique_task_ids,
     aggregate,
     load_predictions,
     load_tasks,
     mock_predictor,
-    BENCHMARK_VERSION,
     render_table,
-    tasks_version,
     run_predictor,
     score_task,
-    _unique_task_ids,
+    tasks_version,
 )
 
 

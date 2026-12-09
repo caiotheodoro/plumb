@@ -14,9 +14,8 @@ choice is an implementation detail of difficulty.
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, model_validator
-
 from plumb_forge.schema import ExceptionType
+from pydantic import BaseModel, Field, model_validator
 
 
 class Scaffold(BaseModel):
@@ -41,7 +40,7 @@ class Proposal(BaseModel):
     scaffold: Scaffold | None = None
 
     @model_validator(mode="after")
-    def _consistent(self) -> "Proposal":
+    def _consistent(self) -> Proposal:
         if self.injections and len(self.injections) != self.n_exceptions:
             raise ValueError("n_exceptions must equal len(injections)")
         return self

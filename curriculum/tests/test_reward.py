@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from plumb_forge.schema import ExceptionType
 
 from plumb_curriculum.buffer import BufferEntry, TaskBuffer

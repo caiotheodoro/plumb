@@ -5,10 +5,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from plumb_forge.score import summarize
 
 from plumb_eval import floors as F
 from plumb_eval import trained as T
-from plumb_forge.score import summarize
 
 ROOT = Path(__file__).resolve().parents[2]
 FLOORS = json.loads((ROOT / "docs" / "FLOORS.json").read_text())
