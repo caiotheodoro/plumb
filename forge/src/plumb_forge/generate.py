@@ -281,10 +281,18 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
          position_seed: int | None = None,
          cue_rng: random.Random | None = None,
          cue_seed: int | None = None,
-         cue_version: str = CUE_TWIN_VERSION) -> Task:
+         cue_version: str = CUE_TWIN_VERSION,
+         render_image: bool = True) -> Task:
     """`position_rng` (with the `position_seed` it was built from) switches to
     random injection positions and stamps the task benchmark v0.3. Adding
-    `cue_rng` / `cue_seed` switches to the v0.4 cue mode and stamps v0.4."""
+    `cue_rng` / `cue_seed` switches to the v0.4 cue mode and stamps v0.4.
+
+    `render_image=False` is for structured contamination audits only. Image
+    rendering uses a separate deterministic RNG seeded from content and consumes
+    no generator-stream randomness, so the pay-app/context draw sequence and
+    signature are unchanged; the image hash field is then the empty-string
+    sentinel and the object must not be published as a rendered benchmark row.
+    """
     if (position_rng is None) != (position_seed is None):
         raise ValueError("pass position_rng and position_seed together")
     if (cue_rng is None) != (cue_seed is None):
@@ -309,12 +317,14 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
                                               cue_rng=cue_rng,
                                               cue_version=cue_version)
         if oracle_gate(payapp, ctx, injected, rounding):
-            img = render_app(payapp, ctx)
+            image_hash = ""
+            if render_image:
+                img = render_app(payapp, ctx)
+                image_hash = hashlib.sha256(_raw_pixels(img)).hexdigest()
             return Task(
                 task_id=f"pay-{seed}-{rng.randint(0, 10**9):09d}",
                 seed=seed, payapp=payapp, context=ctx,
-                image_payapp_sha256=hashlib.sha256(
-                    _raw_pixels(img)).hexdigest(),
+                image_payapp_sha256=image_hash,
                 expected=verify(payapp, ctx, rounding),
                 signature=signature(payapp, ctx),
                 difficulty=difficulty,

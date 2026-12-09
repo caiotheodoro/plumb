@@ -122,13 +122,47 @@ Revised 2026-12-01 (DECISIONS.md, "contamination monitor that can fail"):
 signatures are **recomputed** from task content on both sides, never read
 from the stored field. A **near-duplicate** is an eval task that shares a
 structural key with a train task (exception types, state, line count, line
-descriptions, difficulty decile) or has the same shape (line and
-change-order counts) with every money field within $100, compared on an
-order-invariant canonical vector whose per-line and per-change-order amount
-tuples are sorted before comparison (revised 2026-12-09, DECISIONS.md R34:
-the positional comparison was evaded by the composite reorder+rename
-transformation). `benchmark`
-refuses to write when the train file is absent (unless
+descriptions, difficulty decile) or meets one of the money-alignment rules
+below.
+
+For equal raw shapes (line and change-order counts), every fixed summary
+money field must agree within $100 and the per-line
+`(contract_amount, this_period, cumulative, balance)` tuples and
+per-change-order `(approved_amount, applied_amount)` tuples must align as
+exact one-to-one tolerant multisets: tuple order is irrelevant, each tuple
+is used at most once, and the matcher tests the existence of a complete
+bipartite alignment rather than pairing sorted positions. "Within $100" is
+inclusive and is evaluated on the exact decimal values represented in the
+structured task data; any indexing or prefiltering implementation must
+preserve that edge predicate exactly at the boundary. Revised 2026-12-09
+(DECISIONS.md R35/R36): R34's sorted-vector fingerprint was
+permutation-invariant but could pair the wrong tuples when within-tolerance
+perturbations changed tuple sort order; the vector remains only a
+fingerprint, never the decision procedure. A floating-point bisect bound
+was likewise rejected because it could round inward and drop an edge that
+the inclusive decimal predicate accepts.
+
+Padding and embedded-copy controls are additive. First, exact zero-only
+schedule rows `(0, 0, 0, 0)` and exact zero-only change orders `(0, 0)` are
+ignored when raw shapes differ, but only if the fixed summary fields still
+agree within $100 and the complete non-zero line and change-order multisets
+align as above. A legitimate zero row therefore cannot create a match by
+itself, and it also cannot pad/hide a copied non-zero payload. Second, when
+raw shapes differ and the complete non-zero line-money multiset of either
+payload is contained in the other's under the same one-to-one tolerant
+alignment (multiset equality when the payloads are the same size), the pair
+is an embedded-copy near-duplicate even if summary totals were
+recomputed. Third, when raw shapes are equal, the same embedded-copy rule
+applies only under the narrower zero-row-replacement witness: one side has
+strictly fewer non-zero schedule rows, its complete non-zero line-money
+multiset is contained in the other's, and the row-count difference is
+exactly accounted for by exact zero-only schedule rows present on the
+smaller-payload side but absent on the other. This covers replacement of a
+legitimate zero row by non-zero structural noise at unchanged raw shape.
+These rules cover copied structural noise; partial overlap short of a
+complete payload is outside the rule.
+
+`benchmark` refuses to write when the train file is absent (unless
 `--allow-missing-train`, which prints `UNCHECKED`) or when exact overlap or
 near-duplicates are non-zero. `leakprobe` must read 0 / 0 on the clean pair
 and catch every planted one-cent copy and a stale-signature verbatim copy.
