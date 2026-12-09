@@ -1,0 +1,134 @@
+{
+  "schema": "plumb.domain_governance/1",
+  "created_at_utc": "2026-12-09T04:21:09Z",
+  "status": "non_measurement_domain_governance",
+  "public_document_sources": [
+    {
+      "id": "aia-g702-product-page",
+      "kind": "external_standard_form_product_page",
+      "title": "AIA G702: Payment Application and Certificate for Payment",
+      "locator": "https://aiacontracts.com/documents/g702-1992",
+      "publisher": "AIA Contract Documents",
+      "access_or_freeze_date": "2026-12-09",
+      "public_facts": [
+        "The public product page names the document as G702: Payment Application and Certificate for Payment.",
+        "When accessed on the recorded date the page offered the document as a paid one-time-use document.",
+        "Plumb uses the G702 label nominatively for a simplified synthetic payment-application rendering; this governance record copies no upstream form payload."
+      ],
+      "payload_copied_in_governance_docs": false,
+      "license_terms_status": "restricted_or_uncertain",
+      "reuse_posture": "reference_only_no_payload_redistribution_without_verified_permission"
+    },
+    {
+      "id": "aia-g703-product-page",
+      "kind": "external_standard_form_product_page",
+      "title": "AIA G703: Continuation Sheet for Payment Application",
+      "locator": "https://aiacontracts.com/documents/g703-1992",
+      "publisher": "AIA Contract Documents",
+      "access_or_freeze_date": "2026-12-09",
+      "public_facts": [
+        "The public product page names the document as G703: Continuation Sheet for Payment Application.",
+        "When accessed on the recorded date the page offered the document as a paid one-time-use document.",
+        "Plumb uses the G703 label nominatively for a simplified synthetic schedule-of-values rendering; this governance record copies no upstream form payload."
+      ],
+      "payload_copied_in_governance_docs": false,
+      "license_terms_status": "restricted_or_uncertain",
+      "reuse_posture": "reference_only_no_payload_redistribution_without_verified_permission"
+    },
+    {
+      "id": "dejavu-license-artifact",
+      "kind": "immutable_upstream_license_artifact",
+      "title": "DejaVu fonts copyright and license artifact retained for v0.6 rendering reproducibility",
+      "locator": "artifacts/v06/fonts/DejaVu-copyright.txt",
+      "publisher": "DejaVu fonts upstream and Debian packaging text",
+      "access_or_freeze_date": "2026-12-07",
+      "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
+      "public_facts": [
+        "The file is tracked immutable v0.6 rendering evidence and its stored hash is part of the provenance record.",
+        "The artifact contains upstream copyright/license text, including public upstream attribution contact details and an organizational license address.",
+        "Those strings are upstream software-license provenance, not contractor or pay-application data-subject content; they are preserved because the evidence bytes are immutable."
+      ],
+      "payload_copied_in_governance_docs": false,
+      "license_terms_status": "open_license_text_preserved",
+      "reuse_posture": "preserve_immutable_evidence"
+    },
+    {
+      "id": "repository-license",
+      "kind": "repository_license",
+      "title": "Plumb repository license",
+      "locator": "LICENSE",
+      "publisher": "Plumb repository",
+      "access_or_freeze_date": "2026-12-09",
+      "sha256": "9074f008bd6ad325f0018e29c65e304de9b5e2321c2b241ebb4da7b795b6ce2e",
+      "public_facts": [
+        "The repository license is Apache-2.0.",
+        "The repository license does not license third-party standard-form payloads or customer-supplied payment documents."
+      ],
+      "payload_copied_in_governance_docs": false,
+      "license_terms_status": "apache_2_0",
+      "reuse_posture": "repository_code_and_text_license_only"
+    }
+  ],
+  "automated_decision_boundary": {
+    "decision_support_only": true,
+    "automated_final_payment_determination": false,
+    "automated_legal_determination": false,
+    "qualified_human_review_required_before_action": true,
+    "contestability_required_before_adverse_action": true
+  },
+  "privacy_boundary": {
+    "benchmark_content_is_synthetic": true,
+    "contractor_identifiers_in_benchmark_tasks": false,
+    "personal_data_minimization_required": true,
+    "contractor_data_minimization_required": true,
+    "redaction_required_before_external_sharing": true,
+    "immutable_evidence_preserved_not_rewritten": true,
+    "scan_is_a_tripwire_not_a_proof": true
+  },
+  "identifier_scan": {
+    "categories": [
+      "email",
+      "us_phone",
+      "ssn",
+      "person_title",
+      "postal_address",
+      "labelled_party_identity"
+    ],
+    "expected_counts": {
+      "artifacts/v06/fonts/DejaVu-copyright.txt|email|upstream_public_license_text_in_immutable_evidence": 5,
+      "artifacts/v06/fonts/DejaVu-copyright.txt|postal_address|upstream_public_license_text_in_immutable_evidence": 1,
+      "cloud/gcp_spot.sh|email|placeholder_non_identifying": 1,
+      "docs/HANDOFF.md|email|placeholder_non_identifying": 1,
+      "docs/methodology.md|email|placeholder_non_identifying": 1
+    },
+    "classification_meanings": {
+      "placeholder_non_identifying": "A documentation placeholder in the reserved example.com namespace; no natural person or contractor is identified.",
+      "upstream_public_license_text_in_immutable_evidence": "Public upstream software-license/attribution text inside immutable v0.6 evidence; preserve the evidence bytes and do not copy the payload into derivative documentation.",
+      "unclassified_requires_triage": "A possible personal, contractor, or party identifier not covered by the registry; external sharing is blocked pending human privacy review and minimization or redaction."
+    }
+  },
+  "operational_envelope_required_fields": [
+    "schema",
+    "exception_report",
+    "decision_support_only",
+    "automated_final_payment_determination",
+    "automated_legal_determination",
+    "action_taken",
+    "qualified_human_review",
+    "contestability",
+    "privacy",
+    "source_documents"
+  ],
+  "operational_envelope_prohibited_positive_fields": [
+    "automated_final_payment_determination",
+    "automated_legal_determination"
+  ],
+  "limitations": [
+    "This is a domain-safety and provenance contract, not legal advice, not a copyright clearance, and not a jurisdiction-specific payment or lien-law determination.",
+    "The identifier scan is a targeted tripwire over tracked text files. It is not a proof of anonymity: names, company identifiers, project identifiers, binary or image content, and identifier formats outside the registered patterns can evade it.",
+    "The scan does not rewrite immutable scientific evidence. New non-evidence content that trips it requires minimization, redaction, or removal before external sharing.",
+    "AIA product-page facts are minimal observations recorded on the access date. Dynamic page content, testimonials, and form payloads are not copied here.",
+    "The schema can enforce required values and reject identifier-shaped strings, but it cannot verify the truth of human-review, permission, redaction, or contestability attestations.",
+    "The contract does not authorize operational deployment. It only makes the boundary machine-checkable when an exception report is represented for operational decision support."
+  ]
+}

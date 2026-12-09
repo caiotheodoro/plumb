@@ -51,4 +51,4 @@ from datasets import load_dataset
 bench = load_dataset("caiotheodoro/plumb", "benchmark", split="train")
 ```
 
-Apache-2.0. Synthetic pay applications, not real contractor filings.
+Apache-2.0. Synthetic pay applications, not real contractor filings. The task schema has no contractor, owner, worker, project-address, or personal-contact field. Operational use is decision support only and requires qualified human review, redaction/minimization review, and contestability boundaries; see `docs/DOMAIN_GOVERNANCE.md`.
