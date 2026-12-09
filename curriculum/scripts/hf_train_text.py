@@ -13,7 +13,8 @@ import hashlib
 import json
 from pathlib import Path
 
-SYSTEM_PROMPT_TEXT = "Return exactly one JSON array of exceptions, or [] for a clean form."
+from plumb_curriculum.textdata import SYSTEM_PROMPT_TEXT
+
 RECIPE = {
     "method": "transformers+peft LoRA, bf16, CUDA",
     "lora_rank": 16,

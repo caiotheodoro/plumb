@@ -11,7 +11,8 @@ import argparse
 import hashlib
 import json
 
-SYSTEM_PROMPT_TEXT = "Return exactly one JSON array of exceptions, or [] for a clean form."
+from plumb_curriculum.textdata import SYSTEM_PROMPT_TEXT
+
 EVAL_RECIPE = {
     "decoding": "greedy",
     "max_new_tokens": 300,
