@@ -103,7 +103,7 @@
     {
       "artifact": "docs/V06_MEASUREMENT_CARD.json",
       "attack": "CPU projection rests on one completed request; scan evidence must verify byte-for-byte on a fresh clone.",
-      "decision": "R34",
+      "decision": "R28C",
       "field": "/terminal_outcome",
       "id": "v06-terminal",
       "resolution": "Terminal verdict is negative/infeasible, not a capability claim. Raw-evidence verification requires the gitignored evidence bundle and is outside fresh-clone reproduce.",

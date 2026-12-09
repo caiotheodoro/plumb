@@ -30,8 +30,12 @@ def test_r_numbered_entries_are_numbered_unique_and_monotonic():
                 and not x.startswith(("## Format", "## How to", "## YYYY-MM-DD — <study id>"))]
     first_r = next(i for i, h in enumerate(headings) if re.match(r"R\d+[A-Z]?\.\s", h))
     # Dated integration notes are governance records, not R-series study entries.
-    # The invariant is over the R-series subsequence: unique, monotonic, and contiguous.
-    r_headings = [h for h in headings[first_r:] if re.match(r"R\d+[A-Z]?\.\s", h)]
+    # Any R-prefixed heading after the series starts must be well formed; silently
+    # filtering malformed R-looking headings would hide numbering corruption.
+    post_first = headings[first_r:]
+    malformed = [h for h in post_first if h.startswith("R") and not re.match(r"R\d+[A-Z]?\.\s", h)]
+    assert not malformed
+    r_headings = [h for h in post_first if re.match(r"R\d+[A-Z]?\.\s", h)]
     assert r_headings
 
     base_numbers = [int(re.match(r"R(\d+)\.\s", h).group(1))

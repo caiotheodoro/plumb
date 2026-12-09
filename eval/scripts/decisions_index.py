@@ -28,7 +28,6 @@ def parse() -> list[dict]:
                 current = None
                 continue
             dm = re.match(r"(\d{4}-\d{2}-\d{2}) — (.+?) — (.+)$", title)
-            rm = re.match(r"(R\d+)\.\s*(.*)$", title)
             current = {"heading": title, "date": dm.group(1) if dm else "", "artifacts": [], "status": ""}
             continue
         if current is None:
