@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts
+.PHONY: sync validate study bench bench-gen eval train rebuild floors floors-check path-a path-a-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -213,3 +213,18 @@ v06-evidence-extract:
 	cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract
 v06-corrective-artifacts:
 	cd forge && uv run --extra dev python ../forge/scripts/v06_corrective_artifacts.py
+
+# Manual Hugging Face publication/check targets for issue #25. They are not
+# part of reproduce: publication writes externally and checking real pins uses
+# the network. Neither target may invent revisions or sha256 values.
+hub-publish:
+	@if [ -z "$(PLAN)" ]; then \
+		echo "REFUSED: set PLAN=path/to/plan.json; no default publication plan exists"; exit 2; \
+	fi
+	@if [ "$(YES)" != "1" ]; then \
+		echo "REFUSED: set YES=1 only after owner authorization for Hugging Face writes"; exit 2; \
+	fi
+	@plan="$$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$(PLAN)")"; \
+	cd model && uv run --extra ml python ../scripts/hub_publish.py --plan "$$plan" --yes
+hub-check:
+	cd model && uv run --extra ml python ../scripts/hub_check.py

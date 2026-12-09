@@ -1,0 +1,23 @@
+name: hub-readonly-check
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hub-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Read-only Hub check when real pins exist
+        run: |
+          if [ -f docs/HUB.json ]; then
+            make hub-check
+          else
+            echo "docs/HUB.json absent; no real Hub revisions exist to check"
+          fi
