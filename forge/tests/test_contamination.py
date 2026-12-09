@@ -58,6 +58,45 @@ def test_renamed_copy_is_caught_by_the_money_rule():
     assert C.near_duplicates([t], EVAL[:1]) == [EVAL[0].task_id]
 
 
+def test_money_vector_is_invariant_to_reordering():
+    for t in EVAL[:10]:
+        shuffled = t.model_copy(deep=True)
+        shuffled.payapp.lines = list(reversed(shuffled.payapp.lines))
+        shuffled.context.change_orders = list(
+            reversed(shuffled.context.change_orders))
+        assert C.money_vector(shuffled) == C.money_vector(t)
+
+
+def test_composite_reorder_rename_copy_is_caught():
+    """The round-80 evasion class: rename defeats the structural key and
+    reordering defeated the positional money comparison. Every composite
+    copy must now be a near-duplicate of its source."""
+    for i, src in enumerate(EVAL):
+        leak = C.plant_composite_copy(src, seed=i)
+        # the structural key really is defeated: rename+state+difficulty
+        assert C.structural_key(leak) != C.structural_key(src)
+        # and the copy is verbatim in every money field, so only the
+        # order-invariant money rule can catch it
+        assert C.near_duplicates([leak], [src]) == [src.task_id]
+
+
+def test_composite_copies_caught_inside_a_clean_train_set():
+    leaks = [C.plant_composite_copy(t, seed=i) for i, t in enumerate(EVAL)]
+    r = C.report(TRAIN + leaks, EVAL)
+    assert r["exact_overlap"] == 0
+    assert sorted(r["near_ids"]) == sorted(t.task_id for t in EVAL)
+
+
+def test_composite_copy_beyond_tolerance_is_not_flagged():
+    """Reordering must not collapse genuinely different tasks: a renamed,
+    reordered task whose amounts moved past tol is not a near-duplicate."""
+    t = C.plant_composite_copy(EVAL[0], seed=0)
+    for l in t.payapp.lines:
+        l.contract_amount += 10 * C.DEFAULT_TOL
+        l.balance += 10 * C.DEFAULT_TOL
+    assert C.near_duplicates([t], EVAL[:1]) == []
+
+
 def test_far_perturbation_is_not_flagged_by_the_money_rule():
     t = EVAL[0].model_copy(deep=True)
     for i, l in enumerate(t.payapp.lines):

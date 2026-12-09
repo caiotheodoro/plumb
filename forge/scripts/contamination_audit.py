@@ -87,6 +87,17 @@ def renamed(t: Task, delta: float, rng: random.Random) -> Task:
     return _resign(t)
 
 
+def composite(t: Task, delta: float, rng: random.Random) -> Task:
+    """Renamed/restated plus reordered lines and change orders: the round-80
+    composite evasion. Rename defeats the structural key; reordering defeated
+    the positional money comparison before the canonical order-invariant
+    money vector (DECISIONS.md R34)."""
+    t = renamed(t, delta, rng)
+    rng.shuffle(t.payapp.lines)
+    rng.shuffle(t.context.change_orders)
+    return _resign(t)
+
+
 def rounded_bucket_key(t: Task) -> tuple:
     """Rejected candidate (K3): amounts rounded to $100 buckets."""
     return (tuple(sorted(e.type.value for e in t.expected.exceptions)),
@@ -123,7 +134,8 @@ def main() -> int:
             "template_overlap": round(r["template_overlap"], 4),
         }
     for mode, fn in (("one_field", one_field), ("all_fields_jitter", all_fields),
-                     ("renamed_restated_one_field", renamed)):
+                     ("renamed_restated_one_field", renamed),
+                     ("composite_reorder_rename", composite)):
         for d in DELTAS:
             rng = random.Random(1)
             planted = [fn(t, d, rng) for t in head]

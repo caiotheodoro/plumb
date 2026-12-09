@@ -123,7 +123,11 @@ signatures are **recomputed** from task content on both sides, never read
 from the stored field. A **near-duplicate** is an eval task that shares a
 structural key with a train task (exception types, state, line count, line
 descriptions, difficulty decile) or has the same shape (line and
-change-order counts) with every money field within $100. `benchmark`
+change-order counts) with every money field within $100, compared on an
+order-invariant canonical vector whose per-line and per-change-order amount
+tuples are sorted before comparison (revised 2026-12-09, DECISIONS.md R34:
+the positional comparison was evaded by the composite reorder+rename
+transformation). `benchmark`
 refuses to write when the train file is absent (unless
 `--allow-missing-train`, which prints `UNCHECKED`) or when exact overlap or
 near-duplicates are non-zero. `leakprobe` must read 0 / 0 on the clean pair
