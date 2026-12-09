@@ -181,3 +181,32 @@ def test_blog_task_counts_come_from_the_committed_rows():
             f"{n_flag} tasks that carry an exception ({bl_miss} against {hs_miss})")
     assert want in BLOG
     assert bl_miss - hs_miss > hs_ff - bl_ff  # "the second effect is larger"
+
+
+def test_contamination_audit_is_versioned_and_covers_r35_positive_controls():
+    """The committed audit is evidence for the current detector, not stale
+    pre-R34/pre-R35 bytes, and its required evasion controls all fire."""
+    import hashlib
+    from plumb_forge import contamination as C
+    ca = _json("CONTAMINATION_AUDIT.json")
+    assert ca["artifact_schema"] == "plumb.contamination_audit/2"
+    prov = ca["provenance"]
+    assert prov["detector_version"] == C.DETECTOR_VERSION
+    assert prov["generated_from_commit"]
+    assert prov["detector_module_sha256"] == hashlib.sha256(
+        (ROOT / "forge/src/plumb_forge/contamination.py").read_bytes()).hexdigest()
+    assert prov["audit_script_sha256"] == hashlib.sha256(
+        (ROOT / "forge/scripts/contamination_audit.py").read_bytes()).hexdigest()
+
+    cov = ca["positive_control_coverage"]
+    for required in ("reorder_rename", "sorted_vector_crossover",
+                     "zero_value_padding_subset", "copied_noise_subset"):
+        assert cov[required], required
+        for key in cov[required]:
+            row = ca["planted"][key]
+            assert row["near_duplicates_caught"] == row["n"] == 50
+    crossover = ca["planted"][cov["sorted_vector_crossover"][0]]
+    assert crossover["legacy_sorted_vector_caught"] == 0
+    for mode in ("zero_value_padding_subset", "copied_noise_subset"):
+        row = ca["planted"][cov[mode][0]]
+        assert row["oracle_valid_pass"] == row["n"] == 50

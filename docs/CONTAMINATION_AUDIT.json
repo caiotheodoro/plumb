@@ -1,5 +1,19 @@
 {
   "what": "False alarms and planted-leak detection for plumb_forge.contamination. Regenerate with forge/scripts/contamination_audit.py.",
+  "artifact_schema": "plumb.contamination_audit/2",
+  "provenance": {
+    "detector_version": "2026-12-09.r35-tolerant-multiset-subset",
+    "generated_by": "forge/scripts/contamination_audit.py",
+    "generated_from_commit": "3b1973171ae198045771fffb7fd7ade820f605ff",
+    "detector_module": "forge/src/plumb_forge/contamination.py",
+    "detector_module_sha256": "2e68f8f269b037062c555ea6fbd98b66e8b336acc62d03e0ab72b70f157f3afc",
+    "audit_script_sha256": "326735a562995782b42f77bc00016327b4a5470250a95a1df4810ebfe8d02420",
+    "structured_regeneration": {
+      "image_rendering": "omitted",
+      "image_hash_sentinel": "",
+      "why_sound": "render_app uses a separate content-seeded RNG and consumes no generator-stream randomness, and the contamination monitor reads no image field; payapp/context draws and signatures are unchanged"
+    }
+  },
   "benchmark": {
     "seed": 777,
     "n": 1000
@@ -81,6 +95,40 @@
       "exact_overlap": 0,
       "near_duplicates_caught": 50
     },
+    "composite_reorder_rename@0.01": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "composite_reorder_rename@1": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "composite_reorder_rename@50": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50
+    },
+    "sorted_vector_crossover@40c": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50,
+      "legacy_sorted_vector_caught": 0,
+      "oracle_validity": "schema-valid detector-algebra fixture; not oracle-valid by construction"
+    },
+    "zero_value_padding_subset@0": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50,
+      "oracle_valid_pass": 50
+    },
+    "copied_noise_subset@recomputed": {
+      "n": 50,
+      "exact_overlap": 0,
+      "near_duplicates_caught": 50,
+      "oracle_valid_pass": 50
+    },
     "verbatim_stale_signature": {
       "n": 50,
       "caught_by_stored_field_lookup_old": 0,
@@ -96,6 +144,25 @@
     "all_fields_jitter@50": 0,
     "renamed_restated_one_field@0.01": 50,
     "renamed_restated_one_field@1": 50,
-    "renamed_restated_one_field@50": 22
+    "renamed_restated_one_field@50": 22,
+    "composite_reorder_rename@0.01": 50,
+    "composite_reorder_rename@1": 50,
+    "composite_reorder_rename@50": 23
+  },
+  "positive_control_coverage": {
+    "reorder_rename": [
+      "composite_reorder_rename@0.01",
+      "composite_reorder_rename@1",
+      "composite_reorder_rename@50"
+    ],
+    "sorted_vector_crossover": [
+      "sorted_vector_crossover@40c"
+    ],
+    "zero_value_padding_subset": [
+      "zero_value_padding_subset@0"
+    ],
+    "copied_noise_subset": [
+      "copied_noise_subset@recomputed"
+    ]
   }
 }
