@@ -28,18 +28,21 @@ def test_r_numbered_entries_are_numbered_unique_and_monotonic():
     headings = [x[3:] for x in (ROOT / "docs" / "DECISIONS.md").read_text().splitlines()
                 if x.startswith("## ")
                 and not x.startswith(("## Format", "## How to", "## YYYY-MM-DD — <study id>"))]
-    first_r = next(i for i, h in enumerate(headings) if re.match(r"R\d+[A-Z]?\.\s", h))
     # Dated integration notes are governance records, not R-series study entries.
-    # Any R-prefixed heading after the series starts must be well formed; silently
-    # filtering malformed R-looking headings would hide numbering corruption.
-    post_first = headings[first_r:]
-    malformed = [h for h in post_first if h.startswith("R") and not re.match(r"R\d+[A-Z]?\.\s", h)]
+    # Every R-prefixed heading anywhere in the entry sequence must be well formed;
+    # silently filtering malformed R-looking headings would hide numbering corruption.
+    r_headings = [h for h in headings if h.startswith("R")]
+    malformed = [h for h in r_headings if not re.match(r"R\d+[A-Z]?\.\s", h)]
     assert not malformed
-    r_headings = [h for h in post_first if re.match(r"R\d+[A-Z]?\.\s", h)]
     assert r_headings
 
-    base_numbers = [int(re.match(r"R(\d+)\.\s", h).group(1))
-                    for h in r_headings if re.match(r"R\d+\.\s", h)]
+    parsed = [
+        (int(m.group(1)), m.group(2))
+        for h in r_headings
+        if (m := re.match(r"R(\d+)([A-Z]?)\.\s", h))
+    ]
+    assert len(parsed) == len(set(parsed))
+    assert parsed == sorted(parsed, key=lambda x: (x[0], x[1]))
+    base_numbers = [n for n, suffix in parsed if not suffix]
     assert len(base_numbers) == len(set(base_numbers))
-    assert base_numbers == sorted(base_numbers)
     assert base_numbers == list(range(base_numbers[0], base_numbers[-1] + 1))

@@ -16,7 +16,8 @@ PKGS := forge model eval curriculum
 # is deliberately outside this list because the frozen raw-image evidence is
 # gitignored and therefore absent on a fresh clone.
 CHECKS := floors-check path-a-check gap-check trained-baseline-check lm-row-check \
-          v04-check lm-controls-check leak-audit-check priced-check
+          v04-check lm-controls-check leak-audit-check priced-check decisions-index-check \
+          red-team-check
 # Checks whose correctness depends on live external state are not part of
 # offline reproduction. Keep this list exact; adding an entry requires a
 # reason as concrete as hub-check's network-dependent hosted-pin lookup.
