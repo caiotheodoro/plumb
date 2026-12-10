@@ -224,8 +224,9 @@ def _priced_section() -> list[str]:
         "missed dollars are synthetic injection sizes, waiver dollars are lien "
         "exposure and excluded from the loss column, and reviewer-hours use an "
         f"assumed {pr['inputs']['minutes_to_clear_one_false_exception']['value']} "
-        "minutes per false exception at an assumed $55.28/hour wage "
-        "(`assumed_pending_reverification`, not source-verified in this wave).",
+        "minutes per false exception at a BLS-sourced $55.28/hour wage "
+        "(May 2025, accessed 2026-12-10 through the access path recorded in "
+        "`docs/PRICED.json`).",
         "",
         "| Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |",
         "|---|---|---|---|---|---|---|---|",
@@ -275,7 +276,7 @@ def _priced_section() -> list[str]:
             f"passing every form as filed lets through {money(ap['missed_usd_per_form'])} "
             f"of synthetic misstatement per form {_ci(ap['missed_usd_per_form_ci95'])}; "
             f"flagging every type costs {fa['review_hours_per_form']:.3f} reviewer-hours "
-            f"per form ({money(fa['review_usd_per_form'])} at the assumed "
+            f"per form ({money(fa['review_usd_per_form'])} at the BLS-sourced "
             f"${wage:.2f}/hour) to clear false exceptions; the rule program on the "
             f"same text lets through {money(rp['missed_usd_per_form'])} and costs "
             f"{rp['review_hours_per_form']:.3f} reviewer-hours per form "

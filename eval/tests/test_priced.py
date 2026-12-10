@@ -52,9 +52,14 @@ def test_inputs_are_labelled(priced):
         assert value["status"] in {"sourced", "assumed"}
         if value["status"] == "sourced":
             assert value["url"] and value["accessed"]
-    # In this wave the wage inputs must not overclaim source verification.
-    assert priced["inputs"]["reviewer_wage_usd_per_hour"]["status"] == "assumed"
-    assert priced["inputs"]["reviewer_wage_usd_per_hour"]["provenance"] == "assumed_pending_reverification"
+    # R39 re-verified both wage inputs; the provenance string must preserve the
+    # access-path limitation instead of claiming a direct browser render.
+    for key in ("reviewer_wage_usd_per_hour", "reviewer_wage_sensitivity_usd_per_hour"):
+        assert priced["inputs"][key]["status"] == "sourced"
+        assert priced["inputs"][key]["provenance"] == "bls_ooh_page_observed_via_read_only_text_mirror"
+        assert priced["inputs"][key]["accessed"] == "2026-12-10"
+        assert "r.jina.ai" in priced["inputs"][key]["note"]
+        assert "HTTP 403" in priced["inputs"][key]["note"]
 
 
 def test_not_priceable_rows_have_reasons(priced):
