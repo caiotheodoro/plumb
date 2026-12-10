@@ -37,6 +37,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
+      - name: install tesseract for the eval arm-A3 parser tests
+        if: matrix.package == 'eval'
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
       - name: sync
         working-directory: ${{ matrix.package }}
         run: uv sync --no-editable --extra dev
@@ -57,4 +60,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
+      - name: install tesseract (eval arm-A3 parser tests run inside make reproduce)
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then brew install tesseract; else sudo apt-get update && sudo apt-get install -y tesseract-ocr; fi
       - run: make reproduce

@@ -35,6 +35,7 @@ from .extract import (
     EXTRACT_PROMPT,
     IMAGE_MAX_SIDE,
     field_accuracy,
+    field_prf,
     oracle_from_extraction,
     parse_extraction,
     resize_image,
@@ -565,6 +566,7 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
     """
     from plumb_forge.generate import render_app
     from plumb_forge.score import score_predictions, summarize
+    from plumb_forge.version import task_rounding
 
     from .extract import extract_image_png
 
@@ -652,12 +654,13 @@ def run_benchmark(tasks_jsonl: Path, model: str, concurrency: int, out: Path,
                     "oracle_types": [],
                 })
                 return
-            verdict = oracle_from_extraction(ext, t.context)
+            verdict = oracle_from_extraction(ext, t.context, task_rounding(t))
             emit({
                 "task_id": t.task_id, "model": model, "mode": "extract",
                 "extracted": ext.model_dump(),
                 "oracle_verdict": verdict.model_dump(mode="json"),
                 "field_accuracy": field_accuracy(ext, t.payapp),
+                "field_prf": field_prf(ext, t.payapp),
                 "raw": raw,
                 "score": score_predictions(t.expected, verdict),
                 "expected_types": [e.type.value for e in t.expected.exceptions],

@@ -184,3 +184,76 @@ def test_perfect_extraction_still_fires_waiver_missing():
     ext = parse_extraction(json.dumps(_gold_ext(t)))
     verdict = oracle_from_extraction(ext, t.context)
     assert ExceptionType.WAIVER_MISSING in {e.type for e in verdict.exceptions}
+
+
+def test_perfect_extraction_reproduces_gold_on_decimal_files():
+    """The R39 rounding fix: on v0.4 tasks (decimal retainage rounding), a
+    perfect extraction scored through `oracle_from_extraction` with
+    `task_rounding(task)` must reproduce the gold exception types exactly.
+    Before the fix the oracle defaulted to binary-float rounding and a
+    half-cent retainage could flip a clean form to FLAG."""
+    from plumb_forge.generate import benchmark_tasks
+    from plumb_forge.version import task_rounding
+    tasks = benchmark_tasks(777, 300, 303, cue_seed=404)
+    assert len(tasks) == 300
+    mismatches = []
+    for t in tasks:
+        ext = parse_extraction(json.dumps(t.payapp.model_dump(mode="json")))
+        assert ext is not None
+        verdict = oracle_from_extraction(ext, t.context, task_rounding(t))
+        got = sorted(e.type.value for e in verdict.exceptions)
+        want = sorted(e.type.value for e in t.expected.exceptions)
+        if got != want:
+            mismatches.append((t.task_id, want, got))
+    assert not mismatches, f"perfect extraction diverged from gold: {mismatches[:3]}"
+
+
+def test_float_default_unchanged_on_v02():
+    """The default rounding stays "float", so v0.2 rows rescore
+    byte-identically: oracle_from_extraction without the rounding argument
+    reproduces v0.2 gold exactly."""
+    from plumb_forge.generate import benchmark_tasks
+    tasks = benchmark_tasks(777, 100)
+    for t in tasks:
+        ext = parse_extraction(json.dumps(t.payapp.model_dump(mode="json")))
+        assert ext is not None
+        verdict = oracle_from_extraction(ext, t.context)
+        assert sorted(e.type.value for e in verdict.exceptions) == \
+            sorted(e.type.value for e in t.expected.exceptions)
+
+
+def test_field_prf_perfect_and_one_misread():
+    from plumb_model.extract import field_prf
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    ext = parse_extraction(json.dumps(_gold_ext(t)))
+    perfect = field_prf(ext, t.payapp)
+    assert perfect["f1"] == 1.0
+    assert perfect["precision"] == 1.0
+    assert perfect["recall"] == 1.0
+    assert perfect["form_exact"] is True
+    assert perfect["tp"] == perfect["n_gold"] == perfect["n_pred"]
+
+    gold = _gold_ext(t)
+    gold["lines"][0]["this_period"] = gold["lines"][0]["this_period"] + 0.01
+    bad = parse_extraction(json.dumps(gold))
+    scored = field_prf(bad, t.payapp)
+    assert scored["tp"] == scored["n_gold"] - 1
+    assert scored["form_exact"] is False
+    assert 0.0 < scored["f1"] < 1.0
+
+
+def test_field_prf_double_count_positional_tiebreak():
+    """A duplicated description keys once per copy: dropping the second
+    copy loses exactly its five numeric fields, no cascade onto the first."""
+    from plumb_model.extract import field_prf
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    gold = _gold_ext(t)
+    dup = dict(gold["lines"][0])
+    gold["lines"].insert(1, dup)  # same description, twice
+    ext = parse_extraction(json.dumps(gold))
+    # gold side keeps one copy: the five fields of the second copy are
+    # false positives on the extraction and form_exact must be False.
+    scored = field_prf(ext, t.payapp)
+    assert scored["form_exact"] is False
+    assert scored["n_pred"] == scored["n_gold"] + 5
+    assert scored["tp"] == scored["n_gold"]

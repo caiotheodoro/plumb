@@ -16,6 +16,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import dataclasses
+import hashlib
+import json
 import logging
 import os
 from io import BytesIO
@@ -97,7 +100,7 @@ def make_dataset(records: list[dict], processor,
 def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.jsonl",
           out: str = "/checkpoints/sft", resume: str = "",
           max_tasks: int | None = None, target: str = "extract",
-          adapter: str = "", render: str = "") -> str:
+          adapter: str = "", render: str = "", seed: int | None = None) -> str:
     """bf16 LoRA SFT on the forge dataset. Returns the adapter path.
 
     Default target is extract (printed PayApplication JSON). Train and eval
@@ -110,6 +113,11 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
     from trl import SFTConfig, SFTTrainer
 
     cfg = get_config()
+    if seed is not None:
+        # Registered seed family (issue #23, R39): --seed overrides SEED_TRAIN
+        # for this run only, so A2 seeds 0/1/2 are explicit rather than the
+        # library default every past adapter silently used.
+        cfg = dataclasses.replace(cfg, seed_train=seed)
     model_id = cfg.base_model
     tasks_file = Path(data)
 
@@ -206,6 +214,21 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
 
     final = f"{out}/final"
     trainer.save_model(final)
+    # Recipe record beside the adapter (R39): enough to pair a scored row
+    # with the exact train file, base revision and seed that produced it.
+    # base_revision is the commit hash transformers resolved at load time,
+    # or null when the backend does not expose one - never a guess.
+    recipe = {
+        "seed": cfg.seed_train,
+        "data_sha256": hashlib.sha256(tasks_file.read_bytes()).hexdigest(),
+        "base_model": model_id,
+        "base_revision": getattr(model.config, "_commit_hash", None),
+        "render": render,
+        "epochs": epochs,
+    }
+    for target_path in (Path(out) / "plumb_train.json",
+                        Path(final) / "plumb_train.json"):
+        target_path.write_text(json.dumps(recipe, indent=2, sort_keys=True) + "\n")
     if smoke:
         PeftModel.from_pretrained(model, final)
         _log.info("SMOKE OK: bf16 LoRA, vision forward pass, train step, "
@@ -232,12 +255,15 @@ def main() -> None:
     ap.add_argument("--render", choices=["view", "official"], default="view",
                     help="image to train on for --target extract; 'official' "
                          "is the sha256-locked scan deployment actually sees")
+    ap.add_argument("--seed", type=int, default=None,
+                    help="override SEED_TRAIN for this run; recorded in "
+                         "<out>/plumb_train.json with the train-file sha256")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     result = train(smoke=args.smoke, epochs=args.epochs, data=args.data,
                    out=args.out, resume=args.resume, max_tasks=args.max_tasks,
                    target=args.target, adapter=args.adapter,
-                   render=args.render)
+                   render=args.render, seed=args.seed)
     print(result)
 
 
