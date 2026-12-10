@@ -268,6 +268,10 @@ Contamination monitor (`docs/CONTAMINATION_AUDIT.json`): published train sets vs
 
 <!-- status:end -->
 
+## Related work
+
+`docs/RELATED_WORK.md` positions plumb against opened primary sources in document VQA and form/receipt extraction, OCR robustness, program-aided reasoning, shortcut and position-bias controls, leakage and contamination, construct validity and representative benchmark design, and decision-curve utility. The comparison supports a narrow reading: plumb is a synthetic deterministic-verification benchmark whose claims depend on the floors and controls reported beside them; it is not evidence of real-world pay-application review or a general document-understanding result.
+
 ## v0.6 scan-multidoc lane (R28)
 
 `artifacts/v06/freeze.json` froze PLUMB-V06-SCAN before benchmark inference. Benchmark model evidence is absent because the model lane is `RESOURCE_INFEASIBLE`: the pinned local runtime fit the 8192-token context but projected to about 127.30 CPU-hours for 400 scan calls against a 30 CPU-hour cap, so no benchmark completion was requested. Independently, the exact frozen synthetic frame is `PROGRAMMATICALLY_SOLVED` under the mandatory blind template-OCR+Decimal comparator; nuisance boundedness is `NOT_ESTABLISHED`. Instrument-gate details are generated in `docs/V06_SCAN.md` and `docs/V06_MEASUREMENT_CARD.json`. This is not evidence about real-world pay applications, frontier models, or Qwen2.5-VL capability.
