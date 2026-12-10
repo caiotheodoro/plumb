@@ -1,9 +1,11 @@
 """Comparator-first developmental scan-inversion gate for a v0.8 concept.
 
 This module is deliberately not a benchmark generator or measurement harness.
-It renders eight explicit clean single-page fixtures and provides an image-only
-line-local template/Decimal decoder for the fixed manifold documented in
-``docs/design/V08_SCAN_GATE.md``. The decoder receives PNG bytes only.
+It renders twelve explicit clean single-page fixtures: eight development/
+selection fixtures retained for provenance and four disjoint held-out fixtures
+for the terminal gate. The image-only line-local template/Decimal decoder for
+the fixed manifold documented in ``docs/design/V08_SCAN_GATE.md`` receives PNG
+bytes only.
 """
 
 from __future__ import annotations
@@ -107,48 +109,50 @@ def _document(summary: tuple[SummaryRow, ...], lines: tuple[LineRow, ...]) -> Sc
     return ScanDocument((Section("SUMMARY", summary), Section("LINE ITEMS", lines)))
 
 
-DOC_A = _document(
-    (
-        SummaryRow("CONTRACT SUM", dec("90000.00")),
-        SummaryRow("COMPLETED STORED", dec("45250.25")),
-        SummaryRow("LESS RETAINAGE", dec("2262.51")),
-        SummaryRow("PRIOR PAYMENTS", dec("20000.00")),
-        SummaryRow("CURRENT DUE", dec("22987.74")),
-    ),
-    (
-        LineRow(1, "Site prep", dec("12000.00"), dec("1000.00"), dec("500.00"), dec("1500.00"), dec("10500.00")),
-        LineRow(2, "MEP rough-in", dec("30000.00"), dec("5000.00"), dec("2500.00"), dec("7500.00"), dec("22500.00")),
-        LineRow(3, "Interiors", dec("48000.00"), dec("14000.00"), dec("2500.00"), dec("16500.00"), dec("31500.00")),
-    ),
-)
+def _summary_rows(data: str) -> tuple[SummaryRow, ...]:
+    rows: list[SummaryRow] = []
+    for item in data.split(";"):
+        label, amount = item.rsplit("|", 1)
+        rows.append(SummaryRow(label, dec(amount)))
+    return tuple(rows)
 
-DOC_B = _document(
-    (
-        SummaryRow("CONTRACT SUM", dec("64500.00")),
-        SummaryRow("COMPLETED STORED", dec("31875.50")),
-        SummaryRow("LESS RETAINAGE", dec("1593.78")),
-        SummaryRow("PRIOR PAYMENTS", dec("17250.00")),
-        SummaryRow("CURRENT DUE", dec("13031.72")),
-    ),
-    (
-        LineRow(1, "Low voltage", dec("9500.00"), dec("500.00"), dec("750.00"), dec("1250.00"), dec("8250.00")),
-        LineRow(2, "Millwork", dec("22500.00"), dec("8000.00"), dec("1500.00"), dec("9500.00"), dec("13000.00")),
-        LineRow(3, "Final clean", dec("32500.00"), dec("9000.00"), dec("1000.00"), dec("10000.00"), dec("22500.00")),
-    ),
-)
+
+def _line_rows(data: str) -> tuple[LineRow, ...]:
+    rows: list[LineRow] = []
+    for item in data.split(";"):
+        number, description, contract, previous, this_period, cumulative, balance = item.split("|")
+        rows.append(LineRow(int(number), description, dec(contract), dec(previous), dec(this_period), dec(cumulative), dec(balance)))
+    return tuple(rows)
+
+
+# Compact pipe/semicolon tables are explicit fixture text, compressed only to keep
+# the implementation plus tests within the lane's 600-line cap.
+_SUMMARY_A = "CONTRACT SUM|90000.00;COMPLETED STORED|45250.25;LESS RETAINAGE|2262.51;PRIOR PAYMENTS|20000.00;CURRENT DUE|22987.74"
+_LINES_A = "1|Site prep|12000.00|1000.00|500.00|1500.00|10500.00;2|MEP rough-in|30000.00|5000.00|2500.00|7500.00|22500.00;3|Interiors|48000.00|14000.00|2500.00|16500.00|31500.00"
+_SUMMARY_B = "CONTRACT SUM|64500.00;COMPLETED STORED|31875.50;LESS RETAINAGE|1593.78;PRIOR PAYMENTS|17250.00;CURRENT DUE|13031.72"
+_LINES_B = "1|Low voltage|9500.00|500.00|750.00|1250.00|8250.00;2|Millwork|22500.00|8000.00|1500.00|9500.00|13000.00;3|Final clean|32500.00|9000.00|1000.00|10000.00|22500.00"
+_SUMMARY_C = "CONTRACT SUM|125000.00;COMPLETED STORED|42000.00;LESS RETAINAGE|2100.00;CURRENT DUE|39900.00"
+_LINES_C = "1|Demolition|18000.00|2000.00|1500.00|3500.00|14500.00;2|Concrete|26000.00|4000.00|3000.00|7000.00|19000.00;3|Framing|41000.00|10000.00|5000.00|15000.00|26000.00;4|Enclosure|40000.00|15000.00|6000.00|21000.00|19000.00"
+_SUMMARY_D = "CONTRACT SUM|78250.00;COMPLETED STORED|26000.00;LESS RETAINAGE|1300.00;PRIOR PAYMENTS|10000.00;CURRENT DUE|14700.00"
+_LINES_D = "1|Mobilization|8500.00|1000.00|500.00|1500.00|7000.00;2|Punch list|69750.00|19000.00|5500.00|24500.00|45250.00"
+
+DOC_A = _document(_summary_rows(_SUMMARY_A), _line_rows(_LINES_A))
+DOC_B = _document(_summary_rows(_SUMMARY_B), _line_rows(_LINES_B))
+DOC_C = _document(_summary_rows(_SUMMARY_C), _line_rows(_LINES_C))
+DOC_D = _document(_summary_rows(_SUMMARY_D), _line_rows(_LINES_D))
 
 
 def _layout(order: str, size: int, ruled: bool, margin_x: int, margin_y: int, pitch: int,
             bold_header: bool, summary_x: int, lines_x: int, column_shift: int) -> GateLayout:
     return GateLayout(
-        section_order=order, font_size=size, ruled=ruled, margin_x=margin_x, margin_y=margin_y,
-        line_pitch=pitch, header_bold=bold_header, summary_x_offset=summary_x, lines_x_offset=lines_x,
-        summary_amount_col=20 + column_shift, line_c_col=19 + column_shift, line_p_col=31 + column_shift,
-        line_t_col=43 + column_shift, line_u_col=55 + column_shift, line_b_col=67 + column_shift,
+        order, size, ruled, margin_x, margin_y, pitch, bold_header, summary_x, lines_x,
+        20 + column_shift, 19 + column_shift, 31 + column_shift, 43 + column_shift, 55 + column_shift, 67 + column_shift,
     )
 
 
-FIXTURES: tuple[ScanFixture, ...] = (
+# f01-f08 are development/selection evidence only: their text was corrected after
+# an initial failed development outcome, so their pass cannot be the terminal gate.
+DEVELOPMENT_FIXTURES: tuple[ScanFixture, ...] = (
     ScanFixture("f01-summary-16-ruled-bold", DOC_A, _layout("summary-lines", 16, True, 36, 30, 28, True, 0, 8, 0)),
     ScanFixture("f02-lines-16-unruled-plain", DOC_A, _layout("lines-summary", 16, False, 44, 36, 30, False, 12, 2, 1)),
     ScanFixture("f03-summary-20-ruled-plain", DOC_A, _layout("summary-lines", 20, True, 50, 34, 34, False, 4, 16, 2)),
@@ -158,6 +162,17 @@ FIXTURES: tuple[ScanFixture, ...] = (
     ScanFixture("f07-summary-20-ruled-bold", DOC_B, _layout("summary-lines", 20, True, 48, 38, 38, True, 2, 10, 1)),
     ScanFixture("f08-lines-20-unruled-plain", DOC_B, _layout("lines-summary", 20, False, 56, 32, 35, False, 14, 4, 2)),
 )
+
+# h01-h04 are the disjoint held-out terminal fixtures. Their exact outcomes were
+# not inspected before the decoder inherited unchanged from commit 8244062 was frozen.
+HELDOUT_FIXTURES: tuple[ScanFixture, ...] = (
+    ScanFixture("h01-summary-16-unruled-plain", DOC_C, _layout("summary-lines", 16, False, 30, 24, 31, False, 20, 24, 1)),
+    ScanFixture("h02-lines-16-ruled-bold", DOC_D, _layout("lines-summary", 16, True, 64, 40, 33, True, 24, 20, 3)),
+    ScanFixture("h03-summary-20-unruled-bold", DOC_C, _layout("summary-lines", 20, False, 62, 48, 37, True, 10, 22, 2)),
+    ScanFixture("h04-lines-20-ruled-plain", DOC_D, _layout("lines-summary", 20, True, 32, 26, 39, False, 22, 12, 3)),
+)
+
+FIXTURES: tuple[ScanFixture, ...] = DEVELOPMENT_FIXTURES + HELDOUT_FIXTURES
 
 
 @cache
