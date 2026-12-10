@@ -25,7 +25,8 @@ invents digits.
 Fail closed: if the Tesseract binary is absent or errors, `ocr_lines`
 raises rather than emitting anything scoreable. Tesseract output is
 host-dependent (issue #23 pitfalls); the version and ``--psm`` are recorded
-by `tesseract_version` for the freeze.
+by `tesseract_version` for the freeze, with the page-segmentation mode fixed
+as ``TESSERACT_PSM``.
 
 The contract sum printed on the scan is not part of the extraction schema:
 the oracle takes it from ``ctx``, as for arms A1 and A2.
@@ -44,6 +45,16 @@ import subprocess
 # upscale that separates the single-space column gaps in testing. Grayscale,
 # no binarization: hard thresholding at this size merges adjacent columns.
 UPSCALE = 3
+
+# Tesseract page-segmentation mode 4: a single column of text of variable
+# sizes. That is the printed form's actual layout. Mode 6 (one uniform
+# block) is the wrong segmentation prior for this form and is host-unstable:
+# Tesseract 5.5.0 on Ubuntu 26.04 read the fixed-width percent `1.050` as
+# `1.0050` in two clean scans while Tesseract 4.1.1 did not. Mode 4
+# round-tripped all 30 clean test scans under both versions in
+# premeasurement harness diagnosis. This is an OCR-engine harness choice,
+# not a benchmark outcome.
+TESSERACT_PSM = "4"
 
 # A numeric token keeps at least one separator character. A token reduced
 # to bare digits cannot be told from line noise without inventing digits,
@@ -103,7 +114,7 @@ def ocr_lines(png: bytes) -> list[str]:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     proc = subprocess.run(
-        [exe, "stdin", "stdout", "--psm", "6", "tsv"],
+        [exe, "stdin", "stdout", "--psm", TESSERACT_PSM, "tsv"],
         input=buf.getvalue(), capture_output=True)
     if proc.returncode != 0:
         raise TesseractError(

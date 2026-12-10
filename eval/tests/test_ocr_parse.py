@@ -11,6 +11,7 @@ import pytest
 from plumb_forge.generate import WORK, WORK_V07, benchmark_tasks, render_app
 
 from plumb_eval.ocr_parse import (
+    TESSERACT_PSM,
     TesseractUnavailable,
     _edit_distance,
     _snap_work,
@@ -49,6 +50,15 @@ def _radius2_collision_pairs(vocab: list[str]) -> set[frozenset[str]]:
         for b in vocab[i + 1:]
         if _edit_distance(a, b) <= 4
     }
+
+
+def test_tesseract_psm_is_fixed_single_column_layout():
+    # The form is one printed column. PSM 6's uniform-block prior was the
+    # host-unstable harness defect: Tesseract 5.5.0 hallucinated an interior
+    # zero into fixed-width percent 1.050 on clean scans. The exact mode is
+    # pinned so a well-meaning "simpler" OCR invocation cannot silently
+    # reintroduce that engine-dependent parse-miss class.
+    assert TESSERACT_PSM == "4"
 
 
 def test_trade_vocabulary_union_adds_no_radius2_collision():
