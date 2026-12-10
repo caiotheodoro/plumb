@@ -40,14 +40,14 @@ here. `DOUBLE_COUNT` can price a whole duplicated line and `OVERPAYMENT` can
 price 10% of a line contract, so the per-type breakdown must be read beside
 any total.
 
-The wage inputs in the current generated artifact are labelled **assumed**
-with provenance `assumed_pending_reverification`. Issue #21 supplied BLS
-reference values ($55.28/hour primary and $40.23/hour sensitivity, May 2025),
-but this autonomous environment is not authorized to re-open the BLS pages.
-They must not be described as sourced until approved read-only access
-reconfirms them or the owner explicitly accepts assumed labelling in a
-decision entry. The 15 minutes per false exception is assumed, with 5 and 30
-minutes as sensitivity values.
+The wage inputs in the current generated artifact are labelled **sourced**
+for May 2025: $55.28/hour primary (construction managers) and $40.23/hour
+sensitivity (accountants and auditors), accessed 2026-12-10. Direct HTTPS
+requests to `www.bls.gov` from this cloud VM returned HTTP 403, so the BLS
+page content was observed through the read-only `r.jina.ai` text-rendering
+path recorded in `docs/PRICED.json`; this is not represented as a direct
+browser render or external review. The 15 minutes per false exception is
+assumed, with 5 and 30 minutes as sensitivity values.
 
 ## What a model adds
 

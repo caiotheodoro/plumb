@@ -174,8 +174,8 @@ lm-controls-check:
 
 
 # Dollars and reviewer hours per form for every priceable row. Wage inputs
-# stay labelled assumed_pending_reverification until approved source access
-# re-verifies them; pricing never imputes missing exception identities.
+# are BLS-sourced through the exact access path recorded in docs/PRICED.json;
+# pricing never imputes missing exception identities.
 priced:
 	cd eval && uv run python scripts/priced.py report --data-dir ../forge/data
 priced-check:

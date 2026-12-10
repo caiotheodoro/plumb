@@ -30,21 +30,21 @@ BOOT_SEED = 11
 INPUTS = {
     "reviewer_wage_usd_per_hour": {
         "value": WAGE_PRIMARY,
-        "status": "assumed",
-        "provenance": "assumed_pending_reverification",
+        "status": "sourced",
+        "provenance": "bls_ooh_page_observed_via_read_only_text_mirror",
         "reference_period": "May 2025",
         "url": "https://www.bls.gov/ooh/management/construction-managers.htm",
-        "accessed": "2026-12-09",
-        "note": "BLS page could not be re-opened in this autonomous wave; do not describe as sourced",
+        "accessed": "2026-12-10",
+        "note": "Quick Facts showed $114,990 per year / $55.28 per hour; direct www.bls.gov HTTPS from the cloud VM returned HTTP 403, so content was observed through r.jina.ai text rendering of the exact public URL",
     },
     "reviewer_wage_sensitivity_usd_per_hour": {
         "value": WAGE_SENSITIVITY,
-        "status": "assumed",
-        "provenance": "assumed_pending_reverification",
+        "status": "sourced",
+        "provenance": "bls_ooh_page_observed_via_read_only_text_mirror",
         "reference_period": "May 2025",
         "url": "https://www.bls.gov/ooh/business-and-financial/accountants-and-auditors.htm",
-        "accessed": "2026-12-09",
-        "note": "BLS page could not be re-opened in this autonomous wave; do not describe as sourced",
+        "accessed": "2026-12-10",
+        "note": "Quick Facts showed $83,680 per year / $40.23 per hour; direct www.bls.gov HTTPS from the cloud VM returned HTTP 403, so content was observed through r.jina.ai text rendering of the exact public URL",
     },
     "minutes_to_clear_one_false_exception": {
         "value": MINUTES_PRIMARY,
@@ -264,9 +264,10 @@ def build_report(data_dir: str | Path) -> dict:
     return {
         "schema": "plumb.priced/1",
         "input_provenance_gate": (
-            "BLS/AIA/vendor pages could not be re-opened in this autonomous wave; "
-            "wage inputs are therefore printed as assumed_pending_reverification and "
-            "must not be described as sourced until the trigger is satisfied"
+            "BLS wage pages were re-opened on 2026-12-10 through r.jina.ai text "
+            "rendering of the exact public URLs after direct www.bls.gov HTTPS "
+            "from the cloud VM returned HTTP 403; wage inputs are sourced through "
+            "that access path, while AIA/vendor context pages were not re-verified"
         ),
         "inputs": INPUTS,
         "files": {

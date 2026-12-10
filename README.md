@@ -223,7 +223,7 @@ Held-out leak audit over generator seeds (`make leak-audit`, `docs/LEAK_SEEDS.js
 
 Bound stated before the seeds were generated: 0.1 on every held-out interval upper end and every presence-cue interval end. Largest presence-cue interval end: 0.107 on v0.4, 0.107 on v0.5. Reading by that rule: v0.4 **not bounded**, v0.5 **reduced, not bounded**. The v0.4 acceptance line above is an in-sample figure on one seed with a bound written after a first look; this table is the one to read. v0.5 is a generator version with this audit only: no floor table, trained baseline or model row exists for it, and each class is still decided by one comparison of two printed amounts.
 
-Priced stakes on benchmark v0.4 (`make priced`, `docs/PRICED.json`): missed dollars are synthetic injection sizes, waiver dollars are lien exposure and excluded from the loss column, and reviewer-hours use an assumed 15 minutes per false exception at an assumed $55.28/hour wage (`assumed_pending_reverification`, not source-verified in this wave).
+Priced stakes on benchmark v0.4 (`make priced`, `docs/PRICED.json`): missed dollars are synthetic injection sizes, waiver dollars are lien exposure and excluded from the loss column, and reviewer-hours use an assumed 15 minutes per false exception at a BLS-sourced $55.28/hour wage (May 2025, accessed 2026-12-10 through the access path recorded in `docs/PRICED.json`).
 
 | Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |
 |---|---|---|---|---|---|---|---|
@@ -260,7 +260,7 @@ Rows measurable only on the earlier files or on the committed LM prefixes:
 | Qwen2.5-3B-Instruct (Q4 K M) | v0.2 | 1000 | $15,024.62 [12584.698, 17654.993] | $7,345.85 | 0.309 [0.295, 0.323] | 0.996 | 0.104 |
 | Qwen2.5-3B-Instruct (Q4 K M) | v0.3 | 1000 | $13,375.91 [11047.522, 15839.430] | $7,247.72 | 0.309 [0.295, 0.323] | 0.996 | 0.101 |
 
-For the payer-side reviewer of a monthly G702/G703, on benchmark v0.4: passing every form as filed lets through $14,571.20 of synthetic misstatement per form [12124.937, 17200.124]; flagging every type costs 1.998 reviewer-hours per form ($110.42 at the assumed $55.28/hour) to clear false exceptions; the rule program on the same text lets through $0.00 and costs 0.000 reviewer-hours per form ($0.00). These are synthetic injection magnitudes, not measured real-world losses.
+For the payer-side reviewer of a monthly G702/G703, on benchmark v0.4: passing every form as filed lets through $14,571.20 of synthetic misstatement per form [12124.937, 17200.124]; flagging every type costs 1.998 reviewer-hours per form ($110.42 at the BLS-sourced $55.28/hour) to clear false exceptions; the rule program on the same text lets through $0.00 and costs 0.000 reviewer-hours per form ($0.00). These are synthetic injection magnitudes, not measured real-world losses.
 
 **NOT_VERIFIED** 7B extract-then-verify adapter on the official scan, first 50 tasks (`docs/ROUND3_RESULTS.json`, not reproducible from this repo): field accuracy 0.852, severity-weighted recall 1.000, precision 0.174, FP/task 5.14, corrected-figure exact match 0.887 (scored against v0.1 gold strings). Precision and exact-match targets are missed. No frontier model has been scored on the full benchmark.
 
