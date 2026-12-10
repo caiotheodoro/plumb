@@ -122,7 +122,7 @@ def test_position_arguments_go_together():
 
 
 def test_stamp_and_require_take_an_explicit_version():
-    assert KNOWN_VERSIONS == ("0.2", "0.3", "0.4", "0.5", "0.6")  # 0.6 added by R28
+    assert KNOWN_VERSIONS == ("0.2", "0.3", "0.4", "0.5", "0.6", "0.7")  # 0.7: trade-name fix twin
     assert stamp({}, "0.3") == {"benchmark_version": "0.3"}
     assert require_current([stamp({}, "0.3")], "x", "0.3") == 1
     with pytest.raises(BenchmarkVersionError, match="v0.3"):

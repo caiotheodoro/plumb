@@ -38,6 +38,8 @@ Leakprobe vs benchmark: exact signature overlap 0 and near-duplicates 0 for all 
 
 `benchmark` on the Hub is v0.1: its stored `expected` corrected figures were printed with six significant digits and reject the true cent-exact value for 650 of 780 monetary figures. The repo's scoring paths recompute gold on load (v0.2). The `exact` column below was scored against v0.1 strings.
 
+Known defect: `Speculaing` in v0.1–v0.6 files is a misspelling of a trade name, kept so published files and digests stay reproducible; fixed from generator version v0.7 as `Specialties`.
+
 | curriculum | train n | sw-recall | precision | exact |
 |---|---:|---|---|---|
 | hand-seeded | 223 | 0.318 [0.290, 0.347] | 0.308 [0.279, 0.337] | 0.178 |
