@@ -175,9 +175,18 @@ def payapp_from_extraction(ext: ExtractionOut):
     )
 
 
-def oracle_from_extraction(ext: ExtractionOut, ctx):
+def oracle_from_extraction(ext: ExtractionOut, ctx, rounding: str = "float"):
+    """Run the oracle over an extraction under a retainage rounding rule.
+
+    From benchmark v0.4 on, gold retainage is rounded half-up in decimal
+    (`plumb_forge.version.ROUNDING`); scoring those tasks with the default
+    binary-float rule can disagree with gold on a half-cent retainage even
+    when the extraction is perfect. Callers scoring versioned tasks must
+    pass `task_rounding(task)`. The default stays "float" so v0.1/v0.2 rows
+    rescore byte-identically.
+    """
     from plumb_forge.verify import verify
-    return verify(payapp_from_extraction(ext), ctx)
+    return verify(payapp_from_extraction(ext), ctx, rounding)
 
 
 def _close(a: float, b: float) -> bool:
@@ -211,6 +220,50 @@ def field_accuracy(ext: ExtractionOut, gold_payapp) -> dict:
         "accuracy": (n_hit / n_fields) if n_fields else 1.0,
         "line_count_match": len(ext.lines) == len(gold_lines),
     }
+
+
+def _numbered_field_rows(lines, fields) -> dict:
+    """{(description, copy_index, field): value}. A description repeated by a
+    DOUBLE_COUNT injection keys once per copy, so the k-th printed copy can
+    only match the k-th gold copy (positional tiebreak)."""
+    out: dict[tuple, float] = {}
+    counts: dict[str, int] = {}
+    for line in lines:
+        copy = counts.get(line.description, 0)
+        counts[line.description] = copy + 1
+        for f in fields:
+            out[(line.description, copy, f)] = getattr(line, f)
+    return out
+
+
+def field_prf(ext: ExtractionOut, gold) -> dict:
+    """Field-level precision/recall/F1 as extraction benchmarks report them.
+
+    Lines are matched by description (k-th copy to k-th copy under a
+    DOUBLE_COUNT duplicate); money and percent hit within _TOL. A misread
+    description unmatches the whole line: its numeric fields become both
+    false positives and misses, which is how prior work scores a line it
+    cannot link. Unlike `field_accuracy` this is set-based, not positional,
+    so a dropped or reordered line is scored instead of cascading.
+    """
+    g: dict[tuple, float] = {("G702", 0, f): getattr(gold, f)
+                             for f in _SUMMARY_FIELDS}
+    g.update(_numbered_field_rows(gold.lines, _LINE_FIELDS))
+    p: dict[tuple, float] = {}
+    for f in _SUMMARY_FIELDS:
+        v = getattr(ext, f, None)
+        if v is not None:
+            p[("G702", 0, f)] = v
+    p.update(_numbered_field_rows(ext.lines, _LINE_FIELDS))
+    tp = 0
+    for k, v in p.items():
+        if k in g and _close(float(v), float(g[k])):
+            tp += 1
+    prec = tp / len(p) if p else None
+    rec = tp / len(g) if g else None
+    f1 = (2 * prec * rec / (prec + rec)) if prec and rec else 0.0
+    return {"n_gold": len(g), "n_pred": len(p), "tp": tp, "precision": prec,
+            "recall": rec, "f1": f1, "form_exact": tp == len(g) == len(p)}
 
 
 def exception_source(exc_type) -> str:
