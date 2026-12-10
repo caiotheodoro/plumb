@@ -34,12 +34,18 @@ from .version import (
     CUE_TWIN_VERSION,
     NARROW_CUE_TWIN_VERSION,
     POSITION_TWIN_VERSION,
+    TRADE_NAME_FIX_VERSION,
 )
 
 WORK = ["Concrete - Foundation", "Structural Steel", "Masonry", "Roofing",
         "Electrical", "Speculaing", "HVAC", "Drywall", "Paint", "Landscaping",
         "Plumbing", "Fire Protection", "Sitework", "Demolition", "Millwork",
         "Glass & Glazing", "Elevator", "Insulation", "Tile", "Door Frames"]
+# v0.2-v0.6 keep WORK byte-for-byte because published payloads and digests
+# depend on the historical misspelling. v0.7 substitutes one real trade name
+# at the same list position; random.sample draws positions, so every draw is
+# unchanged and only the emitted text changes when index 5 is selected.
+WORK_V07 = WORK[:5] + ["Specialties"] + WORK[6:]
 # Historical v0.2-v0.5 injection set. PERCENT_INCONSISTENT belongs only to
 # the v0.6 scan-multidoc taxonomy; adding it here would change the historical
 # draw sequence and benchmark digests.
@@ -58,13 +64,14 @@ CENT = 0.01  # near-miss delta (off-by-one cent), still > 0.005 oracle tolerance
 
 
 def _valid_app(rng: random.Random, difficulty: float, n_lines: int | None = None,
-               n_decoy: int | None = None, state: str | None = None) -> tuple[PayApplication, ContractContext]:
+               n_decoy: int | None = None, state: str | None = None,
+               vocab: list[str] = WORK) -> tuple[PayApplication, ContractContext]:
     # Optional curriculum overrides (default None keeps the historical random
     # behavior exactly — the CONTRACTS.md §3 contract is unchanged).
     n_lines = rng.randint(4, 8) if n_lines is None else max(4, min(8, int(n_lines)))
     n_decoy = rng.randint(0, round(difficulty * 3)) if n_decoy is None else max(0, int(n_decoy))
     lines: list[SOVLine] = []
-    descriptions = rng.sample(WORK, n_lines + n_decoy)
+    descriptions = rng.sample(vocab, n_lines + n_decoy)
     contract_sum = 0.0
     prior_total = 0.0
     prior_cumulative: dict[str, float] = {}
@@ -131,8 +138,10 @@ def generate_pair(rng: random.Random, injections: list[ExceptionType] | None = N
     not touch `rng` or `position_rng` either."""
     if injections is None:
         injections = []
+    vocab = (WORK_V07 if cue_rng is not None and cue_version == TRADE_NAME_FIX_VERSION
+             else WORK)
     payapp, ctx = _valid_app(rng, difficulty, n_lines=n_lines, n_decoy=n_decoy,
-                             state=state)
+                             state=state, vocab=vocab)
     inj = set(injections)
     pristine = [line.model_copy() for line in payapp.lines]
     i_math, i_over, i_pct, i_dup, at_dup = _positions(position_rng, len(payapp.lines))
@@ -191,6 +200,7 @@ CUE_BOUNDARY_RATE = 0.10
 CUE_BANDS = {
     CUE_TWIN_VERSION: (0.70, 0.29, 1.01, 0.14, 0.25, 0.80, 0.19),
     NARROW_CUE_TWIN_VERSION: (0.95, 0.05, 1.00, 0.05, 0.05, 0.95, 0.05),
+    TRADE_NAME_FIX_VERSION: (0.95, 0.05, 1.00, 0.05, 0.05, 0.95, 0.05),
 }
 
 
@@ -285,7 +295,9 @@ def task(rng: random.Random, seed: int, n_exceptions: int = 1,
          render_image: bool = True) -> Task:
     """`position_rng` (with the `position_seed` it was built from) switches to
     random injection positions and stamps the task benchmark v0.3. Adding
-    `cue_rng` / `cue_seed` switches to the v0.4 cue mode and stamps v0.4.
+    `cue_rng` / `cue_seed` switches to the cue mode and stamps the selected
+    cue version (`0.4` by default; `0.5` narrow-band; `0.7` the v0.5 bands
+    with the corrected trade vocabulary).
 
     `render_image=False` is for structured contamination audits only. Image
     rendering uses a separate deterministic RNG seeded from content and consumes
@@ -339,7 +351,8 @@ def benchmark_tasks(seed: int = 777, n: int = 1000,
                     position_seed: int | None = None,
                     partition: str = "benchmark",
                     cue_seed: int | None = None,
-                    cue_version: str = CUE_TWIN_VERSION) -> list[Task]:
+                    cue_version: str = CUE_TWIN_VERSION,
+                    render_image: bool = True) -> list[Task]:
     """The benchmark draw sequence (`plumb_forge.cli benchmark`).
 
     `position_seed=None` is benchmark v0.2 (fixed injection positions).
@@ -349,7 +362,9 @@ def benchmark_tasks(seed: int = 777, n: int = 1000,
     gives the cue twin, v0.4: a third stream for the change orders and the
     waiver coverage, and decimal retainage rounding. `cue_version="0.5"`
     is the narrow-band cue twin (docs/DECISIONS.md R15): same streams and
-    draws as v0.4, narrower gaps.
+    draws as v0.4, narrower gaps. `cue_version="0.7"` keeps those bands and
+    replaces one trade-line vocabulary string. `render_image=False` is a
+    structured-test path only; it consumes no generator-stream randomness.
     """
     rng = random.Random(seed)
     prng = None if position_seed is None else random.Random(position_seed)
@@ -357,7 +372,8 @@ def benchmark_tasks(seed: int = 777, n: int = 1000,
     tasks = [task(rng, seed, n_exceptions=rng.choice([0, 1, 1, 2]),
                   difficulty=round(rng.random(), 2),
                   position_rng=prng, position_seed=position_seed,
-                  cue_rng=crng, cue_seed=cue_seed, cue_version=cue_version)
+                  cue_rng=crng, cue_seed=cue_seed, cue_version=cue_version,
+                  render_image=render_image)
              for _ in range(n)]
     for t in tasks:
         t.partition = partition

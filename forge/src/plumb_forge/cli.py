@@ -65,9 +65,10 @@ def pilot(seed: int, n: int, out: str, max_difficulty: float) -> None:
                    "waiver coverage that is not the amount due; gold "
                    "retainage is rounded half-up in decimal.")
 @click.option("--cue-version", default="0.4",
-              type=click.Choice(["0.4", "0.5"]),
-              help="with --cue-seed: 0.4 (default) or 0.5, the narrow-band "
-                   "cue twin (docs/DECISIONS.md R15).")
+              type=click.Choice(["0.4", "0.5", "0.7"]),
+              help="with --cue-seed: 0.4 (default), 0.5, the narrow-band "
+                   "cue twin (docs/DECISIONS.md R15), or 0.7, the v0.5 "
+                   "bands with the corrected trade name.")
 @click.option("--partition", default="benchmark")
 def benchmark(seed: int, n: int, out: str, train: str,
               allow_missing_train: bool, position_seed: int | None,

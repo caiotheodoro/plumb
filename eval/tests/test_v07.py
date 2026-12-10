@@ -64,10 +64,15 @@ def test_ornith_spec_preserves_mix_and_extra_draws():
         assert redrawn.context.state == src.context.state
 
 
-def test_ornith_spec_refuses_v07_until_generator_spec_lands():
+def test_ornith_spec_uses_the_v07_generator_spec_by_default():
     specs = benchmark_tasks(4246, 1, 307, cue_seed=408, cue_version="0.5")
-    with pytest.raises(ValueError, match="unknown cue version"):
-        v07.ornith_spec_tasks(specs, {"main": 1, "position": 2, "cue": 3})
+    out = v07.ornith_spec_tasks(specs, {"main": 1, "position": 2, "cue": 3})
+    assert len(out) == 1
+    assert out[0].benchmark_version == "0.7"
+    assert sorted({e.type for e in out[0].expected.exceptions}, key=lambda x: x.value) == \
+        sorted({e.type for e in specs[0].expected.exceptions}, key=lambda x: x.value)
+    assert out[0].difficulty == specs[0].difficulty
+    assert out[0].context.state == specs[0].context.state
 
 
 def test_freeze_payload_validation_fails_closed_without_owner_inputs():

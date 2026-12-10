@@ -201,8 +201,7 @@ def ornith_spec_tasks(
     The function deliberately accepts the specs rather than fetching a Hub
     dataset.  It preserves each spec's gold type set, difficulty, state and
     line-count rule; it does not preserve exact dollar figures.  ``cue_version``
-    defaults to ``"0.7"`` and therefore refuses until issue #6 lands that
-    generator mode; tests pass an existing cue version explicitly.
+    defaults to ``"0.7"``, the version-gated generator mode landing issue #6.
     """
     if not ornith:
         raise ValueError("at least one Ornith spec is required")
