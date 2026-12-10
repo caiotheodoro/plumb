@@ -40,11 +40,35 @@ import re
 import shutil
 import subprocess
 
-# Longest-edge upscale before OCR. The scan's body type is a 14px bitmap
-# font, far under Tesseract's design resolution; 3x Lanczos is the smallest
-# upscale that separates the single-space column gaps in testing. Grayscale,
-# no binarization: hard thresholding at this size merges adjacent columns.
+# Longest-edge upscale before OCR. The scan's body type is small print type,
+# far under Tesseract's design resolution; Lanczos upscaling separates the
+# single-space column gaps. Grayscale, no binarization: hard thresholding at
+# this size merges adjacent columns. Two independent upscales are OCR'd and
+# parsed independently (R43); the scan is accepted only when both passes
+# produce identical values for every field. Any disagreement or single-pass
+# miss is a parse miss, so silent host-dependent wrong values become
+# explicit misses instead of hidden errors.
 UPSCALE = 3
+# R44: the independent pair is segmentation-mode diversity at fixed upscale
+# (modes 4 and 3), replacing R43's upscale pair after harness diagnosis
+# showed a rasterization-dependent digit confusion at 4x. Mode 4 remains the
+# R42-pinned primary invocation; mode 3 is the audit-offered second pass.
+OCR_CONFIGS = ((UPSCALE, "4"), (UPSCALE, "3"))
+
+# R43 coordinate reconstruction. Tesseract's word segmentation of money
+# tokens at comma/digit boundaries is host- and version-dependent: one
+# printed number can arrive as two TSV words. Numeric tokens contain zero
+# whitespace in the print, so every gap inside what Tesseract reports as two
+# numeric fragments is a segmentation artifact. Measured phantom-split gaps
+# reach at most 4.7 original-image pixels (overlaps count as negative),
+# while real column gaps are structurally at least two space advances of the
+# public print font: the percent column is always exactly five characters in
+# a width-6 field plus a separator space. Fragments whose gap is at most
+# FRAGMENT_MERGE_TAU are concatenated in x order; a gap strictly inside the
+# margin band (tau, COLUMN_GAP_MIN) is ambiguous and fails closed. Geometry
+# decides grouping only - never digit content.
+FRAGMENT_MERGE_TAU = 5.0
+COLUMN_GAP_MIN = 6.0
 
 # Tesseract page-segmentation mode 4: a single column of text of variable
 # sizes. That is the printed form's actual layout. Mode 6 (one uniform
@@ -95,13 +119,31 @@ def tesseract_version() -> str:
     return out.stdout.decode().splitlines()[0].strip()
 
 
-def ocr_lines(png: bytes) -> list[str]:
-    """OCR a scan PNG into one string per printed line.
+def tesseract_argv(exe: str, psm: str = TESSERACT_PSM) -> list[str]:
+    """The exact OCR invocation, factored pure so the test suite can capture
+    and pin it. R43 closes R42's constant-only bypass: mutating the
+    invocation away from the pinned page-segmentation mode is now observable
+    by test regardless of what `TESSERACT_PSM` says."""
+    return [exe, "stdin", "stdout", "--psm", psm, "tsv"]
 
-    Words are grouped by Tesseract's (block, paragraph, line) keys and
-    sorted left-to-right inside each line. Raises rather than returning
-    partial or empty output when Tesseract cannot run.
-    """
+
+def parse_provenance() -> dict[str, object]:
+    """Host-dependent parse provenance the freeze must record: the exact
+    Tesseract version string, pinned segmentation mode, upscale passes, and
+    host platform. Engine variation is explicit in evidence, not implicit."""
+    import platform
+    return {
+        "tesseract_version": tesseract_version(),
+        "psm": TESSERACT_PSM,
+        "ocr_configs": [list(c) for c in OCR_CONFIGS],
+        "fragment_merge_tau": FRAGMENT_MERGE_TAU,
+        "column_gap_min": COLUMN_GAP_MIN,
+        "platform": platform.platform(),
+    }
+
+
+def _tesseract_tsv(png: bytes, upscale: int, psm: str = TESSERACT_PSM) -> str:
+    """Run Tesseract once at one upscale; fail closed on any engine error."""
     exe = shutil.which("tesseract")
     if exe is None:
         raise TesseractUnavailable(
@@ -109,19 +151,28 @@ def ocr_lines(png: bytes) -> list[str]:
             "OCR output may be treated as a parse miss series")
     from PIL import Image
     img = Image.open(io.BytesIO(png)).convert("L")
-    img = img.resize((img.width * UPSCALE, img.height * UPSCALE),
+    img = img.resize((img.width * upscale, img.height * upscale),
                      Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     proc = subprocess.run(
-        [exe, "stdin", "stdout", "--psm", TESSERACT_PSM, "tsv"],
-        input=buf.getvalue(), capture_output=True)
+        tesseract_argv(exe, psm), input=buf.getvalue(), capture_output=True)
     if proc.returncode != 0:
         raise TesseractError(
             f"tesseract exited {proc.returncode}: "
             f"{proc.stderr.decode(errors='replace')[:200]}")
-    rows = list(csv.DictReader(io.StringIO(proc.stdout.decode()), delimiter="\t"))
-    grouped: dict[tuple[int, int, int], list[tuple[int, str]]] = {}
+    return proc.stdout.decode()
+
+
+def _tsv_word_lines(tsv: str, upscale: int) -> list[list[tuple[float, float, str]]]:
+    """TSV text -> one sorted word-box list per printed line, at 1x scale.
+
+    Each word is ``(left, right, text)`` in original-image pixels. Words are
+    grouped by Tesseract's (block, paragraph, line) keys and sorted
+    left-to-right inside each line.
+    """
+    rows = list(csv.DictReader(io.StringIO(tsv), delimiter="\t"))
+    grouped: dict[tuple[int, int, int], list[tuple[float, float, str]]] = {}
     order: list[tuple[int, int, int]] = []
     for r in rows:
         text = (r.get("text") or "").strip()
@@ -131,8 +182,85 @@ def ocr_lines(png: bytes) -> list[str]:
         if key not in grouped:
             grouped[key] = []
             order.append(key)
-        grouped[key].append((int(r["left"]), text))
-    return [" ".join(w for _, w in sorted(grouped[key])) for key in sorted(order)]
+        left = int(r["left"]) / upscale
+        right = (int(r["left"]) + int(r["width"])) / upscale
+        grouped[key].append((left, right, text))
+    return [sorted(grouped[key]) for key in sorted(order)]
+
+
+# A numeric fragment is any token made only of digits, separators and a
+# sign - including bare digits, because Tesseract can split one printed
+# number into a separator-bearing piece and a bare-digit piece. Content
+# validation happens after grouping; grouping only concatenates.
+_NUMFRAG = re.compile(r"^-?[\d,\.]+$")
+
+
+def _is_numfrag(tok: str) -> bool:
+    return bool(_NUMFRAG.match(_clean_tok(tok)))
+
+
+def rebuild_line(words: list[tuple[float, float, str]]) -> str | None:
+    """Coordinate-aware reconstruction of one printed line (R43).
+
+    Consecutive numeric fragments whose horizontal gap is at most
+    ``FRAGMENT_MERGE_TAU`` original-image pixels are concatenated in x
+    order: numeric tokens contain zero whitespace in the print, so such a
+    gap is always a Tesseract segmentation artifact. A numeric-numeric gap
+    strictly inside the margin band (tau, ``COLUMN_GAP_MIN``) can be neither
+    confirmed artifact nor confirmed column boundary, so the line is
+    ambiguous and fails closed (``None``) rather than guessing. Gaps at or
+    above ``COLUMN_GAP_MIN`` are real column boundaries - the percent column
+    is structurally padded by at least two space advances. Every digit in
+    the output is a digit Tesseract read; geometry decides only grouping.
+    """
+    out: list[str] = []
+    pending: tuple[float, str] | None = None  # (right edge, merged text)
+    ambiguous = False
+    ordered = sorted(words)
+    # R45: numbered single-value summary lines (the G702 lines and the
+    # contract-sum line) carry exactly one money value after the label
+    # colon, so no column boundary can exist inside their numeric tail.
+    # A numeric-numeric gap there can only be a segmentation artifact, and
+    # digit extraction concatenates the tail regardless of grouping - the
+    # margin-band ambiguity rule applies only where a column boundary can
+    # exist: multi-column G703 rows.
+    single_value_line = bool(re.match(r"^\d+[.,]$", ordered[0][2])) if ordered else False
+    for left, right, text in ordered:
+        if pending is not None and _is_numfrag(pending[1]) and _is_numfrag(text):
+            gap = left - pending[0]
+            if gap <= FRAGMENT_MERGE_TAU or single_value_line:
+                pending = (max(pending[0], right), pending[1] + text)
+                continue
+            if gap < COLUMN_GAP_MIN:
+                ambiguous = True
+        if pending is not None:
+            out.append(pending[1])
+        pending = (right, text)
+    if pending is not None:
+        out.append(pending[1])
+    if ambiguous:
+        return None
+    return " ".join(out)
+
+
+def ocr_lines(png: bytes, upscale: int = UPSCALE,
+              psm: str = TESSERACT_PSM) -> list[str]:
+    """OCR a scan PNG into one string per printed line.
+
+    Coordinate-aware: TSV word boxes are scaled back to 1x and numeric
+    fragments regrouped by measured gap geometry before tokenization (R43).
+    A line whose fragment geometry is ambiguous fails closed: it is dropped
+    from the output, so the scan misses the parse rather than guessing.
+    Raises rather than returning partial or empty output when Tesseract
+    cannot run.
+    """
+    tsv = _tesseract_tsv(png, upscale, psm)
+    lines = []
+    for words in _tsv_word_lines(tsv, upscale):
+        rebuilt = rebuild_line(words)
+        if rebuilt is not None:
+            lines.append(rebuilt)
+    return lines
 
 
 def _edit_distance(a: str, b: str) -> int:
@@ -325,10 +453,27 @@ def parse(lines: list[str], ctx=None):
     return PayApplication(lines=rows, **summary)
 
 
+def _payapp_key(app) -> str:
+    import json
+    return json.dumps(app.model_dump(mode="json"), sort_keys=True)
+
+
 def payapp_from_scan(png: bytes, ctx=None):
     """Arm A3's full path: scan PNG bytes -> OCR -> PayApplication or None.
 
-    Takes only the PNG bytes and the context (unused; see `parse`). It
-    reads no gold, no expected verdict, and no task metadata.
+    Multi-pass disagreement control (R43/R44): the scan is OCR'd at each
+    (upscale, segmentation-mode) configuration in ``OCR_CONFIGS`` and parsed
+    independently. The scan is accepted only when every pass produces a
+    parse and all passes agree exactly on every field; any disagreement or
+    single-pass miss is a parse miss (``None``), so host-dependent engine
+    error becomes visible in the miss count rather than hidden in wrong
+    values. Takes only the PNG bytes and the context (unused; see `parse`).
+    It reads no gold, no expected verdict, and no task metadata.
     """
-    return parse(ocr_lines(png), ctx)
+    results = [parse(ocr_lines(png, upscale, psm), ctx)
+               for upscale, psm in OCR_CONFIGS]
+    if any(r is None for r in results):
+        return None
+    if len({_payapp_key(r) for r in results}) != 1:
+        return None
+    return results[0]
