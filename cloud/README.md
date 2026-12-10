@@ -1,86 +1,73 @@
-# cloud/ — Modal (primary) + GCP (fallback)
+# cloud/ — cloud launchers and their current status
 
-QLoRA SFT trainer for Qwen/Qwen3.8-27B (multimodal VL, 28B) on free credits:
-**Modal primary** (`your-modal-profile`, $30/mo, L4 24GB, resumable Volume),
-**GCP spot fallback** (`your-gcp-project`). See `docs/methodology.md` §5.
+**Operating truth (2026-12-10):** training runs on AWS only (`g5.xlarge`,
+A10G 24 GB), and the instance is stopped after use. Modal is a backup only
+when that AWS path is unavailable. GCP is not a live fallback. The 27B/28B
+multimodal plan was cut in Round 2: do not train, evaluate, quantize, or
+resume that path. The current training default is
+`Qwen/Qwen2.5-VL-7B-Instruct` with the extract target; the forge verifier
+then emits the verdict.
 
-## Files
+This directory was **not executed for this documentation correction**. Nothing
+here is a current-commit cloud operability or smoke-test claim. These scripts
+can create billable cloud resources, download model weights, and write to
+remote volumes or object storage. Do not run them without explicit owner
+authorization, a budget, and a fresh run record.
 
-- `modal_train.py` — Modal app: QLoRA SFT (always 4-bit, QLoRA+AutoProcessor
-  multimodal). Local entrypoint forwards `--smoke/--epochs/--data/--resume`.
-  Delegates the actual training to `plumb_model.train.train` — the single
-  training code path shared with `python -m plumb_model.train`.
-- `modal_rlvr.py` — Modal app stub for GRPO RLVR (P4): reward wiring against
-  the forge oracle; trainer body is a documented TODO.
-- `Dockerfile` — lean CUDA 12.4 / Ubuntu 22.04 image: torch/transformers/peft/
-  trl/accelerate/datasets/pillow/hub/bitsandbytes + pydantic + click. No
-  flash-attn / unsloth / vllm (source builds, torch conflicts — not needed for
-  QLoRA SFT on one L4). Installs `model`+`forge` (guarded) and resolves them
-  via PYTHONPATH. CMD: `python3 -m plumb_model.train`.
-- `gcp_spot.sh` — GCP spot L4 launcher. Clones the repo from `REPO_URL`
-  (fail-fast if unreachable), installs lean deps + `-e model -e forge`, runs
-  `python3 -m plumb_model.train`. No flash-attn/unsloth/vllm.
+## What each file is now
 
-## Run the smoke gate (must pass before any real training)
+| File | Current status |
+|---|---|
+| `modal_train.py` | Modal backup launcher for 7B extract-target SFT. It reads `BASE_MODEL` / `BASE_MODEL_FALLBACK` with 7B defaults and delegates to `plumb_model.train`. It is not the primary training path and is untested at this commit. |
+| `modal_eval.py` | Modal backup evaluation launcher for a caller-supplied adapter and task file. Untested at this commit. |
+| `modal_rlvr.py` | Documented RLVR stub/scaffold, not a working trainer. |
+| `modal_curriculum.py`, `modal_serve.py`, `modal_proposer_grpo.py` | Historical/provisional curriculum-proposer utilities. Any training use is subject to the same AWS-only/Modal-backup rule; they are outside `make reproduce` and untested at this commit. |
+| `aws_serve.sh` | EC2 serving launcher for a curriculum proposer endpoint. It is a serving utility, not the training path, and is untested at this commit. |
+| `sagemaker_eval_launch.sh`, `sagemaker_eval_start.sh` | Historical Round-1 adapter-evaluation launchers. They are not the current training or evaluation path and are untested at this commit. |
+| `gcp_spot.sh` | Historical dead fallback retained for audit trail only. Do not use it as a fallback. |
+| `Dockerfile` | Image definition referenced by the Modal launchers. Building or running it is untested at this commit. |
 
-```sh
-modal run cloud/modal_train.py --smoke
-```
+Some older in-file comments and decision entries still describe the retired
+27B/28B plan or a Modal-primary/GCP-fallback arrangement. Those are historical
+records, not operating instructions. When prose conflicts, `AGENTS.md`,
+`docs/methodology.md` §5, and this file are the current operational documents.
 
-### What the DeltaNet smoke gate must verify (methodology.md §5 gate)
+## AWS training interface
 
-1. **4-bit load without OOM** — `load_in_4bit=True` always (QLORA_BITS=4);
-   never full bf16. **NOTE (2026-08-19 gate): the 28B VL model OOMs on L4
-   24GB at the first training step even at 4-bit + max_length 384 + 256px
-   images. Run on A100 40GB (`PLUMB_GPU=A100`, now the default) — L4 is
-   viable only for very short sequences + tiny images.**
-2. **PEFT wraps the DeltaNet V1 linear modules** — `LoraConfig(target_modules=
-   "all-linear")` on `AutoModelForMultimodalLM`; `get_peft_model` succeeds and
-   the 3-day-old Qwen3.8-27B DeltaNet tooling accepts the LoRA wrap. Fall back
-   to TRL+PEFT stock or the FP8 base if this fails.
-3. **A real training step runs** — `max_steps=4`, one log line, loss printed.
-4. **Save→reload round-trip** — adapter saved to the Volume and reloaded with
-   `PeftModel.from_pretrained`.
-5. **One vision forward pass via AutoProcessor** — the dataset rows carry an
-   `image` column plus chat-templated `text`; the Qwen3-VL processor tokenizes
-   both. Records come from `plumb_model.train.records_from_tasks` (the same
-   path as `python -m plumb_model.train`), which re-renders each task via forge
-   and sha256 self-checks; a synthetic fallback exercises the vision path if no
-   data is present.
+There is no tested one-command AWS training launcher in this directory. The
+owner-authorized AWS environment is the primary training venue; use the
+current task data and `python -m plumb_model.train` there, record the exact
+command, code commit, data hash, adapter output, and cost, and stop the
+instance when finished. Modal may be used only as the backup described above.
+Do not train on the laptop.
 
-A passing smoke prints `SMOKE OK`. The trainer saves to `/checkpoints/sft/final`
-on the `plumb-checkpoints` Volume and logs the path. **Status: PASSED 2026-08-19
-on A100** (4 steps, loss 8.11→5.43, token acc 0.40→0.52; adapter at
-`plumb-checkpoints/sft/final`).
+A smoke run is only a transport/training-stack check. It is not model evidence
+and must not be described as a pass unless it was actually run at the commit
+and environment being cited, with its log or artifact committed.
 
-## FP8 fallback
+## Modal backup interface
 
-If the DeltaNet path fails the smoke gate (known risk: it's a 3-day-old model),
-switch `BASE_MODEL_FALLBACK` (`Qwen/Qwen3.8-27B-FP8`) into the config /
-`BASE_MODEL` env and re-run the gate — same script, just a different base.
+Modal scripts are backup/provisional launchers, not defaults. Before any use:
 
-## Real training
+1. obtain explicit owner authorization and a budget;
+2. confirm the Modal image builds at the current commit;
+3. run only the smallest smoke check first;
+4. record app ids, logs, volume paths, model revision/hash, data hash, and
+   cost; and
+5. label the result with the exact commit and environment.
 
-```sh
-modal run cloud/modal_train.py --epochs 3 --data forge/data/train.jsonl
-modal run cloud/modal_train.py --resume /checkpoints/sft/checkpoint-100
-```
+Until those steps happen, the correct status is **untested**, never "operable"
+or "passing".
 
-- `forge/data/*.jsonl` is gitignored — generate it first: `make study` then
-  `plumb_forge.cli split`. If the file is absent, the trainer falls back to a
-  synthetic record so the smoke gate still works.
-- HF_TOKEN: Modal Secret `huggingface-secret` (`required_keys=["HF_TOKEN"]`),
-  falls back to empty (warns) if absent.
+## GCP and SageMaker
 
-## GCP fallback
+GCP is historical provenance, not a live fallback. The SageMaker scripts belong
+to the closed Round-1 evaluation history. Neither path has current authorization,
+quota, evidence, or a maintained runbook here.
 
-```sh
-git remote add origin <your-repo-url> && git push -u origin main   # once
-REPO_URL=<your-repo-url> HF_TOKEN=... ./cloud/gcp_spot.sh
-./cloud/gcp_spot.sh --no-preemptible        # on-demand escape hatch
-```
+## Configuration
 
-**Preemption caveat:** spot instances are reclaimed at any time and a fresh VM
-has no resume — Modal's Volume is the durable, resumable path; GCP is the
-budget marathon launcher. The script fails fast (before creating anything) if
-the repo URL isn't reachable, and documents HF_TOKEN via instance metadata.
+`.env.example` lists names and placeholders only. Copy it to `.env` locally if
+needed; `.env` is gitignored. Blank endpoint or key values mean "not
+configured". No endpoint key, cloud account, instance id, IP address, SSH key,
+or secret belongs in the repository.

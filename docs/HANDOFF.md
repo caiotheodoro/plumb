@@ -1,4 +1,4 @@
-> **Historical: status as of 2026-08-23.** Current state: README Status, `docs/PLAN-STATUS.md`, `docs/CLAIMS.json`. The AWS operating notes below are current.
+> **Historical: status as of 2026-08-23.** Current state: README Status, `docs/PLAN-STATUS.md`, `docs/CLAIMS.json`; current operational cloud rules: `AGENTS.md`, `docs/methodology.md` §5, and `cloud/README.md`. Nothing below is a current cloud-operability, instance, path, or smoke-test claim; re-verify any historical AWS note before use.
 
 # Plumb — Handoff (fresh-agent bootstrap)
 
