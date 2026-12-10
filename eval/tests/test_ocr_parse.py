@@ -1,4 +1,4 @@
-"""Arm A3 Tesseract parser tests (issue #23, R39).
+"""Arm A3 Tesseract parser tests (issue #23, R40).
 
 These tests hard-require the tesseract binary: they are the round-trip
 evidence for the parser harness, and skipping them silently would fabricate
@@ -8,10 +8,12 @@ a passing harness. CI installs tesseract-ocr for the eval test job.
 import inspect
 
 import pytest
-from plumb_forge.generate import benchmark_tasks, render_app
+from plumb_forge.generate import WORK, WORK_V07, benchmark_tasks, render_app
 
 from plumb_eval.ocr_parse import (
     TesseractUnavailable,
+    _edit_distance,
+    _snap_work,
     ocr_lines,
     parse,
     payapp_from_scan,
@@ -35,6 +37,90 @@ def test_tesseract_binary_present():
     # Fail closed, never skip: a green suite without the arm's engine would
     # be a harness that cannot run its arm.
     assert "tesseract" in tesseract_version().lower()
+
+
+def _radius2_collision_pairs(vocab: list[str]) -> set[frozenset[str]]:
+    # If two vocabulary strings are edit distance <=4 apart, some intermediate
+    # string can be within radius 2 of both. That is a possible collision zone,
+    # not a claim that Tesseract emitted it for any benchmark row.
+    return {
+        frozenset((a, b))
+        for i, a in enumerate(vocab)
+        for b in vocab[i + 1:]
+        if _edit_distance(a, b) <= 4
+    }
+
+
+def test_trade_vocabulary_union_adds_no_radius2_collision():
+    union = list(dict.fromkeys(WORK + WORK_V07))
+    assert len(union) == len(WORK) + 1
+    assert _edit_distance("Speculaing", "Specialties") == 5
+    # The twin pair is outside both radius-2 neighborhoods: by the triangle
+    # inequality, no OCR string within two edits of one twin can also be within
+    # two edits of the other. Cross-twin acceptance would require at least
+    # three OCR edits from the printed text, outside the correction radius.
+    assert _snap_work("Speculaing") == "Speculaing"
+    assert _snap_work("Specialties") == "Specialties"
+
+    # The broader historical vocabulary is not collision-free at radius 2.
+    # These overlaps predate the union; adding WORK_V07's one distinct string
+    # must add no further pair. The exact set is pinned so a future vocabulary
+    # edit cannot silently widen the ambiguous OCR surface.
+    historical = _radius2_collision_pairs(WORK)
+    assert historical == {
+        frozenset(("Sitework", "Millwork")),
+        frozenset(("HVAC", "Tile")),
+        frozenset(("Paint", "Tile")),
+    }
+    assert _radius2_collision_pairs(union) == historical
+    assert min(_edit_distance("Specialties", w) for w in WORK) == 5
+
+    # Exact canonical strings in the historical collision pairs still snap to
+    # themselves: their mate is outside radius 2 when the OCR text is exact.
+    assert _snap_work("Sitework") == "Sitework"
+    assert _snap_work("Millwork") == "Millwork"
+    assert _snap_work("HVAC") == "HVAC"
+    assert _snap_work("Tile") == "Tile"
+
+    # Constructed interior points in pre-existing collision zones fail closed.
+    # TiAC is equidistant; Milework is nearer Millwork than Sitework but still
+    # within radius 2 of both, so nearest-distance order would be a guess.
+    assert _edit_distance("TiAC", "HVAC") == 2
+    assert _edit_distance("TiAC", "Tile") == 2
+    assert _snap_work("TiAC") is None
+    assert _edit_distance("Milework", "Sitework") == 2
+    assert _edit_distance("Milework", "Millwork") == 1
+    assert _snap_work("Milework") is None
+
+
+def test_v05_v07_twin_trade_scans_round_trip_and_miss_controls():
+    v05 = benchmark_tasks(777, 12, 303, cue_seed=404, cue_version="0.5")[11]
+    v07 = benchmark_tasks(777, 12, 303, cue_seed=404, cue_version="0.7")[11]
+    assert v05.task_id == v07.task_id == "pay-777-217913792"
+    assert v05.context.difficulty == v07.context.difficulty == 0.07
+    assert "Speculaing" in [line.description for line in v05.payapp.lines]
+    assert "Specialties" in [line.description for line in v07.payapp.lines]
+
+    for task, trade in ((v05, "Speculaing"), (v07, "Specialties")):
+        png = render_app(task.payapp, task.context)
+        lines = ocr_lines(png)
+        assert sum(trade in line for line in lines) == 1
+        got = parse(lines, None)
+        assert got is not None
+        for field in ("completed_stored", "less_retainage", "prior_payments", "current_due"):
+            assert _close(getattr(got, field), getattr(task.payapp, field))
+        assert len(got.lines) == len(task.payapp.lines)
+        for gl, gold in zip(got.lines, task.payapp.lines, strict=True):
+            assert gl.description == gold.description
+            for field in ("contract_amount", "percent_complete", "this_period", "cumulative", "balance"):
+                assert _close(getattr(gl, field), getattr(gold, field))
+
+        # Negative control on the real Tesseract line layout: replacing the
+        # trade with an unmatched description is still a parse miss, not a
+        # nearest-vocabulary guess or a partially accepted row.
+        mutated = [line.replace(trade, "Zebra Quilting", 1) if trade in line else line
+                   for line in lines]
+        assert parse(mutated, None) is None
 
 
 def test_clean_render_round_trips():

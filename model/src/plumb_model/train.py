@@ -114,7 +114,7 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
 
     cfg = get_config()
     if seed is not None:
-        # Registered seed family (issue #23, R39): --seed overrides SEED_TRAIN
+        # Registered seed family (issue #23, R40): --seed overrides SEED_TRAIN
         # for this run only, so A2 seeds 0/1/2 are explicit rather than the
         # library default every past adapter silently used.
         cfg = dataclasses.replace(cfg, seed_train=seed)
@@ -214,7 +214,7 @@ def train(smoke: bool = False, epochs: int = 1, data: str = "forge/data/train.js
 
     final = f"{out}/final"
     trainer.save_model(final)
-    # Recipe record beside the adapter (R39): enough to pair a scored row
+    # Recipe record beside the adapter (R40): enough to pair a scored row
     # with the exact train file, base revision and seed that produced it.
     # base_revision is the commit hash transformers resolved at load time,
     # or null when the backend does not expose one - never a guess.

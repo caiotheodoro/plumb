@@ -65,7 +65,7 @@ def test_dummy_sft_records_match_builder_shape():
 
 
 def test_trainer_kwargs_carry_seed():
-    """R39 seed plumbing: trainer kwargs pass seed and data_seed from config,
+    """R40 seed plumbing: trainer kwargs pass seed and data_seed from config,
     so a seed family is explicit rather than the library default."""
     from plumb_model.config import get_config
     kwargs = trainer_kwargs(False)

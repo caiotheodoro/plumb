@@ -1,4 +1,4 @@
-"""Perfect-extraction ceiling control tests (issue #23, R39).
+"""Perfect-extraction ceiling control tests (issue #23, R40).
 
 The ceiling is a pipeline correctness test, not a result: verdict accuracy
 must be 1.0 by construction. Anything below 1.0 is a harness defect.

@@ -187,7 +187,7 @@ def test_perfect_extraction_still_fires_waiver_missing():
 
 
 def test_perfect_extraction_reproduces_gold_on_decimal_files():
-    """The R39 rounding fix: on v0.4 tasks (decimal retainage rounding), a
+    """The R40 rounding fix: on v0.4 tasks (decimal retainage rounding), a
     perfect extraction scored through `oracle_from_extraction` with
     `task_rounding(task)` must reproduce the gold exception types exactly.
     Before the fix the oracle defaulted to binary-float rounding and a

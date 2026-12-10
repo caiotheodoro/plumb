@@ -1,14 +1,18 @@
-"""Arm A3 (issue #23, R39): Tesseract TSV + layout parser -> PayApplication.
+"""Arm A3 (issue #23, R40): Tesseract TSV + layout parser -> PayApplication.
 
 The official scan prints a fixed layout: five G702 lines, then one G703 row
 per schedule-of-values line (``description:22s`` followed by percent and
 right-aligned money columns; ``forge/src/plumb_forge/generate.py``). This
 module reads that layout back with Tesseract and regexes, with no model and
 no gold: the parser never sees ``task.payapp``, ``task.expected``, or any
-task metadata. Descriptions snap to the public ``WORK`` vocabulary within
-edit distance 2 - the same public-vocabulary use the v0.6 comparator makes
-of the public font and grid. An unmatched row is a parse miss (``None``),
-never a guess: CONTRACTS.md scores a parse miss as a wrong verdict.
+task metadata. Descriptions snap to the union of the public generator
+vocabularies (``WORK`` and ``WORK_V07``) within edit distance 2 - the same
+public-vocabulary use the v0.6 comparator makes of the public font and grid.
+The union is static generator code, not per-task information: it is identical
+for every scan and is the only version-agnostic vocabulary available when the
+parser is forbidden to read benchmark-version metadata. An unmatched or
+ambiguous row is a parse miss (``None``), never a guess: CONTRACTS.md scores
+a parse miss as a wrong verdict.
 
 Separator repair: the renderer prints every money column with exactly two
 decimals and percent with exactly three. Tesseract's dominant confusion on
@@ -121,8 +125,6 @@ def ocr_lines(png: bytes) -> list[str]:
 
 
 def _edit_distance(a: str, b: str) -> int:
-    if abs(len(a) - len(b)) > 2:
-        return 99
     m = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
         prev, m[0] = m[0], i
@@ -133,14 +135,21 @@ def _edit_distance(a: str, b: str) -> int:
 
 
 def _snap_work(desc: str) -> str | None:
-    """Nearest public WORK-vocabulary description within edit distance 2."""
-    from plumb_forge.generate import WORK
-    best, best_d = None, 99
-    for w in WORK:
-        d = _edit_distance(desc, w)
-        if d < best_d:
-            best, best_d = w, d
-    return best if best_d <= 2 else None
+    """Unambiguous public-vocabulary snap within edit distance 2, else None.
+
+    ``WORK`` is the v0.2-v0.6 vocabulary and ``WORK_V07`` is the same-position
+    v0.7 vocabulary. Both are static public generator constants. Unioning them
+    is version-agnostic but task-blind: it adds no information about which scan,
+    gold row, benchmark version, or context is being parsed. Exact duplicates
+    are collapsed once. Exactly one distinct description may be inside the
+    radius-2 snap neighborhood; zero and multiple matches are both parse
+    misses, because nearest-distance order must never turn ambiguity into a
+    guess.
+    """
+    from plumb_forge.generate import WORK, WORK_V07
+    matches = [w for w in dict.fromkeys(WORK + WORK_V07)
+               if _edit_distance(desc, w) <= 2]
+    return matches[0] if len(matches) == 1 else None
 
 
 def _clean_tok(tok: str) -> str:

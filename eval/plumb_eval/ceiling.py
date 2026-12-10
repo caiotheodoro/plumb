@@ -1,10 +1,10 @@
-"""Perfect-extraction ceiling control (issue #23, R39).
+"""Perfect-extraction ceiling control (issue #23, R40).
 
 The H2H ceiling: the gold ``PayApplication`` through the oracle under the
 task's own rounding rule, scored by ``score_predictions``. It must score
 verdict accuracy 1.0 by construction. This is a pipeline correctness test,
 not a result: a reading below 1.0 is a harness defect (or a rounding-rule
-bug of the kind R39 fixes), never evidence about any arm.
+bug of the kind R40 fixes), never evidence about any arm.
 
 A perfect extraction round-trips the printed fields exactly, so this
 forge-side path is identical by construction to ``oracle_from_extraction``

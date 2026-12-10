@@ -41,7 +41,7 @@ def trainer_kwargs(smoke: bool, cfg: Config | None = None) -> dict:
         # (TRL auto-treats them as on-the-fly), kept for clarity.
         "dataset_kwargs": {"skip_prepare_dataset": True},
         "completion_only_loss": True,
-        # Registered seed plumbing (issue #23, R39): before this, neither key
+        # Registered seed plumbing (issue #23, R40): before this, neither key
         # was passed and every adapter trained on the library default seed,
         # so two runs of one recipe were not a seed family. A2's three seeds
         # are explicit; A2-pub's is the library default of its day.
