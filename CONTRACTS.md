@@ -82,8 +82,12 @@ land a cent under the printed figures; every such benchmark task is listed
 in `docs/LM_ZERO_SHOT.json` (`rule_program_full_benchmark`). Their gold is
 not changed, because every published v0.2 / v0.3 number was scored against
 it. v0.4 on: the exact decimal product of the two printed figures, rounded
-half-up (`verify.retainage_due(..., "decimal")`). Score a task with
-`verify.verify_task`, which picks the rule from the task's version.
+half-up (`verify.retainage_due(..., "decimal")`). This includes v0.7.
+Score a task with `verify.verify_task`, which picks the rule from the
+task's version. Benchmark v0.7 differs from v0.5 only in one trade-line
+vocabulary string (`Speculaing` replaced by `Specialties` at the same list
+position); the main, position and cue streams, decimal rounding rule, task
+ids and gold exception types are unchanged.
 
 ## 3. Oracle (verifier-as-oracle)
 

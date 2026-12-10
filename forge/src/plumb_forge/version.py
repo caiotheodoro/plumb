@@ -38,6 +38,16 @@ page images, a nine-class taxonomy with PERCENT_INCONSISTENT replacing
 PERCENT_OVERSTATED, prior-payment evidence validation, and a separate layout
 stream. Rows are never pooled with earlier versions as identical-taxonomy rows.
 
+0.7: the trade-name repair twin of 0.5 (the dated 2026-12-10
+v07-generator-prefreeze decision; issue #6). Same main, position and cue
+streams, same draw sequence, decimal retainage rounding, same ids and same
+gold types as 0.5. One vocabulary string at the same list position changes:
+`Speculaing` becomes `Specialties`. Because `random.sample` draws list
+positions, the random draws are unchanged; payloads, signatures and image
+hashes differ only when the corrected string is emitted. Versions 0.1
+through 0.6 keep the historical string byte-for-byte.
+
+
 A score is only meaningful next to the gold it was computed against, and the
 eval scripts resume. So every eval record, scored row and eval artifact
 carries `benchmark_version`, and a resume refuses rows that carry another
@@ -54,15 +64,17 @@ POSITION_TWIN_VERSION = "0.3"
 CUE_TWIN_VERSION = "0.4"
 NARROW_CUE_TWIN_VERSION = "0.5"
 SCAN_MULTIDOC_VERSION = "0.6"
-CUE_VERSIONS = (CUE_TWIN_VERSION, NARROW_CUE_TWIN_VERSION)
+TRADE_NAME_FIX_VERSION = "0.7"
+CUE_VERSIONS = (CUE_TWIN_VERSION, NARROW_CUE_TWIN_VERSION, TRADE_NAME_FIX_VERSION)
 KNOWN_VERSIONS = (BENCHMARK_VERSION, POSITION_TWIN_VERSION, CUE_TWIN_VERSION,
-                  NARROW_CUE_TWIN_VERSION, SCAN_MULTIDOC_VERSION)
+                  NARROW_CUE_TWIN_VERSION, SCAN_MULTIDOC_VERSION,
+                  TRADE_NAME_FIX_VERSION)
 # Rounding rule of the gold retainage figure, per version. "float" is
 # Python's round() on a binary float product; "decimal" is ROUND_HALF_UP on
 # the exact decimal product of the printed figures.
 ROUNDING = {BENCHMARK_VERSION: "float", POSITION_TWIN_VERSION: "float",
             CUE_TWIN_VERSION: "decimal", NARROW_CUE_TWIN_VERSION: "decimal",
-            SCAN_MULTIDOC_VERSION: "decimal"}
+            SCAN_MULTIDOC_VERSION: "decimal", TRADE_NAME_FIX_VERSION: "decimal"}
 VERSION_KEY = "benchmark_version"
 
 
