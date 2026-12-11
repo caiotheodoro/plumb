@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "tesseract",
+    "stdin",
+    "stdout",
+    "--psm",
+    "4",
+    "tsv"
+  ],
+  "engine": {
+    "eng_traineddata_sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "leptonica_version": "leptonica-1.82.0",
+    "note": "additive foreign-host fixture; immutable parser regression input, never evidence of future engine liveness",
+    "tesseract_sha256": "1b3c3861f528d4f59477a9d1c7a0c9cdc9d511f70c3b035ca172a8b6be9c3e6c",
+    "tesseract_version": "tesseract 4.1.1"
+  },
+  "expected_parse": {
+    "completed_stored": 518606.34,
+    "current_due": 71844.29,
+    "less_retainage": 51860.63,
+    "lines": [
+      {
+        "balance": 119707.38,
+        "contract_amount": 333253.49,
+        "cumulative": 213546.11,
+        "description": "Demolition",
+        "percent_complete": 0.641,
+        "this_period": 39033.19
+      },
+      {
+        "balance": 35688.24,
+        "contract_amount": 44328.35,
+        "cumulative": 8640.11,
+        "description": "Glass & Glazing",
+        "percent_complete": 0.195,
+        "this_period": 1992.92
+      },
+      {
+        "balance": 291055.16,
+        "contract_amount": 351145.81,
+        "cumulative": 60090.65,
+        "description": "Fire Protection",
+        "percent_complete": 0.171,
+        "this_period": 8793.04
+      },
+      {
+        "balance": 36193.13,
+        "contract_amount": 46410.07,
+        "cumulative": 10216.94,
+        "description": "Paint",
+        "percent_complete": 0.22,
+        "this_period": 1586.97
+      },
+      {
+        "balance": 45719.7,
+        "contract_amount": 270832.23,
+        "cumulative": 225112.53,
+        "description": "Structural Steel",
+        "percent_complete": 0.831,
+        "this_period": 39940.34
+      }
+    ],
+    "prior_payments": 395651.42
+  },
+  "fixture_role": "diagnostic-native-linux-parser-regression; not live-engine evidence",
+  "generating_host": {
+    "collected_utc": "2026-12-10T23:54:20.873673Z",
+    "machine": "x86_64",
+    "pillow_version": "12.3.0",
+    "platform": "Linux-6.8.0-1060-aws-x86_64-with-glibc2.35",
+    "python_version": "3.15.2",
+    "system": "linux"
+  },
+  "input_png_sha256": "482c16ea6be6160410a5e519bccd1cde484388daae9c9fef01b1823296999b35",
+  "psm": "4",
+  "raw_tsv": "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n1\t1\t0\t0\t0\t0\t0\t0\t2280\t2700\t-1\t\n2\t1\t1\t0\t0\t0\t62\t69\t1445\t331\t-1\t\n3\t1\t1\t1\t0\t0\t62\t69\t1445\t115\t-1\t\n4\t1\t1\t1\t1\t0\t62\t69\t1445\t48\t-1\t\n5\t1\t1\t1\t1\t1\t62\t74\t346\t40\t96\tAPPLICATION\n5\t1\t1\t1\t1\t2\t425\t74\t109\t41\t96\tAND\n5\t1\t1\t1\t1\t3\t552\t74\t396\t41\t96\tCERTIFICATION\n5\t1\t1\t1\t1\t4\t969\t74\t99\t40\t96\tFOR\n5\t1\t1\t1\t1\t5\t1086\t74\t249\t41\t93\tPAYMENT\n5\t1\t1\t1\t1\t6\t1352\t69\t155\t48\t91\t(G702)\n4\t1\t1\t1\t2\t0\t66\t141\t703\t43\t-1\t\n5\t1\t1\t1\t2\t1\t66\t144\t25\t30\t93\t1.\n5\t1\t1\t1\t2\t2\t104\t141\t145\t43\t95\tOriginal\n5\t1\t1\t1\t2\t3\t260\t145\t162\t30\t96\tcontract\n5\t1\t1\t1\t2\t4\t434\t149\t83\t26\t93\tsum:\n5\t1\t1\t1\t2\t5\t534\t143\t235\t37\t92\t1,045,969.95\n3\t1\t1\t2\t0\t0\t63\t195\t759\t42\t-1\t\n4\t1\t1\t2\t1\t0\t63\t195\t759\t42\t-1\t\n5\t1\t1\t2\t1\t1\t63\t197\t28\t32\t96\t2.\n5\t1\t1\t2\t1\t2\t105\t195\t99\t34\t95\tTotal\n5\t1\t1\t2\t1\t3\t215\t195\t206\t42\t95\tcompleted\n5\t1\t1\t2\t1\t4\t435\t204\t20\t21\t96\t+\n5\t1\t1\t2\t1\t5\t470\t195\t131\t34\t96\tstored:\n5\t1\t1\t2\t1\t6\t613\t197\t209\t37\t96\t518,606.34\n3\t1\t1\t3\t0\t0\t63\t249\t526\t43\t-1\t\n4\t1\t1\t3\t1\t0\t63\t249\t526\t43\t-1\t\n5\t1\t1\t3\t1\t1\t63\t252\t28\t30\t95\t4.\n5\t1\t1\t3\t1\t2\t107\t252\t86\t31\t93\tLess\n5\t1\t1\t3\t1\t3\t206\t249\t188\t43\t92\tretainage:\n5\t1\t1\t3\t1\t4\t406\t251\t183\t37\t89\t51,860.63\n3\t1\t1\t4\t0\t0\t62\t303\t653\t43\t-1\t\n4\t1\t1\t4\t1\t0\t62\t303\t653\t43\t-1\t\n5\t1\t1\t4\t1\t1\t62\t305\t29\t32\t95\t6.\n5\t1\t1\t4\t1\t2\t107\t306\t86\t31\t96\tLess\n5\t1\t1\t4\t1\t3\t206\t303\t86\t42\t96\tprior\n5\t1\t1\t4\t1\t4\t302\t307\t194\t39\t96\tpayments:\n5\t1\t1\t4\t1\t5\t508\t299\t124\t51\t84\t395,65\n5\t1\t1\t4\t1\t6\t642\t305\t71\t32\t84\t1.42\n3\t1\t1\t5\t0\t0\t62\t357\t643\t43\t-1\t\n4\t1\t1\t5\t1\t0\t62\t357\t643\t43\t-1\t\n5\t1\t1\t5\t1\t1\t62\t359\t29\t32\t96\t8.\n5\t1\t1\t5\t1\t2\t104\t359\t138\t32\t96\tCurrent\n5\t1\t1\t5\t1\t3\t254\t361\t165\t39\t96\tpayment\n5\t1\t1\t5\t1\t4\t431\t357\t80\t34\t96\tdue:\n5\t1\t1\t5\t1\t5\t525\t359\t180\t37\t96\t71,844.29\n2\t1\t2\t0\t0\t0\t42\t435\t1474\t297\t-1\t\n3\t1\t2\t1\t0\t0\t64\t435\t759\t48\t-1\t\n4\t1\t2\t1\t1\t0\t64\t435\t759\t48\t-1\t\n5\t1\t2\t1\t1\t1\t64\t440\t283\t41\t96\tSCHEDULE\n5\t1\t2\t1\t1\t2\t363\t440\t67\t40\t95\tOF\n5\t1\t2\t1\t1\t3\t446\t440\t205\t41\t93\tVALUES\n5\t1\t2\t1\t1\t4\t668\t435\t155\t48\t89\t(G703)\n3\t1\t2\t2\t0\t0\t61\t492\t1455\t240\t-1\t\n4\t1\t2\t2\t1\t0\t65\t492\t1439\t63\t-1\t\n5\t1\t2\t2\t1\t1\t65\t492\t201\t63\t96\tDemolition\n5\t1\t2\t2\t1\t2\t424\t503\t206\t37\t96\t333,253.49\n5\t1\t2\t2\t1\t3\t653\t503\t98\t32\t82\t0.641\n5\t1\t2\t2\t1\t4\t811\t503\t182\t37\t73\t39,033.19\n5\t1\t2\t2\t1\t5\t1044\t503\t202\t37\t73\t213,546.11\n5\t1\t2\t2\t1\t6\t1302\t503\t202\t37\t70\t119,707.38\n4\t1\t2\t2\t2\t0\t42\t540\t1431\t63\t-1\t\n5\t1\t2\t2\t2\t1\t42\t540\t116\t63\t93\tGlass\n5\t1\t2\t2\t2\t2\t176\t551\t24\t32\t93\t&\n5\t1\t2\t2\t2\t3\t212\t540\t143\t63\t96\tGlazing\n5\t1\t2\t2\t2\t4\t477\t551\t181\t37\t53\t44,328.35\n5\t1\t2\t2\t2\t5\t680\t551\t101\t32\t86\t0.195\n5\t1\t2\t2\t2\t6\t852\t551\t154\t37\t86\t1,992.92\n5\t1\t2\t2\t2\t7\t1073\t551\t155\t37\t84\t8,640.11\n5\t1\t2\t2\t2\t8\t1288\t551\t185\t37\t85\t35,688.24\n4\t1\t2\t2\t3\t0\t65\t597\t1439\t39\t-1\t\n5\t1\t2\t2\t3\t1\t65\t597\t62\t34\t96\tFire\n5\t1\t2\t2\t3\t2\t143\t597\t197\t34\t96\tProtection\n5\t1\t2\t2\t3\t3\t451\t599\t204\t37\t74\t351,145.81\n5\t1\t2\t2\t3\t4\t680\t599\t98\t32\t74\t0.171\n5\t1\t2\t2\t3\t5\t848\t599\t160\t37\t75\t8,793.04\n5\t1\t2\t2\t3\t6\t1064\t599\t182\t37\t86\t60,090.65\n5\t1\t2\t2\t3\t7\t1296\t599\t208\t37\t91\t291,055.16\n4\t1\t2\t2\t4\t0\t65\t636\t1313\t62\t-1\t\n5\t1\t2\t2\t4\t1\t65\t636\t90\t62\t96\tPaint\n5\t1\t2\t2\t4\t2\t369\t647\t183\t37\t96\t46,410.07\n5\t1\t2\t2\t4\t3\t572\t647\t104\t32\t86\t0.220\n5\t1\t2\t2\t4\t4\t744\t647\t156\t37\t73\t1,586.97\n5\t1\t2\t2\t4\t5\t960\t647\t180\t37\t73\t10,216.94\n5\t1\t2\t2\t4\t6\t1195\t647\t183\t37\t91\t36,193.13\n4\t1\t2\t2\t5\t0\t61\t693\t1455\t39\t-1\t\n5\t1\t2\t2\t5\t1\t61\t693\t287\t34\t92\tStructuralSteel\n5\t1\t2\t2\t5\t2\t450\t695\t205\t37\t0\t270,832.23\n5\t1\t2\t2\t5\t3\t677\t695\t98\t32\t94\t0.831\n5\t1\t2\t2\t5\t4\t835\t695\t185\t37\t90\t39,940.34\n5\t1\t2\t2\t5\t5\t1068\t695\t205\t37\t90\t225,112.53\n5\t1\t2\t2\t5\t6\t1332\t695\t184\t37\t82\t45,719.70\n",
+  "raw_tsv_sha256": "50efa7dd67690d4802a1ee4b5b41458622b1a597fd04e2978fdad11529c6b2bc",
+  "schema": "plumb-ocr-tsv-fixture-v1",
+  "task_id": "pay-777-749945348",
+  "upscale": 3
+}

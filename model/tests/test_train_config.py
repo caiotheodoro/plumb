@@ -62,3 +62,19 @@ def test_dummy_sft_records_match_builder_shape():
         assert parsed is not None
         assert parsed.verdict == "FLAG"
         assert parsed.exceptions[0].type == "MATH_ERROR"
+
+
+def test_trainer_kwargs_carry_seed():
+    """R40 seed plumbing: trainer kwargs pass seed and data_seed from config,
+    so a seed family is explicit rather than the library default."""
+    from plumb_model.config import get_config
+    kwargs = trainer_kwargs(False)
+    assert kwargs["seed"] == get_config().seed_train
+    assert kwargs["data_seed"] == get_config().seed_train
+
+
+def test_trainer_kwargs_seed_follows_config_override():
+    cfg = build_config({"SEED_TRAIN": "2"})
+    kwargs = trainer_kwargs(False, cfg=cfg)
+    assert kwargs["seed"] == 2
+    assert kwargs["data_seed"] == 2
