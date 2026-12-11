@@ -20,12 +20,26 @@ import os
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "forge" / "src"))
+
+# Verification is against the immutable frozen-code tag, never against whatever
+# mutable v0.6 implementation happens to be in the working tree.  Materialize
+# the tag with git itself, put that source first on sys.path before any
+# plumb_forge import, and keep the temporary directory alive for the process.
+# This uses no network and does not rerun inference or measurement.
+FROZEN_CODE_TAG = "v06-frozen-code"
+_FROZEN_TMP = tempfile.TemporaryDirectory(prefix="plumb-v06-frozen-")
+_archive = subprocess.check_output(
+    ["git", "archive", FROZEN_CODE_TAG, "forge/src/plumb_forge"], cwd=ROOT
+)
+with tarfile.open(fileobj=io.BytesIO(_archive), mode="r:") as _tf:
+    _tf.extractall(_FROZEN_TMP.name, filter="data")
+sys.path.insert(0, str(Path(_FROZEN_TMP.name) / "forge" / "src"))
 ART = ROOT / "artifacts" / "v06"
 EVIDENCE = ART / "evidence"
 ARCHIVE = EVIDENCE / "raw_audit_tasks_meta_v06.tar.xz"

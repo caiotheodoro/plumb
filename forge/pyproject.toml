@@ -68,4 +68,11 @@ disable_error_code = ["return-value"]
 
 [[tool.mypy.overrides]]
 module = ["plumb_forge.v06_analysis", "plumb_forge.v06_generate", "plumb_forge.v06_leak", "plumb_forge.v06_oracle", "plumb_forge.v06_oracle_independent", "plumb_forge.v06_render", "plumb_forge.v06_score", "plumb_forge.v06_spec", "plumb_forge.v06_validate"]
-ignore_errors = true  # frozen v0.6 terminal-evidence modules; refactor blocked until v06-frozen-code exists
+ignore_errors = true  # frozen v0.6 terminal-evidence modules; exact capped list inherited from the first lint wave
+
+[[tool.mypy.overrides]]
+module = ["plumb_forge.v06_pipeline_audit", "plumb_forge.v06_pipeline_comparator", "plumb_forge.v06_pipeline_generate", "plumb_forge.v06_pipeline_model", "plumb_forge.v06_pipeline_verdict"]
+# The pipeline split copies frozen glue verbatim. Its only new mypy residue is
+# missing local collection annotations in already-dynamic evidence code; every
+# other error code remains enabled, and these modules are not ignore-errors.
+disable_error_code = ["var-annotated"]

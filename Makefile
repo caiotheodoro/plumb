@@ -13,13 +13,14 @@ export UV_PYTHON ?= 3.12
 
 PKGS := forge model eval curriculum
 # Every committed-artifact freshness check in one list. v06-evidence-verify
-# is deliberately outside this list because the frozen raw-image evidence is
-# gitignored and therefore absent on a fresh clone. v07-check is likewise
-# outside while prefreeze: it must fail closed until owner/AWS/tag inputs and
-# registered rows exist, and eval/tests/test_v07.py pins that refusal.
+# runs from committed inputs and immutable v06-frozen-code source with --no-log:
+# the verifier's default log carries timestamps/runtime and is intentionally not
+# a freshness artifact. v07-check is outside while prefreeze: it must fail closed
+# until owner/AWS/tag inputs and registered rows exist, and eval/tests/test_v07.py
+# pins that refusal.
 CHECKS := floors-check path-a-check gap-check trained-baseline-check lm-row-check \
           v04-check lm-controls-check leak-audit-check priced-check decisions-index-check \
-          red-team-check
+          red-team-check v06-evidence-verify
 # Checks whose correctness depends on live external state are not part of
 # offline reproduction. Keep this list exact; adding an entry requires a
 # reason as concrete as hub-check's network-dependent hosted-pin lookup.
@@ -246,30 +247,30 @@ contamination-audit:
 # inference. Generation is parallelized over at most four nice-10 workers on
 # the shared VM. Raw images and model weights stay local/ignored.
 v06-freeze:
-	cd forge && uv run python scripts/v06_pipeline.py freeze --out ../artifacts/v06/freeze.json
+	cd forge && uv run python -m plumb_forge.v06_cli freeze --out ../artifacts/v06/freeze.json
 v06-dry-run:
-	cd forge && uv run python scripts/v06_pipeline.py dry-run --n 6
+	cd forge && uv run python -m plumb_forge.v06_cli dry-run --n 6
 v06-generate-audit:
-	cd forge && uv run python scripts/v06_pipeline.py generate-audit --procs 4
+	cd forge && uv run python -m plumb_forge.v06_cli generate-audit --procs 4
 v06-validate:
-	cd forge && uv run python scripts/v06_pipeline.py validate
+	cd forge && uv run python -m plumb_forge.v06_cli validate
 v06-leak:
-	cd forge && uv run python scripts/v06_pipeline.py leak
+	cd forge && uv run python -m plumb_forge.v06_cli leak
 v06-comparator:
-	cd forge && uv run python scripts/v06_pipeline.py comparator --n 400
+	cd forge && uv run python -m plumb_forge.v06_cli comparator --n 400
 v06-train-constant:
-	cd forge && uv run python scripts/v06_pipeline.py train-constant --n 1000
+	cd forge && uv run python -m plumb_forge.v06_cli train-constant --n 1000
 v06-prepare-model:
-	cd forge && uv run python scripts/v06_pipeline.py prepare-model
+	cd forge && uv run python -m plumb_forge.v06_cli prepare-model
 
 v06-frame-comparator:
-	cd forge && uv run python scripts/v06_pipeline.py frame-comparator
+	cd forge && uv run python -m plumb_forge.v06_cli frame-comparator
 v06-terminal-verdict:
-	cd forge && uv run python scripts/v06_pipeline.py terminal-verdict
+	cd forge && uv run python -m plumb_forge.v06_cli terminal-verdict
 v06-report:
-	forge/.venv/bin/python forge/scripts/v06_report.py
+	cd forge && uv run python scripts/v06_report.py
 v06-evidence-verify:
-	cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py verify
+	cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py verify --no-log
 v06-evidence-extract:
 	cd forge && uv run --extra dev python ../forge/scripts/v06_evidence.py extract
 v06-corrective-artifacts:

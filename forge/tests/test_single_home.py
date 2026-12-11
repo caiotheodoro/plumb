@@ -17,12 +17,6 @@ SCAN_ROOTS = [
     "curriculum/src",
     "curriculum/scripts",
 ]
-FROZEN_V06 = {
-    ("forge/src/plumb_forge/v06_analysis.py", "holm4"),
-    ("forge/src/plumb_forge/v06_leak.py", "holm_adjust"),
-}
-
-
 def test_one_holm_definition():
     found = []
     for rel in SCAN_ROOTS:
@@ -31,10 +25,9 @@ def test_one_holm_definition():
             for node in ast.walk(tree):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("holm"):
                     found.append((str(path.relative_to(ROOT)), node.name))
-    unexpected = [x for x in found if x not in FROZEN_V06 and x[0] != "forge/src/plumb_forge/stats.py"]
+    unexpected = [x for x in found if x[0] != "forge/src/plumb_forge/stats.py"]
     assert unexpected == []
     assert ("forge/src/plumb_forge/stats.py", "holm") in found
-    assert set(FROZEN_V06) <= set(found)  # frozen copies remain visible, not hidden
 
 
 def test_mypy_ignore_list_does_not_grow():
@@ -44,3 +37,6 @@ def test_mypy_ignore_list_does_not_grow():
         overrides = data.get("tool", {}).get("mypy", {}).get("overrides", [])
         count = sum(len(o.get("module", [])) for o in overrides if o.get("ignore_errors"))
         assert count <= cap, (package, count, cap)
+    forge_overrides = tomllib.loads((ROOT / "forge" / "pyproject.toml").read_text())["tool"]["mypy"]["overrides"]
+    narrowed = sum(len(o.get("module", [])) for o in forge_overrides if o.get("disable_error_code") == ["var-annotated"])
+    assert narrowed <= 5  # v0.6 split-glue modules only; not a growing ignore-errors list

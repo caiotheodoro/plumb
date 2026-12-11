@@ -7,6 +7,7 @@ from plumb_forge.stats import (
     bootstrap_metrics,
     hierarchical_bootstrap_diff,
     holm,
+    holm_fixed_width,
     paired_metric_bootstrap,
     percentile_ci,
     score_row_arrays,
@@ -80,3 +81,29 @@ def test_two_level_bootstrap_values_are_task_mean_scale():
     assert draws.shape == (20,)
     assert np.all((0.0 <= draws) & (draws <= 1.0))
     assert abs(float(draws.mean())) <= 1.0
+
+
+def test_frozen_v06_names_are_shared_home_bindings_with_exact_draws():
+    """The compatibility names use the shared implementations and pinned streams."""
+    from plumb_forge.v06_analysis import hierarchical_bootstrap_diff as frozen_bootstrap
+    from plumb_forge.v06_analysis import holm4
+    from plumb_forge.v06_leak import holm_adjust
+
+    pvals = {"z": 0.2, "a": 0.01, "m": 0.04, "b": 0.03}
+    assert frozen_bootstrap is hierarchical_bootstrap_diff
+    assert holm_adjust is holm
+    assert holm4(pvals) == holm_fixed_width(pvals, 4) == {"a": 0.04, "b": 0.09, "m": 0.09, "z": 0.2}
+    rows_a = [
+        {"seed": 1, "caught": 1.0, "total": 2.0},
+        {"seed": 2, "caught": 0.0, "total": 2.0},
+    ]
+    rows_b = [
+        {"seed": 1, "caught": 0.5, "total": 2.0},
+        {"seed": 2, "caught": 0.0, "total": 2.0},
+    ]
+    assert hierarchical_bootstrap_diff(rows_a, rows_b, resamples=25, seed=11) == {
+        "mean": 0.15,
+        "ci95": [0.0, 0.25],
+        "resamples": 25,
+        "clustering": "seed then task hierarchical bootstrap",
+    }
