@@ -51,7 +51,7 @@ def _tagged_freeze_repo(tmp_path: Path):
     repo.mkdir()
     _git(origin, "init", "--bare")
     _git(repo, "init")
-    _git(repo, "config", "user.email", "fixture@example.invalid")
+    _git(repo, "config", "user.email", "fixture@example.com")
     _git(repo, "config", "user.name", "fixture")
     _git(repo, "remote", "add", "origin", str(origin))
     freeze_bytes = (json.dumps(_valid_freeze_payload(), indent=2, sort_keys=True) + "\n").encode()
