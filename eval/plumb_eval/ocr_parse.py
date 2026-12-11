@@ -128,17 +128,27 @@ def tesseract_argv(exe: str, psm: str = TESSERACT_PSM) -> list[str]:
 
 
 def parse_provenance() -> dict[str, object]:
-    """Host-dependent parse provenance the freeze must record: the exact
-    Tesseract version string, pinned segmentation mode, upscale passes, and
-    host platform. Engine variation is explicit in evidence, not implicit."""
+    """Parse provenance with the exact instrument fingerprint and support lane.
+
+    Native-host output may be diagnostic, but only a fingerprint accepted by
+    ``assert_canonical_environment`` may be cited as live-OCR evidence (R46).
+    """
     import platform
+
+    from plumb_eval.ocr_environment import instrument_fingerprint, support_lane
+    try:
+        version = tesseract_version()
+    except TesseractUnavailable:
+        version = None
     return {
-        "tesseract_version": tesseract_version(),
+        "tesseract_version": version,
         "psm": TESSERACT_PSM,
         "ocr_configs": [list(c) for c in OCR_CONFIGS],
         "fragment_merge_tau": FRAGMENT_MERGE_TAU,
         "column_gap_min": COLUMN_GAP_MIN,
         "platform": platform.platform(),
+        "instrument_fingerprint": instrument_fingerprint(),
+        "support_lane": support_lane(),
     }
 
 
@@ -243,6 +253,21 @@ def rebuild_line(words: list[tuple[float, float, str]]) -> str | None:
     return " ".join(out)
 
 
+def lines_from_tsv(tsv: str, upscale: int = UPSCALE) -> list[str]:
+    """Reconstruct printed lines from already observed TSV bytes.
+
+    This pure parser-regression path is fixture-compatible and platform
+    independent. It makes no claim that any future live engine will emit the
+    same TSV; live-engine evidence is separately canonical-environment gated.
+    """
+    lines = []
+    for words in _tsv_word_lines(tsv, upscale):
+        rebuilt = rebuild_line(words)
+        if rebuilt is not None:
+            lines.append(rebuilt)
+    return lines
+
+
 def ocr_lines(png: bytes, upscale: int = UPSCALE,
               psm: str = TESSERACT_PSM) -> list[str]:
     """OCR a scan PNG into one string per printed line.
@@ -252,15 +277,11 @@ def ocr_lines(png: bytes, upscale: int = UPSCALE,
     A line whose fragment geometry is ambiguous fails closed: it is dropped
     from the output, so the scan misses the parse rather than guessing.
     Raises rather than returning partial or empty output when Tesseract
-    cannot run.
+    cannot run. This is the diagnostic/native primitive; evidence callers use
+    ``payapp_from_scan_evidence`` so a host engine cannot be silently
+    substituted for the canonical instrument.
     """
-    tsv = _tesseract_tsv(png, upscale, psm)
-    lines = []
-    for words in _tsv_word_lines(tsv, upscale):
-        rebuilt = rebuild_line(words)
-        if rebuilt is not None:
-            lines.append(rebuilt)
-    return lines
+    return lines_from_tsv(_tesseract_tsv(png, upscale, psm), upscale)
 
 
 def _edit_distance(a: str, b: str) -> int:
@@ -456,6 +477,19 @@ def parse(lines: list[str], ctx=None):
 def _payapp_key(app) -> str:
     import json
     return json.dumps(app.model_dump(mode="json"), sort_keys=True)
+
+
+def payapp_from_scan_evidence(png: bytes, ctx=None):
+    """Canonical-environment live-OCR evidence path.
+
+    This is the only function whose live render+OCR+parse result may be cited
+    as reproducible instrument evidence. It validates the complete positive
+    environment fingerprint before invoking the unchanged multi-pass parser;
+    a missing or wrong runtime fails closed before host OCR can be substituted.
+    """
+    from plumb_eval.ocr_environment import assert_canonical_environment
+    assert_canonical_environment()
+    return payapp_from_scan(png, ctx)
 
 
 def payapp_from_scan(png: bytes, ctx=None):

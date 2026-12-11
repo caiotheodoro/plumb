@@ -270,3 +270,11 @@ hub-publish:
 	cd model && uv run --extra ml python ../scripts/hub_publish.py --plan "$$plan" --yes
 hub-check:
 	cd model && uv run --extra ml python ../scripts/hub_check.py
+
+# R46 canonical OCR evidence environment. Build uses committed HEAD bytes and
+# refuses byte/hash substitution of the pinned runtime ingredients.
+canonical-ocr-image:
+	bash scripts/ci/build_ocr_canonical.sh
+
+canonical-ocr-evidence:
+	bash scripts/ci/run_ocr_canonical.sh

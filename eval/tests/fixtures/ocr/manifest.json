@@ -1,0 +1,7 @@
+{
+  "schema": "plumb-ocr-fixture-manifest-v1",
+  "sha256": {
+    "clean-scan-0-psm3.json": "29a98f5d0d47dad48c5538b8fc464fb848d1726bf6e2e3d46e93e2565b36e126",
+    "clean-scan-0-psm4.json": "c71444335e0ac5f29d227ccaa5e62cee1b0d2760728fb68d68e7d38f88ba0ca6"
+  }
+}

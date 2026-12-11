@@ -37,15 +37,36 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
-      - name: install tesseract for the eval arm-A3 parser tests
-        if: matrix.package == 'eval'
-        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      # Native Ubuntu is diagnostic-only under docs/OCR_SUPPORT_MATRIX.md.
+      # No host Tesseract is installed or treated as live-OCR evidence here.
       - name: sync
         working-directory: ${{ matrix.package }}
         run: uv sync --no-editable --extra dev
       - name: pytest
         working-directory: ${{ matrix.package }}
         run: uv run python -m pytest -q
+
+  canonical-ocr-evidence:
+    # The only live render+OCR+parse evidence lane: linux/amd64, digest-pinned
+    # OCI base, byte/hash-pinned runtime recipe, exact OCR package/argv
+    # fingerprint. Native runners never substitute for this instrument.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build pinned canonical OCR image
+        run: bash scripts/ci/build_ocr_canonical.sh
+      - name: run unweakened canonical OCR parser roundtrip tests
+        env:
+          PLUMB_OCR_DIAG_HOST_DIR: ${{ runner.temp }}/ocr-diagnostics
+        run: bash scripts/ci/run_ocr_canonical.sh
+      - name: upload bounded failure-only OCR diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocr-canonical-diagnostics
+          path: ${{ runner.temp }}/ocr-diagnostics
+          if-no-files-found: ignore
+          retention-days: 7
 
   artifacts-are-fresh:
     # Committed result files must equal a fresh run. No model, no network
@@ -60,7 +81,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
-      - name: install tesseract (eval arm-A3 parser tests run inside make reproduce)
-        run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then brew install tesseract; else sudo apt-get update && sudo apt-get install -y tesseract-ocr; fi
+      # Artifact freshness is platform-neutral and must not use native host
+      # OCR as evidence. Native macOS/Homebrew OCR is explicitly unsupported;
+      # parser regression uses provenance-carrying fixtures instead.
       - run: make reproduce
