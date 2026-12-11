@@ -10,6 +10,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from .schema import ExceptionType as T
+from .score import missed_exceptions
 from .verify import retainage_due
 from .version import task_rounding
 
@@ -79,3 +80,22 @@ def misstatement_usd(task, e) -> Decimal:
     if e.type is T.WAIVER_MISSING:
         return _d(pa.current_due - ctx.waiver_amount)
     raise ValueError(e.type)
+
+
+def priced_totals(task, verdict) -> tuple[Decimal, Decimal]:
+    """Aggregate missed-dollar loss and waiver exposure for one verdict.
+
+    The first value excludes `WAIVER_MISSING`; the second is lien exposure
+    only. Keeping this aggregation beside the primitive prevents tests and
+    report writers from re-implementing the separation with divergent rules.
+    """
+    missed = missed_exceptions(task.expected, verdict)
+    loss = sum(
+        (misstatement_usd(task, e) for e in missed if e.type is not T.WAIVER_MISSING),
+        Decimal("0"),
+    )
+    unwaived = sum(
+        (misstatement_usd(task, e) for e in missed if e.type is T.WAIVER_MISSING),
+        Decimal("0"),
+    )
+    return loss, unwaived

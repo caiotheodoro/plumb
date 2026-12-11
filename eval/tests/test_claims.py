@@ -41,7 +41,8 @@ def test_readme_prices_come_from_priced_json():
         f"of synthetic misstatement per form {ci(ap['missed_usd_per_form_ci95'])}; "
         f"flagging every type costs {fa['review_hours_per_form']:.3f} reviewer-hours "
         f"per form ({money(fa['review_usd_per_form'])} at the BLS-sourced "
-        f"${wage:.2f}/hour) to clear false exceptions; the rule program on the "
+        f"${wage:.2f}/hour, BLS median for construction managers, May 2025) "
+        "to clear false exceptions; the rule program on the "
         f"same text lets through {money(rp['missed_usd_per_form'])} and costs "
         f"{rp['review_hours_per_form']:.3f} reviewer-hours per form "
         f"({money(rp['review_usd_per_form'])}). These are synthetic injection "
@@ -58,6 +59,16 @@ def test_readme_prices_come_from_priced_json():
     assert mutated_sentence not in block
     mutated_block = block.replace(sentence, mutated_sentence, 1)
     assert mutated_block != status.render()
+
+
+def test_priced_status_tables_have_required_columns():
+    """Issue #21's priced tables expose both false-alarm cost units."""
+    header = (
+        "| Predictor | file | n | missed $/form | unwaived exposure $/form | "
+        "false exceptions/form | review h/form | review $/form | held clean | passed FLAG |"
+    )
+    block = status.current_block(README)
+    assert block.count(header) == 2
 
 
 def test_readme_makes_no_unsupported_headline_claim():
