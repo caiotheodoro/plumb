@@ -156,6 +156,63 @@ def cmd_data(opts) -> int:
     return 0 if clean else 2
 
 
+def _v07_file_meta(path: Path, tasks) -> dict:
+    from plumb_eval.floors import image_digest, signature_digest
+    return {
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "n": len(tasks),
+        "signature_digest": signature_digest(tasks),
+        "image_digest": image_digest(tasks),
+    }
+
+
+def _authenticate_v07_train_file_inputs(tpath: Path, train, eval_paths: list[Path], eval_rows: list[list], seeds_file: str | None) -> dict:
+    """Fail unless custom train/eval files are exactly the post-freeze artifacts."""
+    if not seeds_file:
+        raise SystemExit("--train-file requires --seeds-file pointing at the authenticated post-freeze seeds artifact")
+    spath = Path(seeds_file)
+    if not spath.exists():
+        raise SystemExit(f"seeds artifact {spath} does not exist")
+    seed_obj = json.loads(spath.read_text())
+    if seed_obj.get("schema") != "plumb.v07_seeds/1" or seed_obj.get("benchmark_version") != "0.7":
+        raise SystemExit("--seeds-file is not a v0.7 seeds artifact")
+    from plumb_eval import v07
+    seed_errors = v07.validate_seeds_payload(seed_obj)
+    if seed_errors:
+        raise SystemExit("--seeds-file is structurally invalid: " + "; ".join(seed_errors))
+    if not seed_obj.get("contamination", {}).get("clean"):
+        raise SystemExit("--seeds-file does not record a clean post-freeze contamination gate")
+    files = seed_obj.get("files")
+    if not isinstance(files, dict):
+        raise SystemExit("--seeds-file has no post-freeze file digests")
+    required_files = {f"eval-{i}.jsonl" for i in range(5)} | {"train-tab.jsonl", "train-text.jsonl", "ornith-spec.jsonl"}
+    if set(files) != required_files:
+        raise SystemExit("--seeds-file file digest key set differs from the registered v0.7 data files")
+    if tpath.name != "train-tab.jsonl":
+        raise SystemExit("--train-file must be the authenticated train-tab.jsonl")
+    checks = [("train-tab.jsonl", tpath, train)] + [
+        (f"eval-{i}.jsonl", path, rows) for i, (path, rows) in enumerate(zip(eval_paths, eval_rows, strict=True))
+    ]
+    canonical = [f"eval-{i}.jsonl" for i in range(5)]
+    if [p.name for p in eval_paths] != canonical:
+        raise SystemExit("--train-file mode requires exactly eval-0.jsonl through eval-4.jsonl in canonical order")
+    records = {}
+    for name, path, rows in checks:
+        want = files.get(name)
+        if not isinstance(want, dict):
+            raise SystemExit(f"seeds artifact has no digest entry for {name}")
+        got = _v07_file_meta(path, rows)
+        if set(got) != set(want) or any(got[k] != want[k] for k in got):
+            raise SystemExit(f"{path} is not the authenticated post-freeze {name} recorded in the seeds artifact")
+        records[name] = {"path": str(path), **got}
+    return {
+        "seeds_file": str(spath),
+        "seeds_sha256": hashlib.sha256(spath.read_bytes()).hexdigest(),
+        "train": records["train-tab.jsonl"],
+        "eval_files": [records[f"eval-{i}.jsonl"] for i in range(5)],
+    }
+
+
 def cmd_train(opts) -> int:
     os.environ["OMP_NUM_THREADS"] = str(opts.threads)
     ef = Effort(threads=opts.threads)
@@ -171,18 +228,59 @@ def cmd_train(opts) -> int:
     from plumb_eval.trained import score_masks
     TYPES = list(HISTORICAL_EXCEPTION_TYPES)
     data_dir = Path(opts.data_dir)
-    data = json.loads((ART / "DATA.json").read_text())
-    if not data["contamination"]["clean"]:
-        raise SystemExit("contamination check is not clean; refusing to train")
-    a, b = gap.benchmark_pair(data_dir, expect=gap.committed_digests())
-    tpath = _train_paths(data_dir)[opts.train]
-    if hashlib.sha256(tpath.read_bytes()).hexdigest() != \
-            data["files"][f"train_{opts.train}"]["sha256"]:
-        raise SystemExit(f"{tpath} is not the file recorded in DATA.json")
-    train = _load(tpath)
-    assert all(t.seed != 777 for t in train)
+    custom_file = bool(getattr(opts, "train_file", None))
+    if bool(opts.train) == custom_file:
+        raise SystemExit("pass exactly one of --train {fixed,random} or --train-file")
+    if custom_file:
+        # v0.7 mode: train the unchanged R8 recipe on an authenticated caller-
+        # supplied file and emit v0.7 row objects.  Evaluation files are
+        # explicit, or exactly eval-0 through eval-4 beside the train file.
+        # No file is invented and no cached v0.2/v0.3
+        # benchmark is consulted.
+        tpath = Path(opts.train_file)
+        if not tpath.exists():
+            raise SystemExit(f"train file {tpath} does not exist")
+        if not opts.out_dir:
+            raise SystemExit("--train-file requires an explicit --out-dir")
+        train = _load(tpath)
+        if not train or any(t.partition != "train" for t in train):
+            raise SystemExit("--train-file rows must all be partition train")
+        eval_names = list(opts.eval_file or [])
+        if not eval_names:
+            eval_names = [str(tpath.parent / f"eval-{i}.jsonl") for i in range(5)]
+        eval_paths = [Path(name) for name in eval_names]
+        missing = [str(p) for p in eval_paths if not p.exists()]
+        if missing:
+            raise SystemExit("missing authenticated evaluation files: " + ", ".join(missing))
+        eval_rows = []
+        eval_tasks = []
+        for ep in eval_paths:
+            rows = _load(ep)
+            eval_rows.append(rows)
+            eval_tasks.extend(rows)
+        if len({t.task_id for t in eval_tasks}) != len(eval_tasks):
+            raise SystemExit("duplicate task ids across evaluation files")
+        if {t.benchmark_version for t in eval_tasks} != {"0.7"}:
+            raise SystemExit("--train-file mode evaluates only benchmark_version 0.7 rows")
+        auth = _authenticate_v07_train_file_inputs(
+            tpath, train, eval_paths, eval_rows, getattr(opts, "seeds_file", None),
+        )
+        eval_file_records = auth["eval_files"]
+        sets = {"train": train, "v0.7": eval_tasks}
+        data = None
+    else:
+        data = json.loads((ART / "DATA.json").read_text())
+        if not data["contamination"]["clean"]:
+            raise SystemExit("contamination check is not clean; refusing to train")
+        a, b = gap.benchmark_pair(data_dir, expect=gap.committed_digests())
+        tpath = _train_paths(data_dir)[opts.train]
+        if hashlib.sha256(tpath.read_bytes()).hexdigest() != \
+                data["files"][f"train_{opts.train}"]["sha256"]:
+            raise SystemExit(f"{tpath} is not the file recorded in DATA.json")
+        train = _load(tpath)
+        assert all(t.seed != 777 for t in train)
+        sets = {"train": train, "v0.2": a, "v0.3": b}
     assert all(t.expected == verify(t.payapp, t.context) for t in train)
-    sets = {"train": train, "v0.2": a, "v0.3": b}
 
     def slog(x, c=1.0):
         x = np.asarray(x, dtype=np.float64) * c
@@ -288,9 +386,13 @@ def cmd_train(opts) -> int:
                 steps += 1
         net.eval()
         masks, point = {}, {}
+        raw_logits = None
         with torch.no_grad():
-            for name in ("train", "v0.2", "v0.3"):
-                P = (net(*T[name][:5]) > 0).numpy().astype(int)
+            for name in ("train",) + tuple(k for k in sets if k != "train"):
+                logits = net(*T[name][:5])
+                if custom_file and name == "v0.7":
+                    raw_logits = logits.numpy().astype(np.float32, copy=True)
+                P = (logits > 0).numpy().astype(int)
                 m = [int(sum(int(bit) << j for j, bit in enumerate(row))) for row in P]
                 s = summarize(score_masks(sets[name], m))
                 point["train_fit" if name == "train" else "v" + name[1:]] = {
@@ -298,15 +400,80 @@ def cmd_train(opts) -> int:
                     ("severity_weighted_recall", "verdict_accuracy", "precision")}
                 if name != "train":
                     masks[name] = m
-        runs.append({"seed": seed,
-                     "parameters": sum(p.numel() for p in net.parameters()),
-                     "steps": steps,
-                     "final_train_loss": round(float(loss.detach()), 5),
-                     "wall_s": round(time.time() - w0, 2),
-                     "cpu_s": round(time.process_time() - c0, 2),
-                     "point_estimates_at_train_time": point,
-                     "predicted_type_mask": masks})
+        run_row = {"seed": seed,
+                   "parameters": sum(p.numel() for p in net.parameters()),
+                   "steps": steps,
+                   "final_train_loss": round(float(loss.detach()), 5),
+                   "wall_s": round(time.time() - w0, 2),
+                   "cpu_s": round(time.process_time() - c0, 2),
+                   "point_estimates_at_train_time": point,
+                   "predicted_type_mask": masks}
+        if custom_file:
+            if raw_logits is None:
+                raise SystemExit("internal error: v0.7 raw logits were not captured")
+            run_row["raw_output_v07_f32_hex"] = [row.tobytes().hex() for row in raw_logits]
+        runs.append(run_row)
         print(opts.arch, opts.train, seed, point, runs[-1]["cpu_s"], flush=True)
+    if custom_file:
+        from plumb_forge.verify import _SEV
+
+        def spec_for(mask: int):
+            return [[ty.value, _SEV[ty].value, ""]
+                    for j, ty in enumerate(TYPES) if mask >> j & 1]
+
+        outdir = Path(opts.out_dir)
+        outdir.mkdir(parents=True, exist_ok=True)
+        ids_sha = hashlib.sha256("\n".join(t.task_id for t in eval_tasks).encode()).hexdigest()
+        arm = opts.arm or outdir.name
+        train_sha = hashlib.sha256(tpath.read_bytes()).hexdigest()
+        for run in runs:
+            mask = run["predicted_type_mask"]["v0.7"]
+            pred = [spec_for(int(m)) for m in mask]
+            raw_name = f"{arm}-seed{run['seed']}.raw.jsonl"
+            raw_path = outdir / raw_name
+            with raw_path.open("w") as rawf:
+                for task, raw_hex in zip(eval_tasks, run["raw_output_v07_f32_hex"], strict=True):
+                    rawf.write(json.dumps({
+                        "task_id": task.task_id,
+                        # The tabular model's generation-side output is the exact
+                        # float32 logit vector bytes, hex-encoded; it is not a text completion.
+                        "raw_completion": json.dumps({"logits_f32_hex": raw_hex}, separators=(",", ":")),
+                    }, separators=(",", ":")) + "\n")
+            raw_sha = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+            row = {
+                "schema": "plumb.v07_rows/1",
+                "arm": arm,
+                "seed": run["seed"],
+                "benchmark_version": "0.7",
+                "task_ids_sha256": ids_sha,
+                "pred": pred,
+                "training": {
+                    "arch": opts.arch,
+                    "train_file": "train-tab.jsonl",
+                    "train_file_sha256": train_sha,
+                    "seeds_sha256": auth["seeds_sha256"],
+                    "steps": run["steps"],
+                    "final_train_loss": run["final_train_loss"],
+                    "parameters": run["parameters"],
+                    "wall_s": run["wall_s"],
+                    "cpu_s": run["cpu_s"],
+                },
+                "eval_files": eval_file_records,
+                "raw_completions_file": raw_name,
+                "raw_completions_sha256": raw_sha,
+            }
+            (outdir / f"seed{run['seed']}.json").write_text(json.dumps(row, indent=2, sort_keys=True) + "\n")
+        meta = {"what": "training metadata for v0.7 tabular rows; predictions are in seed*.json",
+                "arch": opts.arch, "arm": arm, "train_file": "train-tab.jsonl",
+                "train_file_sha256": train_sha, "seeds_sha256": auth["seeds_sha256"],
+                "eval_files": eval_file_records, "recipe": RECIPE,
+                "torch": torch.__version__, "numpy": np.__version__,
+                "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                "runs": [{k: v for k, v in r.items() if k not in {"predicted_type_mask", "raw_output_v07_f32_hex"}} for r in runs],
+                "effort": ef.done()}
+        (outdir / "_training.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+        return 0
+
     out = {"what": "Stored predictions of the trained baseline, one cell. "
                    "predicted_type_mask: per benchmark task, in file order, "
                    "bit j set = type `types[j]` predicted.",
@@ -352,7 +519,13 @@ def main() -> int:
     p.add_argument("--data-dir", default=str(DATA_DIR))
     p = sub.add_parser("train")
     p.add_argument("--arch", choices=("pos", "nopos"), required=True)
-    p.add_argument("--train", choices=("fixed", "random"), required=True)
+    p.add_argument("--train", choices=("fixed", "random"), required=False)
+    p.add_argument("--train-file", help="v0.7/authenticated train JSONL; mutually exclusive with --train")
+    p.add_argument("--eval-file", nargs="+", default=[],
+                   help="v0.7 evaluation JSONL files for --train-file mode; default exactly eval-0.jsonl through eval-4.jsonl beside it")
+    p.add_argument("--out-dir", help="required output directory in --train-file mode")
+    p.add_argument("--seeds-file", help="authenticated post-freeze v0.7 seeds/data digest artifact required in --train-file mode")
+    p.add_argument("--arm", help="arm name written to v0.7 rows; default basename of --out-dir")
     p.add_argument("--seeds", type=lambda s: [int(x) for x in s.split(",")],
                    default=list(range(10)))
     p.add_argument("--threads", type=int, default=1)
@@ -363,6 +536,8 @@ def main() -> int:
     p.add_argument("--out", default=str(ROOT / "docs" / "TRAINED_BASELINE.json"))
     p.add_argument("--check", action="store_true")
     opts = ap.parse_args()
+    if opts.cmd == "train" and bool(opts.train) == bool(opts.train_file):
+        ap.error("train: pass exactly one of --train {fixed,random} or --train-file")
     return {"data": cmd_data, "train": cmd_train, "aggregate": cmd_aggregate}[opts.cmd](opts)
 
 

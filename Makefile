@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync lint validate reproduce study bench bench-gen eval train rebuild floors floors-check path-a path-a-check path-a-rescore status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts decisions-index decisions-index-check red-team red-team-check v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check priced priced-check
+.PHONY: sync lint validate reproduce study bench bench-gen eval train rebuild floors floors-check path-a path-a-check path-a-rescore status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts decisions-index decisions-index-check red-team red-team-check v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check priced priced-check v07-freeze v07-data v07 v07-check v07-draft v07-manifest
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -14,7 +14,9 @@ export UV_PYTHON ?= 3.12
 PKGS := forge model eval curriculum
 # Every committed-artifact freshness check in one list. v06-evidence-verify
 # is deliberately outside this list because the frozen raw-image evidence is
-# gitignored and therefore absent on a fresh clone.
+# gitignored and therefore absent on a fresh clone. v07-check is likewise
+# outside while prefreeze: it must fail closed until owner/AWS/tag inputs and
+# registered rows exist, and eval/tests/test_v07.py pins that refusal.
 CHECKS := floors-check path-a-check gap-check trained-baseline-check lm-row-check \
           v04-check lm-controls-check leak-audit-check priced-check decisions-index-check \
           red-team-check
@@ -172,6 +174,23 @@ lm-controls:
 lm-controls-check:
 	cd eval && uv run python scripts/lm_controls.py report --data-dir ../forge/data --check
 
+
+# PLUMB-V07-CONFIRM harness. These are governance interfaces, not evidence:
+# prefreeze they fail closed. `v07-data` depends on `rebuild` for the same
+# stale-wheel reason as every generating target, but still refuses until the
+# pushed freeze tag, seeds artifact, pinned Ornith file and freeze exist.
+v07-draft:
+	cd eval && uv run python scripts/v07.py draft
+v07-freeze:
+	cd eval && uv run python scripts/v07.py freeze $(if $(PAYLOAD),--payload $(PAYLOAD),) --out ../artifacts/v07/freeze.json
+v07-data: rebuild
+	cd eval && uv run python scripts/v07.py data --seeds ../artifacts/v07/seeds.json --data-dir ../forge/data/v07 $(if $(ORNITH_FILE),--ornith-file $(ORNITH_FILE),)
+v07:
+	cd eval && uv run python scripts/v07.py report --data-dir ../forge/data/v07
+v07-check:
+	cd eval && uv run python scripts/v07.py report --data-dir ../forge/data/v07 --check
+v07-manifest:
+	cd eval && uv run python scripts/v07.py manifest
 
 # Dollars and reviewer hours per form for every priceable row. Wage inputs
 # are BLS-sourced through the exact access path recorded in docs/PRICED.json;

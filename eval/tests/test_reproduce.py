@@ -57,6 +57,10 @@ def test_reproduce_covers_every_check_target():
     assert x, "EXTERNAL_CHECKS variable missing"
     external = set(x.group(1).split())
     assert external == {"hub-check"}
-    assert targets <= checks | external | {"status-check"}
+    # v07-check is a future measurement-freshness gate.  Before the owner/AWS/tag
+    # blockers clear it must fail closed, so it cannot be part of the always-green
+    # prefreeze reproduce set; its refusal is pinned by test_v07.py instead.
+    future_measurement_checks = {"v07-check"}
+    assert targets <= checks | external | {"status-check"} | future_measurement_checks
     assert "status-check" not in checks  # reproduce adds it after CHECKS
     assert not external & checks
