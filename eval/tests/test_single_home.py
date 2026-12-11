@@ -8,6 +8,7 @@ import numpy as np
 def test_eval_modules_import_shared_stats():
     import plumb_forge.stats as stats
 
+    import plumb_eval.cuetwin as cuetwin
     import plumb_eval.gap as gap
     import plumb_eval.lmrow as lmrow
     import plumb_eval.trained as trained
@@ -15,6 +16,11 @@ def test_eval_modules_import_shared_stats():
     assert gap.row_arrays is stats.score_row_arrays
     assert lmrow.vectorized_row_bootstrap is stats.vectorized_row_bootstrap
     assert trained.seed_task_bootstrap_interval is stats.seed_task_bootstrap_interval
+    assert trained.bootstrap_rng is stats.bootstrap_rng
+    assert gap.chunked_paired_score_gap_bootstrap is stats.chunked_paired_score_gap_bootstrap
+    assert lmrow.exact_binomial_ci is stats.exact_binomial_ci
+    assert lmrow.rounded_percentile_ci is stats.rounded_percentile_ci
+    assert cuetwin.shuffled_label_null_draws is stats.shuffled_label_null_draws
     assert inspect.getsource(stats.paired_metric_bootstrap)
 
 

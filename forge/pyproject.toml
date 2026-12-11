@@ -55,8 +55,32 @@ ignore_missing_imports = true
 # v0.6 scan-packet modules are frozen terminal evidence. Cosmetic edits alter
 # recorded source hashes without changing the stopped measurement, so legacy
 # style findings are consciously excluded here rather than rewriting frozen code.
-"scripts/v06*.py" = ["E", "F", "W", "I", "B", "UP"]
-"src/plumb_forge/v06_*.py" = ["E", "F", "W", "I", "B", "UP"]
+# These exemptions are exact frozen files, not a wildcard covering new glue.
+"scripts/v06_infer.py" = ["E", "F", "W", "I", "B", "UP"]
+"scripts/v06_corrective_artifacts.py" = ["I001", "UP017"]  # pre-split corrective evidence script; exact legacy findings only
+"scripts/v06_report.py" = ["F401"]  # pre-split report script; exact legacy unused import only
+"scripts/v06_record_runtime.py" = ["E", "F", "W", "I", "B", "UP"]
+"scripts/v06_smoke.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_analysis.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_comparator.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_generate.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_leak.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_oracle.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_oracle_independent.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_provenance.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_render.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_score.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_spec.py" = ["E", "F", "W", "I", "B", "UP"]
+"src/plumb_forge/v06_validate.py" = ["E", "F", "W", "I", "B", "UP"]
+# The split pipeline modules are new engineering glue with byte-identical copied
+# frozen function bodies. Imports and module structure are fully linted; only
+# style findings inside those immutable copied bodies are exempted, narrowly by
+# rule. Do not use this list for new code or new findings.
+"src/plumb_forge/v06_pipeline_audit.py" = ["E702", "B007"]
+"src/plumb_forge/v06_pipeline_comparator.py" = ["E702", "B007"]
+"src/plumb_forge/v06_pipeline_core.py" = ["UP017"]
+"src/plumb_forge/v06_pipeline_generate.py" = ["B007", "B905"]
+"src/plumb_forge/v06_pipeline_model.py" = ["E702", "B007", "B905"]
 
 [[tool.mypy.overrides]]
 module = ["plumb_forge.contamination"]

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from functools import partial
 from pathlib import Path
 
@@ -22,8 +21,8 @@ from plumb_forge.score import (
     summarize,
     summarize_located,
 )
+from plumb_forge.stats import exact_binomial_ci, rounded_percentile_ci, vectorized_row_bootstrap
 from plumb_forge.stats import holm as _shared_holm
-from plumb_forge.stats import vectorized_row_bootstrap
 from plumb_forge.verify import verify
 
 from . import floors as F
@@ -64,34 +63,6 @@ def _metrics(tasks: list[Task], preds: list[Verdict | None]) -> tuple[dict, list
     return m, rows
 
 
-def exact_binomial_ci(k: int, n: int, level: float = 0.95) -> list[float]:
-    """Clopper-Pearson interval for k successes in n trials, by bisection
-    on the binomial tail. A percentile bootstrap of an all-zero column is
-    [0, 0] and says nothing; this is the bound to read when k is 0."""
-    a = (1 - level) / 2
-
-    def tail_ge(p):  # P(X >= k)
-        return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i)
-                   for i in range(k, n + 1))
-
-    def solve(f, target):  # f increasing in p
-        lo, hi = 0.0, 1.0
-        for _ in range(60):
-            mid = (lo + hi) / 2
-            lo, hi = (mid, hi) if f(mid) < target else (lo, mid)
-        return (lo + hi) / 2
-    low = 0.0 if k == 0 else solve(tail_ge, a)
-    high = 1.0 if k == n else solve(
-        lambda p: tail_ge(p) - math.comb(n, k) * p ** k * (1 - p) ** (n - k),
-        1 - a)
-    return [round(low, 4), round(high, 4)]
-
-
-def _ci(x: np.ndarray) -> list[float]:
-    return [round(float(np.percentile(x, 2.5)), 4),
-            round(float(np.percentile(x, 97.5)), 4)]
-
-
 def row_bootstrap(rows_a: list[dict], rows_b: list[dict] | None) -> tuple[np.ndarray, np.ndarray]:
     """LM-row bootstrap under the protocol resample count and seed.
 
@@ -114,10 +85,10 @@ def contrast(rows_a: list[dict], rows_b: list[dict]) -> dict:
         "severity_weighted_recall": {
             "diff": round(sa["severity_weighted_recall"]
                           - sb["severity_weighted_recall"], 4),
-            "ci95": _ci(d_sw), "p_boot": round(_p(d_sw), 4)},
+            "ci95": rounded_percentile_ci(d_sw), "p_boot": round(_p(d_sw), 4)},
         "verdict_accuracy": {
             "diff": round(sa["verdict_accuracy"] - sb["verdict_accuracy"], 4),
-            "ci95": _ci(d_v), "p_boot": round(_p(d_v), 4)},
+            "ci95": rounded_percentile_ci(d_v), "p_boot": round(_p(d_v), 4)},
     }
 
 
@@ -168,8 +139,8 @@ def model_block(name: str, records: dict[str, dict], a: list[Task],
         preds = [recorder.parse_completion(r["raw_completion"]) for r in recs]
         m, rows = _metrics(tasks, preds)
         s_sw, s_v = row_bootstrap(rows, None)
-        m["ci95"] = {"severity_weighted_recall": _ci(s_sw),
-                     "verdict_accuracy": _ci(s_v)}
+        m["ci95"] = {"severity_weighted_recall": rounded_percentile_ci(s_sw),
+                     "verdict_accuracy": rounded_percentile_ci(s_v)}
         # Post hoc (R13 follow-up to the round-2 review): an exact interval
         # on a count, beside the bootstrap one, which is degenerate at 0.
         fl_rows = [r for r in rows if r["total"] > 0]

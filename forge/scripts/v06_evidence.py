@@ -16,13 +16,12 @@ import argparse
 import hashlib
 import io
 import json
-import os
 import subprocess
 import sys
 import tarfile
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,7 +50,7 @@ from plumb_forge.v06_render import render_packet  # noqa: E402
 
 
 def utcnow() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def sha_bytes(b: bytes) -> str:
@@ -238,7 +237,7 @@ def verify(write_log: bool = True) -> dict:
         combined = hashlib.sha256("".join(packet.raw_sha256).encode()).hexdigest()
         if combined != fr["combined_image_sha256"] or combined != fr["generation_image_sha256"]:
             raw_mismatches.append(fr["task_id"] + ":combined")
-        for rel, png in zip(fr["image_paths"], packet.pngs):
+        for rel, png in zip(fr["image_paths"], packet.pngs, strict=False):
             exp = expected_png.get(rel)
             if exp is None or len(png) != exp["bytes"] or sha_bytes(png) != exp["png_sha256"]:
                 png_mismatches.append(rel)

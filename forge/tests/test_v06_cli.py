@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -114,6 +115,65 @@ def test_split_preserves_frozen_function_source_bytes():
     assert 'refusing to overwrite' in split_funcs["freeze"]
 
 
+def installed_env() -> dict[str, str]:
+    env = os.environ.copy()
+    env["UV_NO_EDITABLE"] = "1"
+    env.pop("PYTHONPATH", None)
+    return env
+
+
+def test_make_dry_run_executes_module_in_non_editable_installed_mode():
+    probe = subprocess.check_output(
+        [
+            "uv",
+            "run",
+            "python",
+            "-c",
+            "import plumb_forge.v06_pipeline_core as m; print(m.__file__)",
+        ],
+        cwd=ROOT / "forge",
+        env=installed_env(),
+        text=True,
+    ).strip()
+    assert "/.venv/" in probe, probe
+    result = subprocess.run(
+        ["make", "v06-dry-run", "V06_DRY_N=1"],
+        cwd=ROOT,
+        env=installed_env(),
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=180,
+    )
+    assert result.returncode == 0, result.stdout
+    assert '"dry_run": "complete"' in result.stdout
+
+
+def test_shim_dry_run_executes_in_non_editable_installed_mode(tmp_path):
+    result = subprocess.run(
+        [
+            "uv",
+            "run",
+            "python",
+            "scripts/v06_pipeline.py",
+            "dry-run",
+            "--outdir",
+            str(tmp_path),
+            "--n",
+            "1",
+        ],
+        cwd=ROOT / "forge",
+        env=installed_env(),
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=180,
+    )
+    assert result.returncode == 0, result.stdout
+    assert '"dry_run": "complete"' in result.stdout
+    assert (tmp_path / "oracle_validation.json").is_file()
+
+
 def test_evidence_verifier_uses_frozen_tag_before_package_import():
     source = (ROOT / "forge" / "scripts" / "v06_evidence.py").read_text()
     archive_pos = source.index('["git", "archive", FROZEN_CODE_TAG')
@@ -130,3 +190,10 @@ def test_freeze_refuses_overwrite(tmp_path):
     with pytest.raises(FileExistsError, match="refusing to overwrite"):
         freeze(out)
     assert out.read_text() == "{}\n"
+
+
+def test_freeze_fingerprint_nonreconstructibility_caveat_is_in_governance():
+    decisions = (ROOT / "docs" / "DECISIONS.md").read_text()
+    assert "889c6d5b4e7e0e30bcdae5bce034322eaa3fe31a732889e1c05f4af8cad34bec" in decisions
+    assert "9aba14fb1e4d085d99bca5325c20402b1830325e2d68f2dc682a4f0194b7aa21" in decisions
+    assert "not claimed to reconstruct every byte" in decisions

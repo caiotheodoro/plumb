@@ -2,9 +2,45 @@
 
 from __future__ import annotations
 
-from .v06_pipeline_generate import load_frame, task_order_key
+import hashlib
+import json
+import sys
+import time
+from pathlib import Path
 
-from .v06_pipeline_core import *  # exact frozen-name namespace for the split harness
+from plumb_forge.score import verdict_correct
+from plumb_forge.v06_analysis import (
+    discordance,
+    exact_power_mcnemar,
+    hierarchical_bootstrap_diff,
+    holm4,
+    verdict_from_evidence,
+)
+from plumb_forge.v06_comparator import (
+    single_page_g702_decimal_predict,
+    template_ocr_decimal_predict,
+)
+from plumb_forge.v06_render import render_packet
+from plumb_forge.v06_score import (
+    control_prediction,
+    modal_constant_from_predictions,
+    parse_completion,
+    scan_context_only_predict,
+    score_one,
+    summarize_rows,
+    verdict_for,
+)
+from plumb_forge.v06_spec import MODEL_N_PER_SEED, MODEL_QUADRUPLES, PROMPT
+
+from .v06_pipeline_core import (
+    ROOT,
+    base_artifact,
+    read_jsonl,
+    sha_file,
+    write_json,
+    write_jsonl,
+)
+from .v06_pipeline_generate import load_frame, task_order_key
 
 
 def prepare_model_frame(outdir: Path) -> dict:

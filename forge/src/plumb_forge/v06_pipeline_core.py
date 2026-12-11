@@ -6,48 +6,74 @@ any benchmark model inference. All generated raw evidence is local-only.
 
 from __future__ import annotations
 
-import argparse
-import resource
 import hashlib
 import json
-import multiprocessing as mp
 import os
 import platform
-import shutil
+import resource
 import subprocess
 import sys
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-
-from plumb_forge.schema import Task  # noqa: E402
-from plumb_forge.v06_spec import (  # noqa: E402
-    AUDIT_N_PER_SEED, AUDIT_QUADRUPLES, DECODING, DESIGN_QUADRUPLES,
-    DIRECT_EVIDENCE_EXEMPTIONS, MODEL, MODEL_N_PER_SEED, MODEL_QUADRUPLES,
-    NUISANCE_FIELDS, NUISANCE_TOLERANCES, PAPER_TOKEN_BUDGET, POWER_ASSUMPTIONS,
-    PRE_REGISTERED_READINGS, PROMPT, PROTOCOL_VERSION, RESOURCE_CAPS, RUNTIME,
-    SHUFFLE_PERMUTATIONS, SHUFFLE_SEED, STABILITY_REPEAT_N, STOP_RULES, TRAIN_QUADRUPLE,
-    PAGE_WIDTH, PAGE_HEIGHT, PAGES_PER_TASK, FONT_PATH, FONT_BOLD_PATH, FONT_SIZE,
-    CHAR_PITCH, LINE_PITCH, MAX_ROTATION_DEG, LEGIBILITY_MIN_CHAR_AGREEMENT,
+from plumb_forge.v06_spec import (
+    AUDIT_N_PER_SEED,
+    AUDIT_QUADRUPLES,
+    CHAR_PITCH,
+    DECODING,
+    DESIGN_QUADRUPLES,
+    DIRECT_EVIDENCE_EXEMPTIONS,
+    FONT_BOLD_PATH,
+    FONT_PATH,
+    FONT_SIZE,
+    LEGIBILITY_MIN_CHAR_AGREEMENT,
+    LINE_PITCH,
+    MAX_ROTATION_DEG,
+    MODEL,
+    MODEL_N_PER_SEED,
+    MODEL_QUADRUPLES,
+    NUISANCE_FIELDS,
+    NUISANCE_TOLERANCES,
+    PAGE_HEIGHT,
+    PAGE_WIDTH,
+    PAGES_PER_TASK,
+    PAPER_TOKEN_BUDGET,
+    POWER_ASSUMPTIONS,
+    PRE_REGISTERED_READINGS,
+    PROMPT,
+    PROTOCOL_VERSION,
+    RESOURCE_CAPS,
+    RUNTIME,
+    SHUFFLE_PERMUTATIONS,
+    SHUFFLE_SEED,
+    STABILITY_REPEAT_N,
+    STOP_RULES,
+    TRAIN_QUADRUPLE,
 )
-from plumb_forge.v06_generate import generate_v06_tasks, tasks_digest  # noqa: E402
-from plumb_forge.v06_validate import adversarial_cases, validate_oracle_frame  # noqa: E402
-from plumb_forge.v06_leak import audit_leak  # noqa: E402
-from plumb_forge.v06_comparator import single_page_g702_decimal_predict, template_ocr_decimal_predict  # noqa: E402
-from plumb_forge.v06_render import render_packet  # noqa: E402
-from plumb_forge.v06_score import (  # noqa: E402
-    control_prediction, modal_constant_from_predictions, parse_completion,
-    scan_context_only_predict, score_one, select_train_constant,
-    stability_audit_rows, summarize_rows, verdict_for)
-from plumb_forge.v06_analysis import discordance, exact_power_mcnemar, hierarchical_bootstrap_diff, holm4, verdict_from_evidence  # noqa: E402
-from plumb_forge.v06_provenance import exact_source_provenance  # noqa: E402
-from plumb_forge.score import verdict_correct  # noqa: E402
+
+_SOURCE_ROOT = Path(__file__).resolve().parents[3]
+ROOT = _SOURCE_ROOT
+if os.environ.get("PLUMB_REPO_ROOT"):
+    ROOT = Path(os.environ["PLUMB_REPO_ROOT"]).resolve()
+    if not ((ROOT / "Makefile").is_file() and (ROOT / "forge" / "pyproject.toml").is_file()):
+        raise RuntimeError(f"PLUMB_REPO_ROOT does not name a plumb checkout: {ROOT}")
+elif (_SOURCE_ROOT / "Makefile").is_file() and (_SOURCE_ROOT / "forge" / "pyproject.toml").is_file():
+    pass
+else:
+    _found = None
+    for _candidate in (Path.cwd().resolve(), *Path.cwd().resolve().parents):
+        _repo = _candidate.parent if _candidate.name == "forge" else _candidate
+        if (_repo / "Makefile").is_file() and (_repo / "forge" / "pyproject.toml").is_file():
+            _found = _repo
+            break
+    if _found is None:
+        raise RuntimeError(
+            "plumb_forge.v06_pipeline_core is installed as a non-editable package and no repository "
+            "root was found from the working directory; run from the checkout or set PLUMB_REPO_ROOT"
+        )
+    ROOT = _found
 
 ART = ROOT / "artifacts" / "v06"
-
-
 
 
 def utcnow() -> str:

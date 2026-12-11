@@ -50,9 +50,11 @@ def test_pinned_tool_and_runtime_versions():
         assert locked.returncode == 0, (package, locked.stderr, locked.stdout)
 
 
-def test_ci_reproduce_matrix_covers_ubuntu_and_macos():
+def test_ci_reproduce_lane_is_honestly_scoped_to_ubuntu():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
-    assert "ubuntu-latest" in ci and "macos-latest" in ci
+    assert "ubuntu-latest" in ci
+    assert "macos-latest" not in ci
+    assert "Linux font paths" in ci
     assert "make reproduce" in ci
 
 

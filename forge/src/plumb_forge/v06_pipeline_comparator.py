@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
-from .v06_pipeline_generate import load_frame, task_order_key
+import time
+from pathlib import Path
 
-from .v06_pipeline_core import *  # exact frozen-name namespace for the split harness
+from plumb_forge.v06_comparator import template_ocr_decimal_predict
+from plumb_forge.v06_generate import generate_v06_tasks, tasks_digest
+from plumb_forge.v06_render import render_packet
+from plumb_forge.v06_score import score_one, select_train_constant, summarize_rows
+from plumb_forge.v06_spec import TRAIN_QUADRUPLE
+
+from .v06_pipeline_core import ROOT, base_artifact, sha_file, write_json
+from .v06_pipeline_generate import load_frame, task_order_key
 
 
 def comparator(outdir: Path, n: int, seeds: list[int] | None) -> dict:

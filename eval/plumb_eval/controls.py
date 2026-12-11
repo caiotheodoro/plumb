@@ -23,6 +23,7 @@ import numpy as np
 from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Task, Verdict
 from plumb_forge.score import score_predictions, summarize
+from plumb_forge.stats import permutation_null_draws, rounded_percentile_ci
 
 from . import floors as F
 from .gap import BOOT_SEED, RESAMPLES
@@ -118,17 +119,14 @@ def shuffled_null(tasks: list[Task], preds: list[Verdict | None],
         return sw, ok[a, cols].mean()
 
     obs_sw, obs_v = stats(ans)
-    rng = np.random.default_rng(seed)
-    sw = np.empty(permutations)
-    va = np.empty(permutations)
-    for k in range(permutations):
-        sw[k], va[k] = stats(rng.permutation(ans))
+    null_draws = permutation_null_draws(ans, stats, permutations=permutations, seed=seed)
+    sw = null_draws[:, 0]
+    va = null_draws[:, 1]
 
     def block(obs, null):
         return {"observed": round(float(obs), 4),
                 "null_mean": round(float(null.mean()), 4),
-                "null_95": [round(float(np.percentile(null, 2.5)), 4),
-                            round(float(np.percentile(null, 97.5)), 4)],
+                "null_95": rounded_percentile_ci(null),
                 "p_one_sided": round(float(
                     (1 + (null >= obs - 1e-12).sum()) / (1 + permutations)), 6)}
     return {"permutations": permutations, "seed": seed,

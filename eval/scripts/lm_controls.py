@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "eval"))
 sys.path.insert(0, str(ROOT / "eval" / "scripts"))
 
 from plumb_forge.schema import Task  # noqa: E402
+from plumb_forge.stats import rounded_percentile_ci  # noqa: E402
 from v04_audit import v04_tasks  # noqa: E402
 
 from plumb_eval import controls, gap, lmrow, pilot, recorder, textpayload  # noqa: E402
@@ -76,8 +77,8 @@ def cell(tasks: list[Task], recs: list[dict]) -> dict:
         if cname == lmrow.FLOOR:
             comps[cname]["model_minus_floor"] = lmrow.contrast(rows, c_rows)
     s_sw, s_v = lmrow.row_bootstrap(rows, None)
-    cb["model"]["ci95"] = {"severity_weighted_recall": lmrow._ci(s_sw),
-                           "verdict_accuracy": lmrow._ci(s_v)}
+    cb["model"]["ci95"] = {"severity_weighted_recall": rounded_percentile_ci(s_sw),
+                           "verdict_accuracy": rounded_percentile_ci(s_v)}
     cb["model"]["distinct_raw_completions"] = len(
         {r["raw_completion"] for r in recs})
     cb["model"]["truncated_completions"] = sum(

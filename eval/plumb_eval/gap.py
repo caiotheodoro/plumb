@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from plumb_forge.schema import ExceptionType, Task, Verdict
 from plumb_forge.score import class_recall, score_predictions, summarize
-from plumb_forge.stats import score_row_arrays
+from plumb_forge.stats import chunked_paired_score_gap_bootstrap, rounded_percentile_ci, score_row_arrays
 from plumb_forge.verify import verify
 from plumb_forge.version import (
     BENCHMARK_VERSION,
@@ -103,10 +103,6 @@ def score_rows(tasks: list[Task], predict: Callable[[Task], Verdict | None]):
 row_arrays = score_row_arrays
 
 
-def _ci(x: np.ndarray) -> list[float]:
-    return [round(float(np.percentile(x, 2.5)), 4),
-            round(float(np.percentile(x, 97.5)), 4)]
-
 
 def paired_gap(rows_a: list[dict], rows_b: list[dict],
                resamples: int = RESAMPLES, seed: int = BOOT_SEED) -> dict:
@@ -115,27 +111,22 @@ def paired_gap(rows_a: list[dict], rows_b: list[dict],
     cb, tb, vb = row_arrays(rows_b)
     n = len(ca)
     assert n == len(cb)
-    rng = np.random.default_rng(seed)
-    sw = np.empty(resamples)
-    vd = np.empty(resamples)
-    for lo in range(0, resamples, 500):
-        idx = rng.integers(0, n, (min(500, resamples - lo), n))
-        sw[lo:lo + len(idx)] = (ca[idx].sum(1) / ta[idx].sum(1)
-                                - cb[idx].sum(1) / tb[idx].sum(1))
-        vd[lo:lo + len(idx)] = va[idx].mean(1) - vb[idx].mean(1)
+    sw, vd = chunked_paired_score_gap_bootstrap(
+        ca, ta, va, cb, tb, vb, resamples=resamples, seed=seed
+    )
     sw_point = float(ca.sum() / ta.sum() - cb.sum() / tb.sum())
     v_point = float(va.mean() - vb.mean())
     return {
         "severity_weighted_recall": {
             "v" + BENCHMARK_VERSION: round(float(ca.sum() / ta.sum()), 4),
             "v" + POSITION_TWIN_VERSION: round(float(cb.sum() / tb.sum()), 4),
-            "gap": round(sw_point, 4), "ci95": _ci(sw),
+            "gap": round(sw_point, 4), "ci95": rounded_percentile_ci(sw),
             "exactly_zero": bool(np.array_equal(ca, cb) and np.array_equal(ta, tb)),
         },
         "verdict_accuracy": {
             "v" + BENCHMARK_VERSION: round(float(va.mean()), 4),
             "v" + POSITION_TWIN_VERSION: round(float(vb.mean()), 4),
-            "gap": round(v_point, 4), "ci95": _ci(vd),
+            "gap": round(v_point, 4), "ci95": rounded_percentile_ci(vd),
             "exactly_zero": bool(np.array_equal(va, vb)),
         },
         "tasks_with_a_different_score_row": int(sum(

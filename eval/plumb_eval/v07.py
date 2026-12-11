@@ -1337,7 +1337,7 @@ def analyze(tasks_by_file: Mapping[str, Sequence[Task]], train_tasks: Sequence[T
     """Compute the registered v0.7 report from authenticated tasks and rows."""
     import numpy as np
     from plumb_forge.score import score_predictions, summarize, verdict_correct
-    from plumb_forge.stats import holm, two_level_bootstrap
+    from plumb_forge.stats import holm, percentile_ci, two_level_bootstrap
 
     from plumb_eval import leak, lmrow, priced
 
@@ -1392,7 +1392,7 @@ def analyze(tasks_by_file: Mapping[str, Sequence[Task]], train_tasks: Sequence[T
         point = float(cell_arr.mean() - floor_verdict[binding].mean())
         contrasts[arm] = {
             "verdict_accuracy_minus_binding_floor": point,
-            "ci95": [float(np.percentile(draws, 2.5)), float(np.percentile(draws, 97.5))],
+            "ci95": list(percentile_ci(draws)),
             "p_one_sided": float((draws <= 0).mean()),
             "resamples": resamples,
             "bootstrap_seed": seed,

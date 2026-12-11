@@ -1,16 +1,25 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from plumb_forge.score import summarize
 from plumb_forge.stats import (
+    bootstrap_conditional_ratio_draws,
+    bootstrap_index_matrix,
+    bootstrap_mean_draws,
     bootstrap_metrics,
+    chunked_paired_score_gap_bootstrap,
     hierarchical_bootstrap_diff,
     holm,
     holm_fixed_width,
+    nan_percentile_ci,
+    paired_bootstrap,
     paired_metric_bootstrap,
     percentile_ci,
     score_row_arrays,
+    seed_task_bootstrap_interval,
+    shuffled_label_null_draws,
     two_level_bootstrap,
     vectorized_row_bootstrap,
 )
@@ -107,3 +116,104 @@ def test_frozen_v06_names_are_shared_home_bindings_with_exact_draws():
         "resamples": 25,
         "clustering": "seed then task hierarchical bootstrap",
     }
+
+
+def test_holm_rejects_invalid_p_values():
+    with pytest.raises(ValueError, match="invalid p-value"):
+        holm({"a": float("nan")})
+    with pytest.raises(ValueError, match="invalid p-value"):
+        holm({"a": -0.1})
+    with pytest.raises(ValueError, match="invalid p-value"):
+        holm({"a": 1.1})
+    assert holm({}) == {}
+
+
+def test_holm_fixed_width_rejects_incoherent_width():
+    with pytest.raises(ValueError, match="fixed Holm width"):
+        holm_fixed_width({"a": 0.1, "b": 0.2}, 1)
+
+
+def test_two_level_bootstrap_fails_closed_on_degenerate_input():
+    with pytest.raises(ValueError, match="positive integer"):
+        two_level_bootstrap(np.ones((1, 1)), np.ones(1), resamples=0)
+    with pytest.raises(ValueError, match="at least one seed"):
+        two_level_bootstrap(np.empty((0, 1)), np.ones(1), resamples=2)
+    with pytest.raises(ValueError, match="at least one seed"):
+        two_level_bootstrap(np.empty((1, 0)), np.ones(0), resamples=2)
+    with pytest.raises(ValueError, match="finite"):
+        two_level_bootstrap(np.array([[float("nan")]]), np.ones(1), resamples=2)
+
+
+def test_percentile_interval_validation_and_nan_variant():
+    with pytest.raises(ValueError, match="finite draws"):
+        percentile_ci([0.0, float("nan")])
+    with pytest.raises(ValueError, match="non-empty"):
+        percentile_ci([])
+    lo, hi = nan_percentile_ci([0.0, float("nan"), 1.0])
+    assert (lo, hi) == (0.025, 0.975)
+
+
+def test_chunked_gap_bootstrap_preserves_exact_chunked_stream():
+    ca = np.array([1.0, 0.0, 0.5])
+    ta = np.ones(3)
+    va = np.array([1.0, 0.0, 1.0])
+    cb = np.array([0.0, 0.0, 0.5])
+    tb = np.ones(3)
+    vb = np.array([0.0, 0.0, 1.0])
+    got_sw, got_vd = chunked_paired_score_gap_bootstrap(ca, ta, va, cb, tb, vb, resamples=7, seed=11, chunk_size=3)
+    rng = np.random.default_rng(11)
+    want_sw = np.empty(7)
+    want_vd = np.empty(7)
+    for lo in range(0, 7, 3):
+        idx = rng.integers(0, 3, (min(3, 7 - lo), 3))
+        want_sw[lo:lo + len(idx)] = ca[idx].sum(1) / ta[idx].sum(1) - cb[idx].sum(1) / tb[idx].sum(1)
+        want_vd[lo:lo + len(idx)] = va[idx].mean(1) - vb[idx].mean(1)
+    np.testing.assert_array_equal(got_sw, want_sw)
+    np.testing.assert_array_equal(got_vd, want_vd)
+
+
+def test_priced_bootstrap_primitives_exact_draw_semantics():
+    idx = bootstrap_index_matrix(3, 5, 11)
+    expected = np.random.default_rng(11).integers(0, 3, size=(5, 3))
+    np.testing.assert_array_equal(idx, expected)
+    values = np.array([1.0, 2.0, 4.0])
+    np.testing.assert_array_equal(bootstrap_mean_draws(values, idx), values[idx].mean(axis=1))
+    num = np.array([1.0, 0.0, 1.0])
+    den = np.array([1.0, 0.0, 1.0])
+    vals = bootstrap_conditional_ratio_draws(num, den, idx)
+    vals_num = num[idx].mean(axis=1)
+    vals_den = den[idx].mean(axis=1)
+    expected_ratio = np.divide(vals_num, vals_den, out=np.full(5, np.nan), where=vals_den > 0)
+    np.testing.assert_array_equal(vals, expected_ratio)
+
+
+def test_shuffled_label_null_preserves_python_random_stream():
+    import random
+
+    labels = [0, 1, 0, 1, 1]
+    def statistic(ys):
+        return float(sum(ys))
+
+    got = shuffled_label_null_draws(labels, statistic, permutations=6, seed=11)
+    rng = random.Random(11)
+    want = []
+    for _ in range(6):
+        shuffled = labels[:]
+        rng.shuffle(shuffled)
+        want.append(float(sum(shuffled)))
+    assert got == want
+
+
+def test_resampling_helpers_fail_closed_on_invalid_counts_and_shapes():
+    with pytest.raises(ValueError, match="positive integer"):
+        vectorized_row_bootstrap(rows(), None, resamples=0, seed=11)
+    with pytest.raises(ValueError, match="aligned"):
+        vectorized_row_bootstrap(rows(), rows()[:1], resamples=2, seed=11)
+    with pytest.raises(ValueError, match="positive integer"):
+        paired_bootstrap(np.ones(2), np.ones(2), resamples=0)
+    with pytest.raises(ValueError, match="aligned"):
+        paired_bootstrap(np.ones(0), np.ones(0), resamples=2)
+    with pytest.raises(ValueError, match="positive integer"):
+        seed_task_bootstrap_interval(lambda a, b, r: 0.0, 0, 1, np.random.default_rng(11), resamples=2)
+    with pytest.raises(ValueError, match="positive integer"):
+        seed_task_bootstrap_interval(lambda a, b, r: 0.0, 1, 1, np.random.default_rng(11), resamples=0)

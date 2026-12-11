@@ -1,12 +1,26 @@
-"""Bootstrap and multiplicity helpers. The only copies in the repo.
+"""Bootstrap, resampling, interval, and multiplicity helpers.
 
-The functions in this module deliberately preserve the different historical
-RNG-consumption orders that produced committed artifacts.  Consolidating the
-home of an algorithm is not licence to alter a measurement byte.
+This module is the single home for maintained implementations. The functions
+deliberately preserve the different historical RNG-consumption orders that
+produced committed artifacts; consolidating the home of an algorithm is not
+licence to alter a measurement byte. The distinct artifact algorithms are
+intentionally narrow and named: Python-random row bootstraps for
+curriculum/Path A, numpy-vectorized row bootstraps for LM rows, chunked paired
+score-row bootstraps for shortcut gaps, seed/task loops for the trained
+baseline, two-level numpy resampling for v0.7, mean/conditional-ratio
+resampling for priced rows, answer-permutation nulls, shuffled-label threshold
+nulls, exact binomial intervals, and the frozen v0.6 hierarchical bootstrap.
+
+Frozen terminal-evidence exceptions are explicit rather than hidden: immutable
+or byte-pinned v0.6 legacy code retains `randomized_shuffle_p` and the copied
+`_permute_predictions_within_seed` form-dependence permutation bodies. Those
+are frozen evidence compatibility surfaces, not new duplicated engineering
+implementations, and they are not edited cosmetically.
 """
 
 from __future__ import annotations
 
+import math
 import random
 from collections import defaultdict
 from collections.abc import Callable, Sequence
@@ -20,8 +34,23 @@ DEFAULT_RESAMPLES = 10_000
 DEFAULT_SEED = 11
 
 
+def _validate_pvalues(pvalues: dict[str, float]) -> None:
+    # An empty family is a valid no-comparison result in small harness smoke
+    # frames; the values themselves must still be well-formed when present.
+    for name, value in pvalues.items():
+        x = float(value)
+        if not np.isfinite(x) or x < 0.0 or x > 1.0:
+            raise ValueError(f"invalid p-value for {name}: {value!r}")
+
+
+def _validate_resamples(resamples: int) -> None:
+    if not isinstance(resamples, int) or resamples <= 0:
+        raise ValueError("resamples must be a positive integer")
+
+
 def holm(pvalues: dict[str, float], *, digits: int | None = None) -> dict[str, float]:
     """Holm step-down adjusted p-values for a family of comparisons."""
+    _validate_pvalues(pvalues)
     order = sorted(pvalues, key=lambda k: pvalues[k])
     m, running, out = len(order), 0.0, {}
     for i, k in enumerate(order):
@@ -36,6 +65,9 @@ def holm_fixed_width(pvalues: dict[str, float], width: int) -> dict[str, float]:
     The v0.6 terminal family froze width four.  This is intentionally not the
     same function as generic `holm` when the input dictionary is incomplete.
     """
+    _validate_pvalues(pvalues)
+    if not isinstance(width, int) or width < len(pvalues) or width <= 0:
+        raise ValueError("fixed Holm width must be a positive integer at least the family size")
     items = sorted(pvalues.items(), key=lambda z: z[1])
     out = {}
     running = 0.0
@@ -46,9 +78,164 @@ def holm_fixed_width(pvalues: dict[str, float], width: int) -> dict[str, float]:
     return out
 
 
-def percentile_ci(draws: Sequence[float], level: float = 0.95) -> tuple[float, float]:
-    lo, hi = np.percentile(draws, [(1 - level) / 2 * 100, (1 + level) / 2 * 100])
+def percentile_ci(draws: Sequence[float] | np.ndarray, level: float = 0.95) -> tuple[float, float]:
+    arr = np.asarray(draws, dtype=float)
+    if arr.size == 0 or not np.all(np.isfinite(arr)):
+        raise ValueError("percentile interval needs non-empty finite draws")
+    if not 0.0 < level < 1.0:
+        raise ValueError("interval level must be strictly between zero and one")
+    # Evaluate the two quantiles as scalar calls and in a form that makes the
+    # frozen 95% quantiles exactly 2.5 and 97.5. This preserves the final-bit
+    # floating-point bytes of the legacy call sites.
+    lo = np.percentile(arr, 50 - level * 50)
+    hi = np.percentile(arr, 50 + level * 50)
     return float(lo), float(hi)
+
+
+def nan_percentile_ci(draws: Sequence[float] | np.ndarray, level: float = 0.95) -> tuple[float, float]:
+    """Percentile interval that ignores NaN resamples with undefined conditioning sets."""
+    arr = np.asarray(draws, dtype=float)
+    if arr.size == 0 or not np.any(np.isfinite(arr)):
+        raise ValueError("percentile interval needs at least one finite draw")
+    if not 0.0 < level < 1.0:
+        raise ValueError("interval level must be strictly between zero and one")
+    # Scalar calls and exact 2.5/97.5 construction preserve the legacy
+    # conditional-ratio artifact bytes for the same final-bit reason.
+    lo = np.nanpercentile(arr, 50 - level * 50)
+    hi = np.nanpercentile(arr, 50 + level * 50)
+    return float(lo), float(hi)
+
+
+def rounded_percentile_ci(draws: Sequence[float] | np.ndarray, digits: int = 4) -> list[float]:
+    """Rounded two-sided percentile interval in the exact artifact list form."""
+    lo, hi = percentile_ci(draws)
+    return [round(lo, digits), round(hi, digits)]
+
+
+def bootstrap_index_matrix(n: int, resamples: int, seed: int) -> np.ndarray:
+    """One numpy matrix of task indices; the priced artifacts consume this exact stream."""
+    if not isinstance(n, int) or n <= 0:
+        raise ValueError("bootstrap population size must be a positive integer")
+    _validate_resamples(resamples)
+    return np.random.default_rng(seed).integers(0, n, size=(resamples, n))
+
+
+def bootstrap_mean_draws(values: Sequence[float], indices: np.ndarray) -> np.ndarray:
+    """Resampled column-mean draws for a pre-drawn bootstrap index matrix."""
+    arr = np.asarray(values, dtype=float)
+    if arr.size == 0 or not np.all(np.isfinite(arr)):
+        raise ValueError("mean bootstrap values must be non-empty and finite")
+    return arr[indices].mean(axis=1)
+
+
+def bootstrap_conditional_ratio_draws(num: Sequence[float], den: Sequence[float], indices: np.ndarray) -> np.ndarray:
+    """Ratio-of-resampled-means draws; undefined zero-denominator draws stay NaN."""
+    num_arr = np.asarray(num, dtype=float)
+    den_arr = np.asarray(den, dtype=float)
+    if num_arr.shape != den_arr.shape or num_arr.size == 0:
+        raise ValueError("conditional bootstrap arrays must be non-empty and aligned")
+    if not np.all(np.isfinite(num_arr)) or not np.all(np.isfinite(den_arr)):
+        raise ValueError("conditional bootstrap arrays must be finite")
+    vals_num = num_arr[indices].mean(axis=1)
+    vals_den = den_arr[indices].mean(axis=1)
+    return np.divide(vals_num, vals_den, out=np.full(len(indices), np.nan), where=vals_den > 0)
+
+
+def chunked_paired_score_gap_bootstrap(
+    ca: np.ndarray,
+    ta: np.ndarray,
+    va: np.ndarray,
+    cb: np.ndarray,
+    tb: np.ndarray,
+    vb: np.ndarray,
+    *,
+    resamples: int,
+    seed: int,
+    chunk_size: int = 500,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Exact chunked paired numpy bootstrap used by shortcut-gap artifacts."""
+    n = len(ca)
+    if n == 0 or not (len(ta) == len(va) == len(cb) == len(tb) == len(vb) == n):
+        raise ValueError("paired score arrays must be non-empty and aligned")
+    _validate_resamples(resamples)
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    rng = np.random.default_rng(seed)
+    sw = np.empty(resamples)
+    vd = np.empty(resamples)
+    for lo in range(0, resamples, chunk_size):
+        idx = rng.integers(0, n, (min(chunk_size, resamples - lo), n))
+        sw[lo:lo + len(idx)] = (ca[idx].sum(1) / ta[idx].sum(1)
+                                - cb[idx].sum(1) / tb[idx].sum(1))
+        vd[lo:lo + len(idx)] = va[idx].mean(1) - vb[idx].mean(1)
+    return sw, vd
+
+
+def exact_binomial_ci(k: int, n: int, level: float = 0.95) -> list[float]:
+    """Clopper-Pearson interval for k successes in n trials, by bisection
+    on the binomial tail. A percentile bootstrap of an all-zero column is
+    [0, 0] and says nothing; this is the bound to read when k is 0."""
+    a = (1 - level) / 2
+
+    def tail_ge(p):  # P(X >= k)
+        return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i)
+                   for i in range(k, n + 1))
+
+    def solve(f, target):  # f increasing in p
+        lo, hi = 0.0, 1.0
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if f(mid) < target else (lo, mid)
+        return (lo + hi) / 2
+    low = 0.0 if k == 0 else solve(tail_ge, a)
+    high = 1.0 if k == n else solve(
+        lambda p: tail_ge(p) - math.comb(n, k) * p ** k * (1 - p) ** (n - k),
+        1 - a)
+    return [round(low, 4), round(high, 4)]
+
+
+def bootstrap_rng(seed: int):
+    """The single numpy generator construction used for artifact bootstrap streams."""
+    return np.random.default_rng(seed)
+
+
+def permutation_null_draws(
+    values: np.ndarray,
+    statistic: Callable[[np.ndarray], tuple[float, float]],
+    *,
+    permutations: int,
+    seed: int,
+) -> np.ndarray:
+    """Exact permutation-null draw loop used by the answer-independence control."""
+    _validate_resamples(permutations)
+    arr = np.asarray(values)
+    if arr.size == 0:
+        raise ValueError("permutation null needs a non-empty assignment vector")
+    rng = bootstrap_rng(seed)
+    out = np.empty((permutations, 2))
+    for k in range(permutations):
+        out[k] = statistic(rng.permutation(arr))
+    return out
+
+
+def shuffled_label_null_draws(
+    labels: Sequence,
+    statistic: Callable[[list], float],
+    *,
+    permutations: int,
+    seed: int,
+) -> list[float]:
+    """Exact Python-random shuffled-label null loop used by the cue-threshold control."""
+    _validate_resamples(permutations)
+    if not labels:
+        raise ValueError("shuffled-label null needs labels")
+    rng = random.Random(seed)
+    null = []
+    for _ in range(permutations):
+        shuffled = list(labels)
+        rng.shuffle(shuffled)
+        null.append(statistic(shuffled))
+    return null
 
 
 def paired_bootstrap(
@@ -59,8 +246,11 @@ def paired_bootstrap(
     stat: Callable[[np.ndarray], float] = np.mean,
 ) -> np.ndarray:
     """Paired percentile-bootstrap draws of ``stat(a) - stat(b)``."""
-    if len(a) != len(b):
-        raise ValueError("paired bootstrap needs aligned arrays")
+    _validate_resamples(resamples)
+    if len(a) != len(b) or len(a) == 0:
+        raise ValueError("paired bootstrap needs non-empty aligned arrays")
+    if not np.all(np.isfinite(a)) or not np.all(np.isfinite(b)):
+        raise ValueError("paired bootstrap arrays must be finite")
     rng = np.random.default_rng(seed)
     n = len(a)
     out = np.empty(resamples)
@@ -85,8 +275,13 @@ def two_level_bootstrap(
     """
     cells = np.asarray(cells, dtype=float)
     floor = np.asarray(floor, dtype=float)
+    _validate_resamples(resamples)
     if cells.ndim != 2 or cells.shape[1] != len(floor):
         raise ValueError("cells must have shape (n_seeds, n_tasks) matching floor")
+    if cells.shape[0] == 0 or cells.shape[1] == 0:
+        raise ValueError("two-level bootstrap needs at least one seed and one task")
+    if not np.all(np.isfinite(cells)) or not np.all(np.isfinite(floor)):
+        raise ValueError("two-level bootstrap inputs must be finite")
     if strata is None:
         strata = np.zeros(len(floor), dtype=int)
     strata = np.asarray(strata)
@@ -116,6 +311,7 @@ def bootstrap_metrics(
     legacy_vacuous_precision: bool = False,
 ) -> dict:
     """Exact Python-random bootstrap historically used by curriculum intervals."""
+    _validate_resamples(resamples)
     if not rows:
         raise ValueError("no score rows")
     point = summarize(rows, legacy_vacuous_precision)
@@ -166,6 +362,7 @@ def paired_metric_bootstrap(
     legacy_vacuous_precision: bool = False,
 ) -> dict:
     """Exact Python-random paired metric bootstrap used for Path A rows."""
+    _validate_resamples(resamples)
     if len(rows_a) != len(rows_b):
         raise ValueError("paired bootstrap needs equal-length, aligned rows")
     if not rows_a:
@@ -233,8 +430,13 @@ def vectorized_row_bootstrap(
     seed: int,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Exact numpy-vectorized LM-row bootstrap; preserves committed draws."""
+    _validate_resamples(resamples)
     ca, ta, va = score_row_arrays(rows_a)
     n = len(ca)
+    if n == 0 or (rows_b is not None and len(rows_b) != n):
+        raise ValueError("row bootstrap needs non-empty aligned rows")
+    if not (np.all(np.isfinite(ca)) and np.all(np.isfinite(ta)) and np.all(np.isfinite(va))):
+        raise ValueError("row bootstrap arrays must be finite")
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, n, size=(resamples, n))
 
@@ -246,11 +448,16 @@ def vectorized_row_bootstrap(
     if rows_b is None:
         return a_sw, a_v
     cb, tb, vb = score_row_arrays(rows_b)
+    if not (np.all(np.isfinite(cb)) and np.all(np.isfinite(tb)) and np.all(np.isfinite(vb))):
+        raise ValueError("row bootstrap arrays must be finite")
     return a_sw - sw(cb, tb), a_v - vb[idx].mean(1)
 
 
 def seed_task_bootstrap_interval(fn: Callable, n_seeds: int, n_tasks: int, rng, resamples: int = DEFAULT_RESAMPLES) -> list[float]:
     """Exact loop used by the trained-baseline two-level intervals."""
+    _validate_resamples(resamples)
+    if not isinstance(n_seeds, int) or n_seeds <= 0 or not isinstance(n_tasks, int) or n_tasks <= 0:
+        raise ValueError("seed/task bootstrap dimensions must be positive integers")
     out = np.empty(resamples)
     for b in range(resamples):
         out[b] = fn(
@@ -258,10 +465,7 @@ def seed_task_bootstrap_interval(fn: Callable, n_seeds: int, n_tasks: int, rng, 
             rng.integers(0, n_tasks, n_tasks),
             rng,
         )
-    return [
-        round(float(np.percentile(out, 2.5)), 4),
-        round(float(np.percentile(out, 97.5)), 4),
-    ]
+    return rounded_percentile_ci(out)
 
 
 def hierarchical_bootstrap_diff(
@@ -272,6 +476,7 @@ def hierarchical_bootstrap_diff(
     seed: int = DEFAULT_SEED,
 ) -> dict:
     """Exact v0.6 seed-then-task hierarchical bootstrap implementation."""
+    _validate_resamples(resamples)
     rng = random.Random(seed)
     by_seed_m = defaultdict(list)
     by_seed_c = defaultdict(list)

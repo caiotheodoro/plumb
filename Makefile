@@ -25,6 +25,8 @@ CHECKS := floors-check path-a-check gap-check trained-baseline-check lm-row-chec
 # offline reproduction. Keep this list exact; adding an entry requires a
 # reason as concrete as hub-check's network-dependent hosted-pin lookup.
 EXTERNAL_CHECKS := hub-check
+# Dry-run task count is a harness smoke parameter only; the production default stays six.
+V06_DRY_N ?= 6
 
 # No leading `-`: a failing suite must fail the target. Before this, model/,
 # eval/ and curriculum/ failures were ignored and `make validate` exited 0.
@@ -249,7 +251,7 @@ contamination-audit:
 v06-freeze:
 	cd forge && uv run python -m plumb_forge.v06_cli freeze --out ../artifacts/v06/freeze.json
 v06-dry-run:
-	cd forge && uv run python -m plumb_forge.v06_cli dry-run --n 6
+	cd forge && uv run python -m plumb_forge.v06_cli dry-run --n $(V06_DRY_N)
 v06-generate-audit:
 	cd forge && uv run python -m plumb_forge.v06_cli generate-audit --procs 4
 v06-validate:

@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import argparse
+import json
+from pathlib import Path
+
+from plumb_forge.v06_score import stability_audit_rows
+from plumb_forge.v06_spec import AUDIT_N_PER_SEED, DESIGN_QUADRUPLES
+
 from .v06_pipeline_audit import leak, validate
 from .v06_pipeline_comparator import comparator, train_constant
 from .v06_pipeline_core import ART, base_artifact, freeze, read_jsonl, write_json
-from .v06_pipeline_core import *  # exact parser/body namespace preserved from the frozen glue
 from .v06_pipeline_frame import frame_comparator
 from .v06_pipeline_generate import generate_audit, generate_one, write_seed_frame
 from .v06_pipeline_model import prepare_model_frame, score_model
