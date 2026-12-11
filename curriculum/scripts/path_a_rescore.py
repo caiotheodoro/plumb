@@ -1,9 +1,10 @@
 """Path A adapter re-score command skeleton.
 
-Real adapter re-scoring is deliberately fail-closed in wave 1: published Hub
-revisions, weight digests, owner authorization, and Apple/MLX execution are not
-available.  The fixture mode exercises deterministic manifest and row-comparison
-plumbing without contacting a hub or running inference.
+Real adapter re-scoring is deliberately fail-closed: public Hub revisions and
+weight digests are now pinned in docs/artifacts/adapters/MANIFEST.json, but
+owner-approved Apple/MLX execution is not available in this lane.  The fixture
+mode exercises deterministic manifest and row-comparison plumbing without
+contacting a hub or running inference.
 """
 
 from __future__ import annotations
@@ -15,8 +16,8 @@ import sys
 from pathlib import Path
 
 REAL_BLOCKER = (
-    "path-a-rescore is blocked: no verified published adapter revisions/sha256, "
-    "no owner-approved AWS Apple/MLX execution, and no adapter outcome may be invented"
+    "path-a-rescore is blocked: adapter pins exist, but there is no owner-approved "
+    "AWS Apple/MLX execution in this lane, and no adapter outcome may be invented"
 )
 
 

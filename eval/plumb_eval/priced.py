@@ -16,6 +16,13 @@ from plumb_forge.priced import misstatement_usd, priced_totals
 from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Task
 from plumb_forge.score import missed_exceptions, score_predictions
+from plumb_forge.stats import (
+    bootstrap_conditional_ratio_draws,
+    bootstrap_index_matrix,
+    bootstrap_mean_draws,
+    nan_percentile_ci,
+    percentile_ci,
+)
 
 from . import floors as F
 from . import lmrow, recorder, trained
@@ -117,8 +124,7 @@ def summarize_priced(per_task: list[dict], minutes: int = MINUTES_PRIMARY, wage:
         r["passed_flag"] = 1.0 if (r["gold_flag"] and not r["pred_flag"]) else 0.0
     metrics = ("missed_usd", "unwaived_usd", "fp", "review_hours")
     arrays = {k: np.array([r[k] for r in per_task], dtype=float) for k in metrics}
-    rng = np.random.default_rng(BOOT_SEED)
-    idx = rng.integers(0, n, size=(BOOT_RESAMPLES, n))
+    idx = bootstrap_index_matrix(n, BOOT_RESAMPLES, BOOT_SEED)
     out: dict[str, Any] = {
         "n": n,
         "resamples": BOOT_RESAMPLES,
@@ -133,9 +139,10 @@ def summarize_priced(per_task: list[dict], minutes: int = MINUTES_PRIMARY, wage:
         "review_hours": "review_hours_per_form",
     }
     for key, public in names.items():
-        vals = arrays[key][idx].mean(axis=1)
+        vals = bootstrap_mean_draws(arrays[key], idx)
         out[public] = float(arrays[key].mean())
-        out[public + "_ci95"] = [float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))]
+        lo, hi = percentile_ci(vals)
+        out[public + "_ci95"] = [lo, hi]
 
     # These two are conditional shares, not means over all forms: clean forms
     # held among PASS-gold forms, and FLAG-gold forms passed among FLAG-gold
@@ -153,11 +160,10 @@ def summarize_priced(per_task: list[dict], minutes: int = MINUTES_PRIMARY, wage:
             out[public] = None
             out[public + "_ci95"] = [None, None]
             continue
-        vals_num = num[idx].mean(axis=1)
-        vals_den = den[idx].mean(axis=1)
-        vals = np.divide(vals_num, vals_den, out=np.full(BOOT_RESAMPLES, np.nan), where=vals_den > 0)
+        vals = bootstrap_conditional_ratio_draws(num, den, idx)
         out[public] = float(num.sum() / denom)
-        out[public + "_ci95"] = [float(np.nanpercentile(vals, 2.5)), float(np.nanpercentile(vals, 97.5))]
+        lo, hi = nan_percentile_ci(vals)
+        out[public + "_ci95"] = [lo, hi]
     out["review_usd_per_form"] = out["review_hours_per_form"] * wage
     out["review_usd_per_form_ci95"] = [x * wage for x in out["review_hours_per_form_ci95"]]
     # Sensitivity inputs are linear in the same false-positive count, so the

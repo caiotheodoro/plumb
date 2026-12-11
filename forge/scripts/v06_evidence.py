@@ -16,16 +16,29 @@ import argparse
 import hashlib
 import io
 import json
-import os
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "forge" / "src"))
+
+# Verification is against the immutable frozen-code tag, never against whatever
+# mutable v0.6 implementation happens to be in the working tree.  Materialize
+# the tag with git itself, put that source first on sys.path before any
+# plumb_forge import, and keep the temporary directory alive for the process.
+# This uses no network and does not rerun inference or measurement.
+FROZEN_CODE_TAG = "v06-frozen-code"
+_FROZEN_TMP = tempfile.TemporaryDirectory(prefix="plumb-v06-frozen-")
+_archive = subprocess.check_output(
+    ["git", "archive", FROZEN_CODE_TAG, "forge/src/plumb_forge"], cwd=ROOT
+)
+with tarfile.open(fileobj=io.BytesIO(_archive), mode="r:") as _tf:
+    _tf.extractall(_FROZEN_TMP.name, filter="data")
+sys.path.insert(0, str(Path(_FROZEN_TMP.name) / "forge" / "src"))
 ART = ROOT / "artifacts" / "v06"
 EVIDENCE = ART / "evidence"
 ARCHIVE = EVIDENCE / "raw_audit_tasks_meta_v06.tar.xz"
@@ -37,7 +50,7 @@ from plumb_forge.v06_render import render_packet  # noqa: E402
 
 
 def utcnow() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def sha_bytes(b: bytes) -> str:
@@ -224,7 +237,7 @@ def verify(write_log: bool = True) -> dict:
         combined = hashlib.sha256("".join(packet.raw_sha256).encode()).hexdigest()
         if combined != fr["combined_image_sha256"] or combined != fr["generation_image_sha256"]:
             raw_mismatches.append(fr["task_id"] + ":combined")
-        for rel, png in zip(fr["image_paths"], packet.pngs):
+        for rel, png in zip(fr["image_paths"], packet.pngs, strict=False):
             exp = expected_png.get(rel)
             if exp is None or len(png) != exp["bytes"] or sha_bytes(png) != exp["png_sha256"]:
                 png_mismatches.append(rel)

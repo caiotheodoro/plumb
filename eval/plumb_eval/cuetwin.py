@@ -23,6 +23,7 @@ from collections.abc import Callable
 
 from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Task
+from plumb_forge.stats import shuffled_label_null_draws
 from plumb_forge.verify import retainage_due, verify
 from plumb_forge.version import CUE_TWIN_VERSION, tasks_version
 
@@ -132,18 +133,17 @@ def best_single_field_threshold(tasks: list[Task], cls: T) -> dict:
     this file, over every field in `_FIELDS` and every cut point. Fitted and
     scored on the same tasks, so it is biased upward: it is an upper bound
     on what such a cue gets, not an estimate."""
-    import random
     y = [cls.value in _types(t) for t in tasks]
     values = {name: [f(t) for t in tasks] for name, f in _FIELDS.items()}
     best = _best_stump(values, y)
     # What the same search finds when the labels carry no information: the
     # class labels shuffled over the tasks.
-    rng = random.Random(PERMUTATION_SEED)
-    null = []
-    for _ in range(PERMUTATIONS):
-        yp = y[:]
-        rng.shuffle(yp)
-        null.append(_best_stump(values, yp)["abs_tpr_minus_fpr"])
+    null = shuffled_label_null_draws(
+        y,
+        lambda shuffled: _best_stump(values, shuffled)["abs_tpr_minus_fpr"],
+        permutations=PERMUTATIONS,
+        seed=PERMUTATION_SEED,
+    )
     null.sort()
     best["shuffled_labels"] = {
         "permutations": PERMUTATIONS, "seed": PERMUTATION_SEED,
@@ -247,6 +247,7 @@ cues_blind_without_presence = F._cue_set(
 
 def _floors(tasks: list[Task], legacy_vacuous_precision: bool = False) -> dict:
     from plumb_forge.score import score_predictions, summarize
+
     fl = F.run_floors(tasks, 0, legacy_vacuous_precision)
     out = {k: {m: fl[k][m] for m in FLOOR_METRICS} for k in FLOOR_ROWS}
     s = summarize([score_predictions(t.expected, cues_blind_without_presence(t))

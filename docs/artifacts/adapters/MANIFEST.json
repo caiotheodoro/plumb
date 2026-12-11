@@ -1,0 +1,56 @@
+{
+  "schema": "plumb.adapter_pins/1",
+  "created_at_utc": "2026-12-11",
+  "measurement": false,
+  "metadata_source": {
+    "kind": "Hugging Face Hub public model API",
+    "url_template": "https://huggingface.co/api/models/{repo}/revision/{revision}?blobs=true",
+    "accessed_at_utc": "2026-12-11",
+    "note": "Each revision was read through the revision-addressed public Hub API; revision is the repository commit SHA and sha256 is the LFS content SHA-256 in that immutable revision metadata. No upload, inference, training, or outcome inspection was performed."
+  },
+  "adapters": [
+    {
+      "arm": "handseeded",
+      "hub_repo": "caiotheodoro/plumb-handseeded",
+      "revision": "90a09834a0a2b293a470eeaa9fc4caed26128003",
+      "weight_files": [
+        {
+          "path": "adapters.safetensors",
+          "sha256": "8f0c765947efb88966f9a9b73033452a5825f7f44f7254c493f86121b4e9357a",
+          "size_bytes": 39870300
+        }
+      ]
+    },
+    {
+      "arm": "ornith",
+      "hub_repo": "caiotheodoro/plumb-ornith",
+      "revision": "1a7d5cf98a6e4e9433f42c99b2632d31534ba38f",
+      "weight_files": [
+        {
+          "path": "adapters.safetensors",
+          "sha256": "4e41885013a70110b36aee5c954517ad69102e23ad7770e979aa7ce393100770",
+          "size_bytes": 39870300
+        }
+      ]
+    },
+    {
+      "arm": "blended",
+      "hub_repo": "caiotheodoro/plumb-blended",
+      "revision": "dd08241ddefffdecc60af5adcf5ed04fbc2f588e",
+      "weight_files": [
+        {
+          "path": "adapters.safetensors",
+          "sha256": "1c00b1ea9c49ff3ac1577b6dfc40bb07bd6e1c850b98c81a3f36b908986e4d37",
+          "size_bytes": 39870300
+        }
+      ]
+    }
+  ],
+  "unresolved": [
+    {
+      "arm": "7b_extract_round3",
+      "exact_blocker": "No public Hugging Face model repository for the Round 3 7B extract adapter is named in the repository or returned by the public author/model metadata query; docs/ROUND3_RESULTS.json identifies only the local path /home/ubuntu/sft-extract-view-fixed/final. Therefore no Hub repo, immutable revision, or weight sha256 can honestly be recorded."
+    }
+  ],
+  "rescore_blocker": "Pin metadata alone does not authorize or execute inference. path-a-rescore still requires owner-approved Apple-silicon MLX execution and cannot be part of Linux CI."
+}

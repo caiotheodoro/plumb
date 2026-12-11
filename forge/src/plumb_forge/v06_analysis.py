@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import math
 import random
+from functools import partial
 from collections import defaultdict
 from math import comb
 
-from .score import verdict_correct
+from .stats import hierarchical_bootstrap_diff, holm_fixed_width
+
+
+holm4 = partial(holm_fixed_width, width=4)
 
 
 def one_sided_mcnemar_p(b: int, c: int) -> float:
@@ -70,40 +74,6 @@ def exact_power_mcnemar(n: int, p10: float, p01: float, alpha: float = 0.025) ->
     return power
 
 
-def hierarchical_bootstrap_diff(rows_model: list[dict], rows_control: list[dict],
-                                metric: str = "severity", resamples: int = 10000,
-                                seed: int = 11) -> dict:
-    """Resample generator seeds, then tasks within seeds; frozen seed."""
-    rng = random.Random(seed)
-    by_seed_m = defaultdict(list)
-    by_seed_c = defaultdict(list)
-    for rm, rc in zip(rows_model, rows_control):
-        by_seed_m[rm["seed"]].append(rm)
-        by_seed_c[rc["seed"]].append(rc)
-    seeds = sorted(by_seed_m)
-    vals = []
-    def rowval(r):
-        if metric == "severity":
-            return r["caught"] / r["total"] if r["total"] else 1.0
-        if metric == "verdict":
-            return verdict_correct(r)
-        if metric == "located":
-            return r["located_caught"] / r["total"] if r["total"] else 1.0
-        raise ValueError(metric)
-    for _ in range(resamples):
-        dm = dc = n = 0.0
-        for s in (rng.choice(seeds) for _ in seeds):
-            lm = by_seed_m[s]
-            lc = by_seed_c[s]
-            for k in range(len(lm)):
-                j = rng.randrange(len(lm))
-                dm += rowval(lm[j])
-                dc += rowval(lc[j])
-                n += 1
-        vals.append((dm - dc) / n if n else 0.0)
-    vals.sort()
-    return {"mean": sum(vals) / len(vals), "ci95": [vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1]],
-            "resamples": resamples, "clustering": "seed then task hierarchical bootstrap"}
 
 
 def randomized_shuffle_p(rows_model: list[dict], permutations: int = 10000, seed: int = 11) -> dict:
@@ -142,15 +112,6 @@ def randomized_shuffle_p(rows_model: list[dict], permutations: int = 10000, seed
             "permutations": permutations, "correction": "finite Monte Carlo +1"}
 
 
-def holm4(pvals: dict[str, float]) -> dict[str, float]:
-    items = sorted(pvals.items(), key=lambda z: z[1])
-    out = {}
-    running = 0.0
-    for rank, (name, p) in enumerate(items):
-        val = min(1.0, (4 - rank) * p)
-        running = max(running, val)
-        out[name] = running
-    return out
 
 
 def verdict_from_evidence(evidence: dict) -> str:

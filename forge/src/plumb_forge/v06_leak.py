@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .schema import ExceptionType, Task
+from .stats import holm as holm_adjust
 from .v06_spec import DIRECT_EVIDENCE_EXEMPTIONS, LEAK_BOUND, NUISANCE_FIELDS
 
 
@@ -240,16 +241,6 @@ def exact_signflip_positive(values: list[float]) -> dict:
             "assignments": total, "exact_under": "sign symmetry/exchangeability", "finite_correction": "none; full enumeration includes the observed assignment"}
 
 
-def holm_adjust(pvals: dict[str, float]) -> dict[str, float]:
-    items = sorted(pvals.items(), key=lambda z: z[1])
-    m = len(items)
-    adj = {}
-    running = 0.0
-    for rank, (name, p) in enumerate(items):
-        val = min(1.0, (m - rank) * p)
-        running = max(running, val)
-        adj[name] = running
-    return adj
 
 
 def _audit_one_class(args) -> tuple[str, dict, float | None, float | None, bool]:

@@ -70,18 +70,16 @@ jobs:
 
   artifacts-are-fresh:
     # Committed result files must equal a fresh run. No model, no network
-    # beyond package install. Linux and macOS both run the one-command path.
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    # beyond package install. macOS is deliberately absent: the immutable
+    # frozen v0.6 renderer contains Linux font paths, so a native macOS lane
+    # would be wired failure rather than reproduction evidence (R51).
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
-      # Artifact freshness is platform-neutral and must not use native host
-      # OCR as evidence. Native macOS/Homebrew OCR is explicitly unsupported;
-      # parser regression uses provenance-carrying fixtures instead.
+      # Artifact freshness is deterministic on this supported Ubuntu lane
+      # and must not use native host OCR as evidence. Native macOS/Homebrew OCR
+      # is explicitly unsupported; parser regression uses provenance-carrying fixtures instead.
       - run: make reproduce

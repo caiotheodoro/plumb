@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 from plumb_forge.schema import HISTORICAL_EXCEPTION_TYPES, Exception_, Task, Verdict
 from plumb_forge.score import score_predictions, summarize
-from plumb_forge.stats import seed_task_bootstrap_interval
+from plumb_forge.stats import bootstrap_rng, seed_task_bootstrap_interval
 from plumb_forge.verify import _SEV
 from plumb_forge.version import BENCHMARK_VERSION, POSITION_TWIN_VERSION
 
@@ -51,10 +51,6 @@ def score_masks(tasks: list[Task], masks: list[int]) -> list[dict]:
     return [score_predictions(t.expected, mask_to_verdict(m))
             for t, m in zip(tasks, masks, strict=False)]
 
-
-def _ci(x) -> list[float]:
-    return [round(float(np.percentile(x, 2.5)), 4),
-            round(float(np.percentile(x, 97.5)), 4)]
 
 
 def _r(x) -> float:
@@ -87,7 +83,7 @@ def aggregate(tasks: dict[str, list[Task]], runs: dict, data: dict,
               floors_json: dict,
               legacy_vacuous_precision: bool = False) -> dict:
     """`tasks` maps version -> task list (gold already verified)."""
-    rng = np.random.default_rng(BOOT_SEED)
+    rng = bootstrap_rng(BOOT_SEED)
     n = len(tasks[BENCHMARK_VERSION])
     gold_masks = {v: np.array([verdict_to_mask(t.expected) for t in tasks[v]])
                   for v in VERSIONS}

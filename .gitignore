@@ -23,6 +23,10 @@ runs/
 !docs/artifacts/lm_thread_check/*.jsonl
 !docs/artifacts/lm_pilot/*.jsonl
 
+# pinned public adapter metadata is evidence documentation, not weights
+!docs/artifacts/adapters/
+!docs/artifacts/adapters/MANIFEST.json
+
 # cloud secrets
 *.tok
 credentials.json

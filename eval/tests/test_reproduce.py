@@ -35,13 +35,26 @@ def test_pinned_tool_and_runtime_versions():
     assert "2.15.0+cpu" in trained
     assert "llama-cpp-python 0.3.38" in lm
     assert "torch==2.15.0+cpu" in model_pyproject
+    assert "torch==2.15.0+cpu" in eval_pyproject
     assert "llama-cpp-python==0.3.38" in eval_pyproject
     assert "ruff==0.17.6" in eval_pyproject and "mypy==2.4.1" in eval_pyproject
+    eval_lock = (ROOT / "eval" / "uv.lock").read_text()
+    assert 'name = "llama-cpp-python"\nversion = "0.3.38"' in eval_lock
+    assert 'name = "mypy"\nversion = "2.4.1"' in eval_lock
+    assert 'name = "ruff"\nversion = "0.17.6"' in eval_lock
+    assert 'name = "torch"\nversion = "2.15.0+cpu"' in eval_lock
+    for package in ("forge", "model", "eval", "curriculum"):
+        locked = subprocess.run(
+            ["uv", "lock", "--check"], cwd=ROOT / package, capture_output=True, text=True
+        )
+        assert locked.returncode == 0, (package, locked.stderr, locked.stdout)
 
 
-def test_ci_reproduce_matrix_covers_ubuntu_and_macos():
+def test_ci_reproduce_lane_is_honestly_scoped_to_ubuntu():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
-    assert "ubuntu-latest" in ci and "macos-latest" in ci
+    assert "ubuntu-latest" in ci
+    assert "macos-latest" not in ci
+    assert "Linux font paths" in ci
     assert "make reproduce" in ci
 
 
@@ -63,4 +76,5 @@ def test_reproduce_covers_every_check_target():
     future_measurement_checks = {"v07-check"}
     assert targets <= checks | external | {"status-check"} | future_measurement_checks
     assert "status-check" not in checks  # reproduce adds it after CHECKS
+    assert "v06-evidence-verify" in checks
     assert not external & checks
