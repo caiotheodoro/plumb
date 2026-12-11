@@ -2947,9 +2947,8 @@ For a predictor P on a file of n tasks:
 
 ## R48. PLUMB-V07-CONFIRM autonomous prefreeze harness (harness-only)
 
-Date: 2026-12-11.
-
-Status: pre-measurement harness and governance only. No v0.7 evaluation seed artifact, generated evaluation row, training output, pilot reading, raw completion, paired analysis, measurement card, or result exists or is created by this entry. The stopped v0.6 scan-packet family remains terminal frozen evidence and is not rerun, revived, or rewritten. CONTRACTS.md, benchmark golds, existing frozen evidence, and prior decision text are unchanged.
+- Date: 2026-12-11.
+- Status: pre-measurement harness and governance only. No v0.7 evaluation seed artifact, generated evaluation row, training output, pilot reading, raw completion, paired analysis, measurement card, or result exists or is created by this entry. The stopped v0.6 scan-packet family remains terminal frozen evidence and is not rerun, revived, or rewritten. CONTRACTS.md, benchmark golds, existing frozen evidence, and prior decision text are unchanged.
 
 Decision:
 
@@ -2962,3 +2961,19 @@ Decision:
 Explicit blockers unchanged and owner-controlled: the next free protocol-freeze decision number and its entry, an actual P0 pilot on authorized AWS train-split data, the owner instance-hours cap, final verification/pinning of external model and Ornith revisions, committing the freeze payload, creating and pushing annotated tag `v07-freeze`, deriving production seeds, generating production data, AWS training/inference, copying raw-completion archives back, and only then report/status/figure work. No push, tag, upload, AWS action, training, inference, or measurement is authorized by this entry.
 
 Reversal or amendment: only a new dated decision entry before affected outcomes are inspected. A change after the eventual freeze is a deviation entry, never an edit to the freeze entry.
+
+## R49. v0.7 prefreeze harness authentication correction (harness-only)
+
+- Date: 2026-12-11.
+- Status: pre-measurement harness correction only. No v0.7 evaluation seed artifact, generated evaluation row, training output, pilot reading, raw completion, paired analysis, measurement card, or result exists or is created by this entry. R48's append-only substance is unchanged; only its Date/Status bullets were formatted so the generated index can parse metadata. The stopped v0.6 scan-packet family remains terminal frozen evidence and is not rerun, revived, or rewritten.
+- Decision: correct the rejected R48 harness boundary before any freeze or run:
+
+1. Downstream `data`, `floors`, and `report` input loading must authenticate the seeds artifact against the freeze's exact seed-rule hash and tag, verify the local and origin annotated tag object SHA exactly as well as the peeled commit, compare the supplied freeze bytes with the freeze blob at the tag target, and re-derive all evaluation/train seed triples from that commit. Handwritten or nonmatching seeds are hard errors.
+2. Manifest verification compares exact evidence key sets in both directions and exact digest/byte metadata; missing files, extra nonexistent entries, and absent raw archives are errors. Every admitted row must name raw output evidence, and the named member must exist exactly once in a raw tar.xz archive, hash exactly, and contain one raw output per authenticated evaluation task in exact task order.
+3. v0.7 `--train-file` mode requires the post-freeze seeds/data digest artifact, the canonical train-tab file, and exactly canonical eval-0 through eval-4 inputs whose byte/count/signature/image digests match that artifact. Emitted tabular row and `_training.json` metadata carry the train-file and seeds digests, and downstream row validation checks them. The text evaluation entry point likewise requires exact authenticated evaluation inputs before inference.
+4. Pilot artifacts require provenance fields and enforce parse rate in [0, 1], non-negative across-seed SD, and non-negative throughput; freeze payload readings enforce the same ranges.
+5. Committed adversarial tests cover handwritten seeds, exact tag-object substitution, rows without archived raw evidence, tampered raw bytes, dynamic/one-way manifest bypasses, impossible pilot values, wrong train/eval inputs, strict row training/evaluation digests, and a small synthetic in-memory `analyze` smoke fixture. These are validation fixtures only, not measurements.
+
+Explicit blockers remain unchanged and owner-controlled: the protocol-freeze decision entry, an actual P0 pilot on authorized AWS train-split data, the owner instance-hours cap, final external pin confirmation, committing the freeze payload, creating and pushing annotated tag `v07-freeze`, deriving production seeds, generating production data, AWS training/inference, copying raw-completion archives back, and only then report/status/figure work. No push, tag, upload, AWS action, training, inference, or measurement is authorized by this entry.
+
+- Reversal or amendment: only a new dated decision entry before affected outcomes are inspected. A change after the eventual freeze is a deviation entry, never an edit to the freeze entry.

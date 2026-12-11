@@ -123,3 +123,29 @@ def test_hf_recipe_surface_is_the_frozen_cuda_recipe():
     assert eval_module.EVAL_RECIPE["max_new_tokens"] == 300
     assert "layers_to_transform" in (CURRICULUM_ROOT / "scripts" / "hf_train_text.py").read_text()
     assert "do_sample=False" in (CURRICULUM_ROOT / "scripts" / "hf_eval_text.py").read_text()
+
+
+def test_hf_eval_input_authentication_rejects_wrong_or_unauthenticated_files(tmp_path):
+    import json
+    module = _load_script("hf_eval_text.py")
+    data = tmp_path / "data"
+    data.mkdir()
+    paths = []
+    files = {}
+    for i in range(5):
+        path = data / f"eval-{i}.jsonl"
+        path.write_text('{"task": 1}\n')
+        paths.append(str(path))
+        files[path.name] = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "n": 1}
+    seeds = tmp_path / "seeds.json"
+    seeds.write_text(json.dumps({"schema": "plumb.v07_seeds/1", "benchmark_version": "0.7", "files": files}))
+    records = module.authenticate_eval_files(paths, str(seeds))
+    assert len(records) == 5 and records[0]["sha256"] == files["eval-0.jsonl"]["sha256"]
+
+    (data / "eval-0.jsonl").write_text('{"task": 1}\n{"task": 2}\n')
+    with pytest.raises(ValueError, match="not the authenticated post-freeze"):
+        module.authenticate_eval_files(paths, str(seeds))
+    with pytest.raises(ValueError, match="canonical order"):
+        module.authenticate_eval_files(list(reversed(paths)), str(seeds))
+    with pytest.raises(ValueError, match="--seeds-file is required"):
+        module.authenticate_eval_files(paths, None)

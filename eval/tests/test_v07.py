@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -11,6 +14,48 @@ from plumb_forge.generate import benchmark_tasks
 from plumb_eval import v07
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def pilot_fixture(**updates):
+    pilot = {
+        "schema": "plumb.v07_pilot/1",
+        "partition": "train",
+        "seeds": dict(v07.PILOT_SEEDS),
+        "training_seeds_completed": [0, 1, 2],
+        "parse_rate": 1.0,
+        "across_seed_sd_verdict_accuracy": 0.0,
+        "tasks_per_second": 1.0,
+        "provenance": {
+            "instance_type": "g5.xlarge",
+            "training_command": "uv run python scripts/hf_train_text.py --print-config",
+            "evaluation_command": "uv run python scripts/hf_eval_text.py --print-config",
+            "completed_at_utc": "2026-12-11T00:00:00+00:00",
+        },
+    }
+    pilot.update(updates)
+    return pilot
+
+
+def add_raw_link(row: dict, arm: str, seed: int, tasks, members: dict[str, bytes]) -> dict:
+    name = f"{arm}-seed{seed}.raw.jsonl"
+    payload = "".join(
+        json.dumps({"task_id": t.task_id, "raw_completion": "[]"}, separators=(",", ":")) + "\n"
+        for t in tasks
+    ).encode()
+    members[name] = payload
+    row["raw_completions_file"] = name
+    row["raw_completions_sha256"] = hashlib.sha256(payload).hexdigest()
+    return row
+
+
+def write_raw_archive(rows_root: Path, members: dict[str, bytes]) -> None:
+    raw_dir = rows_root.parent / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(raw_dir / "evidence.tar.xz", "w:xz") as tf:
+        for name, payload in sorted(members.items()):
+            info = tarfile.TarInfo(name)
+            info.size = len(payload)
+            tf.addfile(info, io.BytesIO(payload))
 
 
 def test_seed_rule_is_deterministic_and_avoids_reserved():
@@ -109,15 +154,9 @@ def test_draft_payload_is_complete_but_invalid_until_owner_and_pilot_inputs():
 
 
 def test_cli_freeze_accepts_only_owner_completed_payload_with_matching_pilot(tmp_path):
-    pilot = {
-        "schema": "plumb.v07_pilot/1",
-        "partition": "train",
-        "seeds": dict(v07.PILOT_SEEDS),
-        "training_seeds_completed": [0, 1, 2],
-        "parse_rate": 0.99,
-        "across_seed_sd_verdict_accuracy": 0.001,
-        "tasks_per_second": 2.0,
-    }
+    pilot = pilot_fixture(
+        parse_rate=0.99, across_seed_sd_verdict_accuracy=0.001, tasks_per_second=2.0,
+    )
     pilot_path = tmp_path / "pilot.json"
     pilot_path.write_text(json.dumps(pilot))
     payload = v07.draft_freeze_payload()
@@ -161,11 +200,7 @@ def test_text_seed_count_pilot_override_is_fail_closed():
 
 
 def test_cli_freeze_refuses_blank_owner_cap_even_with_pilot(tmp_path):
-    pilot = {
-        "schema": "plumb.v07_pilot/1", "partition": "train", "seeds": dict(v07.PILOT_SEEDS),
-        "training_seeds_completed": [0, 1, 2], "parse_rate": 1.0,
-        "across_seed_sd_verdict_accuracy": 0.0, "tasks_per_second": 1.0,
-    }
+    pilot = pilot_fixture()
     pilot_path = tmp_path / "pilot.json"
     pilot_path.write_text(json.dumps(pilot))
     payload = v07.draft_freeze_payload()
@@ -226,6 +261,8 @@ def test_run_row_validation_rejects_fabricated_or_misaligned_predictions():
         "benchmark_version": "0.7",
         "task_ids_sha256": v07.task_ids_sha256(tasks),
         "pred": [[], None],
+        "raw_completions_file": "text-hs-223-seed0.raw.jsonl",
+        "raw_completions_sha256": "0" * 64,
     }
     assert v07.validate_run_row(good, arm="text-hs-223", seed=0, tasks=tasks) == []
     bad = dict(good, pred=[[]])
@@ -245,7 +282,7 @@ def test_tiny_data_generation_is_deterministic_authenticated_and_gated(tmp_path)
     commit = "0123456789abcdef0123456789abcdef01234567"
     seed_obj = v07.seeds_for_commit(commit)
     seed_obj.update({"schema": v07.SEEDS_SCHEMA, "benchmark_version": "0.7",
-                     "tag": "test-fixture", "files": {}})
+                     "tag": "test-fixture", "seed_rule_sha256": v07.sha256_text(v07.SEED_RULE_TEXT), "files": {}})
     specs = benchmark_tasks(30000, 58, 30301, cue_seed=30401, cue_version="0.5", render_image=False)
     data_dir = tmp_path / "data"
     updated, meta = v07.generate_data(
@@ -270,6 +307,7 @@ def test_manifest_detects_missing_and_stale_row_digests(tmp_path):
     rows.mkdir(parents=True)
     row_file = rows / "seed0.json"
     row_file.write_text(json.dumps({"fixture": True}))
+    write_raw_archive(tmp_path / "rows", {})
     manifest = v07.build_manifest(tmp_path / "rows")
     assert manifest["files"]["rows/text-hs-223/seed0.json"]["sha256"] == v07.sha256_file(row_file)
     mpath = tmp_path / "MANIFEST.json"
@@ -279,12 +317,51 @@ def test_manifest_detects_missing_and_stale_row_digests(tmp_path):
     assert v07.verify_manifest(mpath, tmp_path / "rows")
 
 
+def test_manifest_rejects_dynamic_one_way_key_set_bypasses(tmp_path):
+    rows = tmp_path / "rows" / "text-hs-223"
+    rows.mkdir(parents=True)
+    row_file = rows / "seed0.json"
+    row_file.write_text(json.dumps({"fixture": True}))
+    write_raw_archive(tmp_path / "rows", {})
+    manifest = v07.build_manifest(tmp_path / "rows")
+    mpath = tmp_path / "MANIFEST.json"
+    mpath.write_text(json.dumps(manifest))
+    assert v07.verify_manifest(mpath, tmp_path / "rows") == []
+
+    row_file.unlink()
+    errors = v07.verify_manifest(mpath, tmp_path / "rows")
+    assert any("keys absent on disk" in e for e in errors)
+
+    row_file.write_text(json.dumps({"fixture": True}))
+    dropped = json.loads(json.dumps(manifest))
+    dropped["files"].pop("rows/text-hs-223/seed0.json")
+    mpath.write_text(json.dumps(dropped))
+    errors = v07.verify_manifest(mpath, tmp_path / "rows")
+    assert any("missing present evidence keys" in e for e in errors)
+
+    forged = json.loads(json.dumps(manifest))
+    forged["files"]["raw/nonexistent.tar.xz"] = {"sha256": "0" * 64, "bytes": 1}
+    mpath.write_text(json.dumps(forged))
+    errors = v07.verify_manifest(mpath, tmp_path / "rows")
+    assert any("keys absent on disk" in e for e in errors)
+
+
 def test_every_registered_run_present_or_logged(tmp_path):
     tasks = benchmark_tasks(991, 2, 992, cue_seed=993, cue_version="0.7", render_image=False)
     freeze = {"arms": {"seed_counts": dict(v07.ARM_SEED_COUNTS)}, "deviations": []}
     rows_root = tmp_path / "rows"
     pred = [[], None]
     digest = v07.task_ids_sha256(tasks)
+    raw_members: dict[str, bytes] = {}
+    seeds_sha = "3" * 64
+    file_meta = {
+        **{f"eval-{i}.jsonl": {"sha256": hashlib.sha256(f"eval{i}".encode()).hexdigest(), "n": 1} for i in range(5)},
+        "train-tab.jsonl": {"sha256": "a" * 64, "n": 1},
+    }
+    eval_records = [
+        {"path": f"/fixture/eval-{i}.jsonl", "sha256": file_meta[f"eval-{i}.jsonl"]["sha256"], "n": 1}
+        for i in range(5)
+    ]
     for arm in tuple(v07.PRIMARY_ARMS) + tuple(v07.SECONDARY_ARMS):
         nseed = int(freeze["arms"]["seed_counts"][arm])
         # In this fixture three text seeds are complete and seeds 3-4 are the
@@ -295,10 +372,35 @@ def test_every_registered_run_present_or_logged(tmp_path):
                 continue
             d = rows_root / arm
             d.mkdir(parents=True, exist_ok=True)
-            (d / f"seed{seed}.json").write_text(json.dumps({
+            row = add_raw_link({
                 "schema": v07.ROWS_SCHEMA, "arm": arm, "seed": seed,
                 "benchmark_version": "0.7", "task_ids_sha256": digest, "pred": pred,
-            }))
+                "eval_files": eval_records,
+            }, arm, seed, tasks, raw_members)
+            if arm.startswith("tab-"):
+                arch = arm.removeprefix("tab-")
+                row["training"] = {
+                    "arch": arch, "train_file": "train-tab.jsonl",
+                    "train_file_sha256": file_meta["train-tab.jsonl"]["sha256"], "seeds_sha256": seeds_sha,
+                }
+                training_meta = {
+                    "arm": arm, "arch": arch, "train_file": "train-tab.jsonl",
+                    "train_file_sha256": file_meta["train-tab.jsonl"]["sha256"], "seeds_sha256": seeds_sha,
+                    "eval_files": eval_records, "runs": [{"seed": seed}],
+                }
+                (d / "_training.json").write_text(json.dumps(training_meta))
+            else:
+                row.update({
+                    "base_repo": v07.TEXT_RECIPE["base_model_repo"],
+                    "base_revision": v07.TEXT_RECIPE["base_model_revision"],
+                    "adapter": f"fixture-adapters/{arm}/seed{seed}",
+                    "recipe": {
+                        "decoding": "greedy", "max_new_tokens": 300,
+                        "system_prompt_sha256": v07.TEXT_RECIPE["system_prompt_sha256"],
+                    },
+                })
+            (d / f"seed{seed}.json").write_text(json.dumps(row))
+    write_raw_archive(rows_root, raw_members)
     with pytest.raises(FileNotFoundError, match="no dated deviation names it"):
         v07.load_registered_rows(rows_root, freeze, tasks)
     decisions = (
@@ -312,7 +414,10 @@ def test_every_registered_run_present_or_logged(tmp_path):
         for arm in tuple(v07.PRIMARY_ARMS) + tuple(v07.SECONDARY_ARMS) if arm.startswith("text-")
         for seed in (3, 4)
     )
-    rows, meta = v07.load_registered_rows(rows_root, freeze, tasks, decisions_text=decisions, return_meta=True)
+    rows, meta = v07.load_registered_rows(
+        rows_root, freeze, tasks, decisions_text=decisions, return_meta=True,
+        file_meta=file_meta, seeds_sha256=seeds_sha,
+    )
     assert len(rows["text-hs-223"]) == 3
     extra = rows_root / "tab-nopos" / "seed99.json"
     extra.write_text((rows_root / "tab-nopos" / "seed0.json").read_text())
@@ -321,6 +426,15 @@ def test_every_registered_run_present_or_logged(tmp_path):
     extra.unlink()
     assert len(rows["tab-nopos"]) == 9
     assert {"arm": "tab-nopos", "seed": 9} in meta["logged_missing"]
+    sidecar = rows_root / "tab-nopos" / "_training.json"
+    sidecar_bytes = sidecar.read_bytes()
+    sidecar.unlink()
+    with pytest.raises(FileNotFoundError, match="training metadata"):
+        v07.load_registered_rows(
+            rows_root, freeze, tasks, decisions_text=decisions,
+            file_meta=file_meta, seeds_sha256=seeds_sha,
+        )
+    sidecar.write_bytes(sidecar_bytes)
     # If an entire text primary drops below three complete seeds, only an
     # explicit incomplete-arm decision lets the reduced family proceed.
     import shutil
@@ -330,7 +444,7 @@ def test_every_registered_run_present_or_logged(tmp_path):
     rows2, meta2 = v07.load_registered_rows(
         rows_root, freeze, tasks,
         decisions_text=decisions + "\ntext-hs-223 seed 0, seed 1 and seed 2 are absent; text-hs-223 is incomplete; Holm is rerun on remaining primary arms.\n",
-        return_meta=True,
+        return_meta=True, file_meta=file_meta, seeds_sha256=seeds_sha,
     )
     assert "text-hs-223" not in rows2
     assert meta2["incomplete_arms"] == ["text-hs-223"]

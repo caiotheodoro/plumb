@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -52,38 +51,8 @@ def _load_json(path: Path):
 
 
 def _verify_pushed_annotated_tag(tag: str) -> str:
-    """Return the tag target commit, or raise unless origin shows that tag."""
-    try:
-        kind = subprocess.check_output(["git", "cat-file", "-t", tag], text=True, stderr=subprocess.DEVNULL).strip()
-        commit = subprocess.check_output(["git", "rev-list", "-n", "1", tag], text=True).strip()
-    except subprocess.CalledProcessError as exc:
-        raise ValueError(f"cannot resolve local annotated tag {tag!r}") from exc
-    if kind != "tag":
-        raise ValueError(f"{tag!r} is not an annotated tag object")
-    try:
-        remote = subprocess.check_output(
-            ["git", "ls-remote", "--tags", "origin", tag], text=True, stderr=subprocess.DEVNULL,
-        )
-    except subprocess.CalledProcessError as exc:
-        raise ValueError(f"cannot verify pushed tag {tag!r} on origin") from exc
-    peeled = None
-    lightweight = None
-    for line in remote.splitlines():
-        sha, ref = line.split("\t", 1)
-        if ref == f"refs/tags/{tag}":
-            lightweight = sha
-        if ref == f"refs/tags/{tag}^{{}}":
-            peeled = sha
-    if peeled != commit or lightweight is None:
-        raise ValueError(f"origin does not show annotated tag {tag!r} peeling to {commit}")
-    try:
-        subprocess.check_output(
-            ["git", "cat-file", "-e", f"{commit}:artifacts/v07/freeze.json"],
-            text=True, stderr=subprocess.DEVNULL,
-        )
-    except subprocess.CalledProcessError as exc:
-        raise ValueError(f"tag target {commit} does not contain artifacts/v07/freeze.json") from exc
-    return commit
+    """Return the exact pushed annotated-tag target commit for this repository."""
+    return v07.verify_pushed_annotated_tag(tag, ROOT)
 
 
 def cmd_draft(o) -> int:
@@ -145,11 +114,10 @@ def _load_freeze_and_seeds(freeze_path: Path, seeds_path: Path):
         raise ValueError(f"freeze artifact {freeze_path} is absent")
     if not seeds_path.exists():
         raise ValueError(f"seeds artifact {seeds_path} is absent")
-    freeze = _load_json(freeze_path)
+    freeze_bytes = freeze_path.read_bytes()
+    freeze = json.loads(freeze_bytes)
     seed_obj = _load_json(seeds_path)
-    errors = v07.validate_freeze_payload(freeze) + v07.validate_seeds_payload(seed_obj)
-    if errors:
-        raise ValueError("; ".join(errors))
+    v07.authenticate_seed_artifact(freeze, seed_obj, ROOT, freeze_bytes=freeze_bytes)
     return freeze, seed_obj
 
 
@@ -190,7 +158,8 @@ def _load_report_inputs(o):
     decisions_path = ROOT / "docs" / "DECISIONS.md"
     decisions_text = decisions_path.read_text() if decisions_path.exists() else ""
     rows, row_meta = v07.load_registered_rows(
-        Path(o.rows_root), freeze, all_tasks, decisions_text=decisions_text, return_meta=True
+        Path(o.rows_root), freeze, all_tasks, decisions_text=decisions_text, return_meta=True,
+        file_meta=seed_obj.get("files", {}), seeds_sha256=v07.sha256_file(o.seeds),
     )
     manifest_errors = v07.verify_manifest(Path(o.manifest), Path(o.rows_root))
     if manifest_errors:

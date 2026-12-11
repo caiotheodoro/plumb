@@ -10,12 +10,15 @@ completion, paired analysis, or result exists in this branch.
 - `eval/plumb_eval/v07.py` implements deterministic seed derivation, reserved
   seed avoidance, power arithmetic, Ornith-spec re-draws from caller-supplied
   spec objects, the owner-fillable freeze payload draft, pilot validation,
-  generated-data authentication, row validation, manifest verification, floor
-  construction, and the registered report computation.
+  generated-data authentication, row validation, exact raw-evidence/archive
+  linkage, exact-set manifest verification, floor construction, and the
+  registered report computation.
 - `eval/scripts/v07.py` exposes `draft`, `freeze`, `seeds`, `data`, `floors`,
   `report`, `report --check`, and `manifest`. Before owner/AWS/tag inputs exist
   these commands fail closed. `seeds` requires an annotated tag visible on
-  origin; a local lookalike tag is insufficient.
+  origin; downstream input loading re-verifies the exact local/origin tag
+  object, peeled commit, freeze blob bytes, seed-rule hash, and re-derived
+  seed triples rather than trusting the seeds JSON.
 - `curriculum/scripts/hf_train_text.py` and `curriculum/scripts/hf_eval_text.py`
   are lazy-import CUDA implementations of the frozen text recipe surface. They
   are real AWS entry points, not skeleton measurements, and were not executed
@@ -23,7 +26,10 @@ completion, paired analysis, or result exists in this branch.
   `cuda` extra so validation hosts install no CUDA stack.
 - `eval/scripts/trained_baseline.py train` supports mutually exclusive
   `--train-file`/`--out-dir` v0.7 row production without altering the legacy
-  R8 cells.
+  R8 cells. Train-file mode requires the post-freeze seeds/data artifact and
+  canonical train/evaluation files whose digests match it; emitted row and
+  training metadata carry those digests. Text evaluation likewise requires
+  the exact authenticated evaluation inputs before inference.
 - `Makefile` has explicit `v07-*` targets. They are intentionally outside the
   default artifact freshness `CHECKS` while no post-freeze evidence exists.
 
@@ -65,6 +71,15 @@ incomplete and leaves a family only through a dated deviation.
 
 Contamination gate: every train/evaluation pair must read zero exact and zero
 near-duplicate rows before any trained row is reported.
+
+Evidence boundary: the report path admits no row without generation-side raw
+output evidence. The raw member must exist exactly once in a raw tar.xz
+archive, hash exactly as named in the row, and contain one raw output per
+authenticated evaluation task in order. Manifest verification is exact-set in
+both directions; deletion or fabrication of an evidence key is an error.
+Pilot validation enforces numeric ranges and provenance fields, but those
+fields are only malformed-input validation: they do not by themselves prove
+AWS execution.
 
 ## Explicit blockers before any real freeze or run
 

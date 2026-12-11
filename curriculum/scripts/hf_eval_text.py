@@ -62,6 +62,27 @@ def parsed_exception_spec(verdict) -> list[list[str]] | None:
     return [[e.type.value, e.severity.value, e.line] for e in verdict.exceptions]
 
 
+def authenticate_eval_files(paths: list[str], seeds_file: str | None) -> list[dict[str, Any]]:
+    """Authenticate exact post-freeze evaluation inputs before inference."""
+    if not seeds_file:
+        raise ValueError("--seeds-file is required so evaluation inputs are authenticated post-freeze artifacts")
+    spath = Path(seeds_file)
+    seed_obj = json.loads(spath.read_text())
+    files = seed_obj.get("files", {})
+    canonical = [f"eval-{i}.jsonl" for i in range(5)]
+    if [Path(p).name for p in paths] != canonical:
+        raise ValueError("evaluation inputs must be exactly eval-0.jsonl through eval-4.jsonl in canonical order")
+    records = []
+    for name, raw in zip(canonical, paths, strict=True):
+        path = Path(raw)
+        got = {"sha256": _sha256_file(path), "n": sum(1 for line in path.read_text().splitlines() if line.strip())}
+        want = files.get(name, {})
+        if got["sha256"] != want.get("sha256") or got["n"] != want.get("n"):
+            raise ValueError(f"{path} is not the authenticated post-freeze {name} recorded in the seeds artifact")
+        records.append({"path": str(path), **got})
+    return records
+
+
 def evaluate(opts: argparse.Namespace) -> dict[str, Any]:
     """Run greedy inference and write rows plus verbatim completions."""
     import torch
@@ -74,6 +95,7 @@ def evaluate(opts: argparse.Namespace) -> dict[str, Any]:
 
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable; the v0.7 eval recipe runs only on the authorized AWS GPU host")
+    eval_file_records = authenticate_eval_files(list(opts.eval_file), getattr(opts, "seeds_file", None))
     tasks = load_forge_tasks(list(opts.eval_file))
     tokenizer = AutoTokenizer.from_pretrained(opts.base_repo, revision=opts.base_revision, trust_remote_code=True)
     for attr in ("has_thinking", "enable_thinking"):
@@ -87,7 +109,7 @@ def evaluate(opts: argparse.Namespace) -> dict[str, Any]:
     model = PeftModel.from_pretrained(model, opts.adapter)
     model.cuda().eval()
 
-    raw_path = Path(opts.raw_out or (str(opts.out) + ".raw.jsonl"))
+    raw_path = Path(opts.raw_out) if opts.raw_out else Path(opts.out).parent / f"{opts.arm}-seed{opts.seed}.raw.jsonl"
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     pred_specs: list[Any] = []
     score_rows: list[dict[str, float]] = []
@@ -133,7 +155,7 @@ def evaluate(opts: argparse.Namespace) -> dict[str, Any]:
         "benchmark_version": "0.7",
         "task_ids_sha256": task_ids_sha256(tasks),
         "pred": pred_specs,
-        "eval_files": [{"path": str(p), "sha256": _sha256_file(Path(p))} for p in opts.eval_file],
+        "eval_files": eval_file_records,
         "raw_completions_file": raw_path.name,
         "raw_completions_sha256": _sha256_file(raw_path),
         "metrics_at_generation_time": {k: v for k, v in metrics.items()},
@@ -159,7 +181,8 @@ def main() -> int:
     ap.add_argument("--base-revision")
     ap.add_argument("--adapter")
     ap.add_argument("--eval-file", nargs="+",
-                    help="one or more forge v0.7 Task JSONL files; concatenated in the order given")
+                    help="exactly eval-0.jsonl through eval-4.jsonl in canonical order")
+    ap.add_argument("--seeds-file", help="authenticated post-freeze v0.7 seeds/data digest artifact")
     ap.add_argument("--arm")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--out")
@@ -173,7 +196,7 @@ def main() -> int:
     missing = [
         name for name, value in {
             "base-revision": o.base_revision, "adapter": o.adapter, "eval-file": o.eval_file,
-            "arm": o.arm, "seed": o.seed, "out": o.out,
+            "arm": o.arm, "seed": o.seed, "out": o.out, "seeds-file": o.seeds_file,
         }.items() if value in (None, "", [])
     ]
     if missing:

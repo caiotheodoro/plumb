@@ -13,6 +13,7 @@ import math
 import random
 import subprocess
 from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 from plumb_forge.generate import task as generate_task
@@ -439,12 +440,30 @@ def validate_pilot_artifact(obj: Mapping[str, Any]) -> list[str]:
         errors.append("pilot partition must be train")
     if obj.get("seeds") != PILOT_SEEDS:
         errors.append("pilot seeds differ from the committed PILOT_SEEDS")
-    for key in ("parse_rate", "across_seed_sd_verdict_accuracy", "tasks_per_second"):
+    numeric = {
+        "parse_rate": (0.0, 1.0),
+        "across_seed_sd_verdict_accuracy": (0.0, None),
+        "tasks_per_second": (0.0, None),
+    }
+    for key, (lo, hi) in numeric.items():
         v = obj.get(key)
         if not isinstance(v, (int, float)) or not math.isfinite(float(v)):
             errors.append(f"pilot {key} is absent or non-finite")
+            continue
+        x = float(v)
+        if x < lo or (hi is not None and x > hi):
+            errors.append(f"pilot {key} is outside its valid range")
     if obj.get("training_seeds_completed") != [0, 1, 2]:
         errors.append("pilot requires exactly three completed training seeds [0, 1, 2]")
+    prov = obj.get("provenance")
+    if not isinstance(prov, Mapping):
+        errors.append("pilot provenance object is required")
+    else:
+        for key in ("instance_type", "training_command", "evaluation_command", "completed_at_utc"):
+            if not prov.get(key):
+                errors.append(f"pilot provenance.{key} is required")
+        if prov.get("instance_type") and prov.get("instance_type") != "g5.xlarge":
+            errors.append("pilot provenance.instance_type must be g5.xlarge")
     return errors
 
 
@@ -491,6 +510,9 @@ def validate_freeze_payload(payload: Mapping[str, Any]) -> list[str]:
     seed_rule = payload.get("seed_rule")
     if not isinstance(seed_rule, Mapping) or seed_rule.get("sha256") != sha256_text(SEED_RULE_TEXT):
         errors.append("seed_rule sha256 does not match the frozen seed-rule text")
+    elif seed_rule.get("source_text") != SEED_RULE_TEXT or seed_rule.get("tag") != "v07-freeze" or \
+            seed_rule.get("derivation_input") != "annotated tag target commit":
+        errors.append("seed_rule source/tag/derivation input differ from the frozen seed rule")
     plan = payload.get("sample_plan")
     if not isinstance(plan, Mapping):
         errors.append("sample_plan must be an object")
@@ -537,6 +559,16 @@ def validate_freeze_payload(payload: Mapping[str, Any]) -> list[str]:
             for key in ("sha256", "parse_rate", "across_seed_sd_verdict_accuracy", "tasks_per_second"):
                 if pilot.get(key) in (None, ""):
                     errors.append(f"pilot reading {key} is absent")
+            sha = pilot.get("sha256")
+            if isinstance(sha, str) and sha and (len(sha) != 64 or any(c not in "0123456789abcdef" for c in sha)):
+                errors.append("pilot reading sha256 must be a lowercase hex sha256")
+            pr = pilot.get("parse_rate")
+            if isinstance(pr, (int, float)) and math.isfinite(float(pr)) and not 0.0 <= float(pr) <= 1.0:
+                errors.append("pilot reading parse_rate is outside [0, 1]")
+            for key in ("across_seed_sd_verdict_accuracy", "tasks_per_second"):
+                val = pilot.get(key)
+                if isinstance(val, (int, float)) and math.isfinite(float(val)) and float(val) < 0.0:
+                    errors.append(f"pilot reading {key} cannot be negative")
             sd = pilot.get("across_seed_sd_verdict_accuracy")
             if isinstance(sd, (int, float)) and math.isfinite(float(sd)) and isinstance(arms, Mapping):
                 counts = arms.get("seed_counts")
@@ -578,6 +610,11 @@ def validate_seeds_payload(obj: Mapping[str, Any]) -> list[str]:
         errors.append("benchmark_version must be 0.7")
     if not obj.get("tag") or not obj.get("commit"):
         errors.append("tag and commit are required")
+    if obj.get("seed_rule_sha256") != sha256_text(SEED_RULE_TEXT):
+        errors.append("seed_rule_sha256 does not match the frozen seed-rule text")
+    commit = obj.get("commit")
+    if isinstance(commit, str) and commit and (len(commit) != 40 or any(c not in "0123456789abcdef" for c in commit)):
+        errors.append("commit must be a lowercase hex git commit SHA")
     ev = obj.get("eval")
     if not isinstance(ev, list) or len(ev) != 5:
         errors.append("exactly five evaluation seed triples are required")
@@ -600,7 +637,8 @@ def seeds(tag: str = "v07-freeze") -> dict[str, Any]:
     unless the annotated tag is visible on origin; no local lookalike tag is
     enough to create an evaluation seed artifact.
     """
-    commit = subprocess.check_output(["git", "rev-list", "-n", "1", tag], text=True).strip()
+    root = Path(__file__).resolve().parents[2]
+    commit = subprocess.check_output(["git", "rev-list", "-n", "1", tag], cwd=root, text=True).strip()
     out = seeds_for_commit(commit)
     out.update({
         "schema": SEEDS_SCHEMA,
@@ -610,6 +648,93 @@ def seeds(tag: str = "v07-freeze") -> dict[str, Any]:
         "files": {},
     })
     return out
+
+
+def verify_pushed_annotated_tag(tag: str, root) -> str:
+    """Resolve a pushed annotated tag exactly and return its target commit.
+
+    Both the local and remote tag-object SHA must match, and both peeled
+    targets must match.  All git commands are pinned to ``root`` so a caller's
+    working directory cannot substitute a lookalike repository.
+    """
+    import pathlib
+    root = pathlib.Path(root)
+    ref = f"refs/tags/{tag}"
+    try:
+        kind = subprocess.check_output(
+            ["git", "cat-file", "-t", ref], cwd=root, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+        local_object = subprocess.check_output(
+            ["git", "rev-parse", ref], cwd=root, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+        commit = subprocess.check_output(
+            ["git", "rev-list", "-n", "1", ref], cwd=root, text=True, stderr=subprocess.DEVNULL,
+        ).strip()
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"cannot resolve local annotated tag {tag!r}") from exc
+    if kind != "tag":
+        raise ValueError(f"{tag!r} is not an annotated tag object")
+    try:
+        remote = subprocess.check_output(
+            ["git", "ls-remote", "origin", ref, ref + "^{}"], cwd=root, text=True, stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"cannot verify pushed tag {tag!r} on origin") from exc
+    remote_object = None
+    remote_peeled = None
+    for line in remote.splitlines():
+        sha, name = line.split("\t", 1)
+        if name == ref:
+            remote_object = sha
+        if name == ref + "^{}":
+            remote_peeled = sha
+    if remote_object != local_object:
+        raise ValueError(f"origin tag object for {tag!r} does not exactly match the local annotated tag object")
+    if remote_peeled != commit:
+        raise ValueError(f"origin does not show annotated tag {tag!r} peeling to {commit}")
+    freeze_bytes_at_commit(commit, root)
+    return commit
+
+
+def freeze_bytes_at_commit(commit: str, root) -> bytes:
+    """Return the freeze blob bytes recorded at the tag target commit."""
+    try:
+        return subprocess.check_output(
+            ["git", "show", f"{commit}:artifacts/v07/freeze.json"],
+            cwd=root, stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"tag target {commit} does not contain artifacts/v07/freeze.json") from exc
+
+
+def authenticate_seed_artifact(
+    freeze: Mapping[str, Any], seed_obj: Mapping[str, Any], root, *, freeze_bytes: bytes,
+) -> str:
+    """Authenticate a seeds artifact against the pushed freeze tag and blob.
+
+    This is the downstream fail-closed boundary for data, floors and reports.
+    It re-derives the immutable seed triples from the exact annotated tag
+    target, rather than trusting integers or provenance strings in JSON.
+    """
+    errors = validate_freeze_payload(freeze) + validate_seeds_payload(seed_obj)
+    if errors:
+        raise ValueError("; ".join(errors))
+    rule = freeze["seed_rule"]
+    tag = rule["tag"]
+    if seed_obj.get("tag") != tag:
+        raise ValueError("seeds artifact tag differs from the freeze seed-rule tag")
+    if seed_obj.get("seed_rule_sha256") != rule.get("sha256"):
+        raise ValueError("seeds artifact seed-rule hash differs from the freeze")
+    commit = verify_pushed_annotated_tag(tag, root)
+    if seed_obj.get("commit") != commit:
+        raise ValueError("seeds artifact commit differs from the verified pushed annotated tag target")
+    derived = seeds_for_commit(commit)
+    if seed_obj.get("eval") != derived["eval"] or seed_obj.get("train") != derived["train"]:
+        raise ValueError("seeds artifact triples do not re-derive from the verified freeze tag")
+    blob = freeze_bytes_at_commit(commit, root)
+    if blob != freeze_bytes:
+        raise ValueError("supplied freeze artifact bytes differ from the freeze blob at the verified tag target")
+    return commit
 
 
 def load_tasks_jsonl(path) -> list[Task]:
@@ -752,13 +877,18 @@ def load_data_files(data_dir, seeds_payload: Mapping[str, Any] | None = None) ->
             raise FileNotFoundError(f"missing authenticated v0.7 data file {path}")
         rows = load_tasks_jsonl(path)
         if seeds_payload is not None:
-            meta = seeds_payload.get("files", {}).get(name)
+            files_meta = seeds_payload.get("files", {})
+            if set(files_meta) != set(names):
+                raise ValueError("seeds artifact file digest key set differs from the registered v0.7 data files")
+            meta = files_meta.get(name)
             if not meta:
                 raise ValueError(f"seeds artifact has no digest entry for {name}")
             got = {
                 "sha256": sha256_file(path), "n": len(rows),
                 "signature_digest": signature_digest(rows), "image_digest": image_digest(rows),
             }
+            if set(meta) != set(got):
+                raise ValueError(f"{name} digest metadata key set differs from the registered digest fields")
             for key, want in meta.items():
                 if got.get(key) != want:
                     raise ValueError(f"{name} {key} differs from seeds artifact")
@@ -786,7 +916,15 @@ def _verdict_from_row_spec(spec) -> Verdict | None:
     return Verdict(verdict="FLAG" if excs else "PASS", exceptions=excs)
 
 
-def validate_run_row(obj: Mapping[str, Any], *, arm: str, seed: int, tasks: Sequence[Task]) -> list[str]:
+def _is_sha256(value: Any) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def validate_run_row(
+    obj: Mapping[str, Any], *, arm: str, seed: int, tasks: Sequence[Task],
+    file_meta: Mapping[str, Any] | None = None,
+    seeds_sha256: str | None = None,
+) -> list[str]:
     errors = []
     if obj.get("schema") != ROWS_SCHEMA:
         errors.append(f"schema must be {ROWS_SCHEMA}")
@@ -798,6 +936,13 @@ def validate_run_row(obj: Mapping[str, Any], *, arm: str, seed: int, tasks: Sequ
         errors.append("benchmark_version must be 0.7")
     if obj.get("task_ids_sha256") != task_ids_sha256(tasks):
         errors.append("task_ids_sha256 does not match the authenticated evaluation files")
+    raw_name = obj.get("raw_completions_file")
+    if not isinstance(raw_name, str) or not raw_name or raw_name.endswith("/") or "\\" in raw_name:
+        errors.append("raw_completions_file is required")
+    elif raw_name.startswith("/") or any(part in ("", ".", "..") for part in raw_name.split("/")):
+        errors.append("raw_completions_file must be a safe relative archive path")
+    if not _is_sha256(obj.get("raw_completions_sha256")):
+        errors.append("raw_completions_sha256 is required and must be a lowercase hex sha256")
     pred = obj.get("pred")
     if not isinstance(pred, list) or len(pred) != len(tasks):
         errors.append("pred must be one entry per evaluation task")
@@ -808,6 +953,50 @@ def validate_run_row(obj: Mapping[str, Any], *, arm: str, seed: int, tasks: Sequ
             except Exception as exc:
                 errors.append(f"pred[{i}] invalid: {exc}")
                 break
+    if file_meta is not None:
+        evals = obj.get("eval_files")
+        if not isinstance(evals, list) or len(evals) != 5:
+            errors.append("eval_files must record exactly the five authenticated evaluation files")
+        else:
+            for i, rec in enumerate(evals):
+                name = f"eval-{i}.jsonl"
+                want = file_meta.get(name, {})
+                if not isinstance(rec, Mapping):
+                    errors.append(f"eval_files[{i}] must be an object")
+                    continue
+                import pathlib
+                if pathlib.PurePosixPath(str(rec.get("path"))).name != name:
+                    errors.append(f"eval_files[{i}] is not {name}")
+                if rec.get("sha256") != want.get("sha256") or rec.get("n") != want.get("n"):
+                    errors.append(f"eval_files[{i}] digest/count differs from the authenticated seeds artifact")
+        if arm.startswith("tab-"):
+            training = obj.get("training")
+            if not isinstance(training, Mapping):
+                errors.append("tabular rows require training provenance")
+            else:
+                want_train = file_meta.get("train-tab.jsonl", {})
+                if training.get("train_file") != "train-tab.jsonl":
+                    errors.append("training.train_file must be train-tab.jsonl")
+                if training.get("train_file_sha256") != want_train.get("sha256"):
+                    errors.append("training.train_file_sha256 differs from the authenticated seeds artifact")
+                if not _is_sha256(training.get("seeds_sha256")):
+                    errors.append("training.seeds_sha256 is required")
+                elif seeds_sha256 is not None and training.get("seeds_sha256") != seeds_sha256:
+                    errors.append("training.seeds_sha256 differs from the authenticated seeds artifact")
+                if training.get("arch") != arm.removeprefix("tab-"):
+                    errors.append("training.arch does not match the tabular arm architecture")
+        else:
+            if obj.get("base_repo") != TEXT_RECIPE["base_model_repo"]:
+                errors.append("text row base_repo differs from the frozen recipe")
+            if obj.get("base_revision") != TEXT_RECIPE["base_model_revision"]:
+                errors.append("text row base_revision differs from the frozen recipe")
+            if not obj.get("adapter"):
+                errors.append("text row adapter provenance is required")
+            recipe = obj.get("recipe")
+            if not isinstance(recipe, Mapping) or recipe.get("decoding") != "greedy" or \
+                    recipe.get("max_new_tokens") != 300 or \
+                    recipe.get("system_prompt_sha256") != TEXT_RECIPE["system_prompt_sha256"]:
+                errors.append("text row evaluation recipe provenance differs from the frozen recipe")
     return errors
 
 
@@ -826,8 +1015,43 @@ def _arm_incomplete_logged(decisions_text: str, arm: str) -> bool:
     return re.search(pat, decisions_text, flags=re.IGNORECASE) is not None
 
 
+def validate_tabular_training_metadata(
+    obj: Mapping[str, Any], *, arm: str, file_meta: Mapping[str, Any], seeds_sha256: str | None,
+) -> list[str]:
+    """Validate the sidecar training metadata emitted by --train-file mode."""
+    errors: list[str] = []
+    if not isinstance(obj, Mapping):
+        return ["training metadata must be an object"]
+    if obj.get("arm") != arm:
+        errors.append("training metadata arm does not match its directory")
+    if obj.get("arch") != arm.removeprefix("tab-"):
+        errors.append("training metadata arch does not match the tabular arm")
+    if obj.get("train_file") != "train-tab.jsonl":
+        errors.append("training metadata train_file must be train-tab.jsonl")
+    if obj.get("train_file_sha256") != file_meta.get("train-tab.jsonl", {}).get("sha256"):
+        errors.append("training metadata train_file_sha256 differs from the authenticated seeds artifact")
+    if seeds_sha256 is not None and obj.get("seeds_sha256") != seeds_sha256:
+        errors.append("training metadata seeds_sha256 differs from the authenticated seeds artifact")
+    evals = obj.get("eval_files")
+    if not isinstance(evals, list) or len(evals) != 5:
+        errors.append("training metadata must record exactly five evaluation files")
+    else:
+        import pathlib
+        for i, rec in enumerate(evals):
+            name = f"eval-{i}.jsonl"
+            want = file_meta.get(name, {})
+            if not isinstance(rec, Mapping) or pathlib.PurePosixPath(str(rec.get("path"))).name != name or \
+                    rec.get("sha256") != want.get("sha256") or rec.get("n") != want.get("n"):
+                errors.append(f"training metadata eval_files[{i}] differs from the authenticated seeds artifact")
+    if not isinstance(obj.get("runs"), list) or not obj.get("runs"):
+        errors.append("training metadata runs must be a nonempty list")
+    return errors
+
+
 def load_registered_rows(rows_root, freeze: Mapping[str, Any], tasks: Sequence[Task],
-                         *, decisions_text: str | None = None, return_meta: bool = False):
+                         *, decisions_text: str | None = None, return_meta: bool = False,
+                         file_meta: Mapping[str, Any] | None = None,
+                         seeds_sha256: str | None = None):
     """Load complete registered rows or fail.
 
     The freeze payload itself starts with ``deviations: []``.  Post-freeze
@@ -857,6 +1081,15 @@ def load_registered_rows(rows_root, freeze: Mapping[str, Any], tasks: Sequence[T
                     raise ValueError(f"unregistered row/training file in {arm_dir}: {file.name}")
     for arm in tuple(PRIMARY_ARMS) + tuple(SECONDARY_ARMS):
         got = []
+        if arm.startswith("tab-") and file_meta is not None:
+            training_path = rows_root / arm / "_training.json"
+            if not training_path.exists():
+                raise FileNotFoundError(f"missing authenticated tabular training metadata: {training_path}")
+            training_errors = validate_tabular_training_metadata(
+                json.loads(training_path.read_text()), arm=arm, file_meta=file_meta, seeds_sha256=seeds_sha256,
+            )
+            if training_errors:
+                raise ValueError(f"{training_path}: " + "; ".join(training_errors))
         for seed in range(int(counts[arm])):
             path = rows_root / arm / f"seed{seed}.json"
             if not path.exists():
@@ -867,7 +1100,9 @@ def load_registered_rows(rows_root, freeze: Mapping[str, Any], tasks: Sequence[T
                 meta["logged_missing"].append({"arm": arm, "seed": seed})
                 continue
             obj = json.loads(path.read_text())
-            errors = validate_run_row(obj, arm=arm, seed=seed, tasks=tasks)
+            errors = validate_run_row(
+                obj, arm=arm, seed=seed, tasks=tasks, file_meta=file_meta, seeds_sha256=seeds_sha256,
+            )
             if errors:
                 raise ValueError(f"{path}: " + "; ".join(errors))
             got.append(obj)
@@ -878,7 +1113,104 @@ def load_registered_rows(rows_root, freeze: Mapping[str, Any], tasks: Sequence[T
                 continue
             raise ValueError(f"{arm}: only {len(got)} complete seeds; incomplete arm requires a dated deviation")
         out[arm] = sorted(got, key=lambda x: x["seed"])
+    authenticate_raw_evidence(rows_root, tasks)
     return (out, meta) if return_meta else out
+
+
+def _raw_member_matches(member_name: str, row_name: str) -> bool:
+    if "/" in row_name:
+        return member_name == row_name
+    return member_name.rsplit("/", 1)[-1] == row_name
+
+
+def _validate_raw_stream(stream, expected_sha256: str, tasks: Sequence[Task], label: str) -> list[str]:
+    import json
+    errors: list[str] = []
+    h = hashlib.sha256()
+    ids: list[str] = []
+    for line_no, line in enumerate(stream, 1):
+        h.update(line)
+        try:
+            obj = json.loads(line)
+        except Exception as exc:
+            errors.append(f"{label}: raw completion line {line_no} is not JSON: {exc}")
+            continue
+        if not isinstance(obj, dict) or not isinstance(obj.get("task_id"), str) or not isinstance(obj.get("raw_completion"), str):
+            errors.append(f"{label}: raw completion line {line_no} lacks string task_id/raw_completion")
+            continue
+        ids.append(obj["task_id"])
+    if h.hexdigest() != expected_sha256:
+        errors.append(f"{label}: raw_completions_sha256 does not match the archived bytes")
+    want_ids = [t.task_id for t in tasks]
+    if ids != want_ids:
+        errors.append(f"{label}: archived raw task ids do not exactly match the authenticated evaluation tasks")
+    return errors
+
+
+def authenticate_raw_evidence(rows_root, tasks: Sequence[Task]) -> None:
+    """Require every present row to link to exact archived raw output bytes.
+
+    Archives are the only generation-side evidence admitted by the report path.
+    A row file cannot merely name a digest: the named member must exist in one
+    raw tar.xz archive, hash exactly, and contain one raw completion per
+    authenticated evaluation task in task order.
+    """
+    import json
+    import pathlib
+    import tarfile
+    rows_root = pathlib.Path(rows_root)
+    raw_dir = rows_root.parent / "raw"
+    archives = sorted(raw_dir.glob("*.tar.xz"))
+    if not archives:
+        raise ValueError("no raw-completion tar.xz archive exists")
+    members: dict[str, list[tuple[pathlib.Path, tarfile.TarInfo]]] = {}
+    open_archives = []
+    try:
+        for archive in archives:
+            try:
+                tf = tarfile.open(archive, mode="r:xz")
+            except Exception as exc:
+                raise ValueError(f"raw archive {archive} cannot be opened as tar.xz: {exc}") from exc
+            open_archives.append((archive, tf))
+            for member in tf.getmembers():
+                if not member.isfile():
+                    continue
+                name = member.name.lstrip("./")
+                members.setdefault(name, []).append((archive, member))
+        errors: list[str] = []
+        row_files = sorted(rows_root.glob("*/*.json"))
+        if not row_files:
+            raise ValueError("no row files exist to link to raw-completion evidence")
+        for row_path in row_files:
+            if row_path.name == "_training.json":
+                continue
+            obj = json.loads(row_path.read_text())
+            row_name = obj.get("raw_completions_file")
+            if not isinstance(row_name, str):
+                errors.append(f"{row_path}: raw_completions_file is absent")
+                continue
+            matches: list[tuple[str, pathlib.Path, tarfile.TarInfo]] = []
+            for member_name, entries in members.items():
+                if _raw_member_matches(member_name, row_name):
+                    matches.extend((member_name, archive, member) for archive, member in entries)
+            if len(matches) != 1:
+                errors.append(f"{row_path}: raw completion {row_name!r} has {len(matches)} archive members, exactly one required")
+                continue
+            member_name, archive, member = matches[0]
+            tf = dict(open_archives)[archive]
+            stream = tf.extractfile(member)
+            if stream is None:
+                errors.append(f"{row_path}: cannot extract {member_name} from {archive}")
+                continue
+            label = f"{row_path}:{member_name}"
+            errors.extend(_validate_raw_stream(
+                stream, str(obj.get("raw_completions_sha256")), tasks, label,
+            ))
+        if errors:
+            raise ValueError("; ".join(errors))
+    finally:
+        for _archive, tf in open_archives:
+            tf.close()
 
 
 def build_manifest(rows_root) -> dict[str, Any]:
@@ -894,6 +1226,13 @@ def build_manifest(rows_root) -> dict[str, Any]:
 
 
 def verify_manifest(manifest_path, rows_root) -> list[str]:
+    """Verify exact manifest coverage in both directions.
+
+    The expected key set is never silently rebuilt around deletions: keys in
+    the committed manifest and keys present on disk must be identical, and
+    each entry's digest and byte count must match exactly.  At least one raw
+    archive is mandatory even before row-level member authentication runs.
+    """
     import json
     import pathlib
     manifest_path = pathlib.Path(manifest_path)
@@ -903,11 +1242,27 @@ def verify_manifest(manifest_path, rows_root) -> list[str]:
     obj = json.loads(manifest_path.read_text())
     if obj.get("schema") != MANIFEST_SCHEMA:
         errors.append("manifest schema is wrong")
+    if obj.get("benchmark_version") != "0.7":
+        errors.append("manifest benchmark_version must be 0.7")
     want = build_manifest(rows_root)["files"]
     got = obj.get("files", {})
-    for rel, meta in want.items():
-        if got.get(rel, {}).get("sha256") != meta["sha256"]:
-            errors.append(f"manifest digest missing or stale for {rel}")
+    if not isinstance(got, dict):
+        return errors + ["manifest files must be an object"]
+    missing = sorted(set(want) - set(got))
+    extra = sorted(set(got) - set(want))
+    if missing:
+        errors.append("manifest is missing present evidence keys: " + ", ".join(missing))
+    if extra:
+        errors.append("manifest contains keys absent on disk: " + ", ".join(extra))
+    if not any(k.startswith("raw/") and k.endswith(".tar.xz") for k in want):
+        errors.append("at least one raw-completion archive is required")
+    for rel in sorted(set(want) & set(got)):
+        meta = got[rel]
+        if not isinstance(meta, dict) or set(meta) != {"sha256", "bytes"}:
+            errors.append(f"manifest metadata keys are wrong for {rel}")
+            continue
+        if meta["sha256"] != want[rel]["sha256"] or meta["bytes"] != want[rel]["bytes"]:
+            errors.append(f"manifest digest/size missing or stale for {rel}")
     return errors
 
 
