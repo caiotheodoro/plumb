@@ -10,6 +10,7 @@ from plumb_forge.stats import (
     bootstrap_mean_draws,
     bootstrap_metrics,
     chunked_paired_score_gap_bootstrap,
+    exact_binomial_ci,
     hierarchical_bootstrap_diff,
     holm,
     holm_fixed_width,
@@ -217,3 +218,79 @@ def test_resampling_helpers_fail_closed_on_invalid_counts_and_shapes():
         seed_task_bootstrap_interval(lambda a, b, r: 0.0, 0, 1, np.random.default_rng(11), resamples=2)
     with pytest.raises(ValueError, match="positive integer"):
         seed_task_bootstrap_interval(lambda a, b, r: 0.0, 1, 1, np.random.default_rng(11), resamples=0)
+
+
+def test_exact_binomial_ci_rejects_invalid_levels_and_counts_fail_closed():
+    for level in (0.0, 1.0, -0.5, 1.5, float("nan"), float("inf"), float("-inf"), True, "0.95", 10**10000):
+        with pytest.raises(ValueError, match="interval level"):
+            exact_binomial_ci(0, 2, level=level)
+    for k, n in ((3, 2), (-1, 2), (0, 0), (0, -1), (1.0, 2), (1, 2.0), (True, 2), (1, True)):
+        with pytest.raises(ValueError, match="binomial counts"):
+            exact_binomial_ci(k, n)
+
+
+def test_exact_binomial_ci_valid_golden_values_and_boundary_controls():
+    assert exact_binomial_ci(0, 2) == [0.0, 0.8419]
+    assert exact_binomial_ci(1, 2) == [0.0126, 0.9874]
+    assert exact_binomial_ci(5, 10) == [0.1871, 0.8129]
+    assert exact_binomial_ci(np.int64(1), np.int64(3)) == [0.0084, 0.9057]
+    assert exact_binomial_ci(1, 3, level=1e-12) == [0.2063, 0.5]
+    assert exact_binomial_ci(1, 3, level=1 - 1e-12) == [0.0, 1.0]
+
+
+def test_bootstrap_index_matrix_helpers_reject_invalid_indices_fail_closed():
+    values = [1.0, 2.0, 3.0]
+    num = [1.0, 0.0, 1.0]
+    den = [1.0, 0.0, 1.0]
+    exact_negative = np.array([[-1, -1, -1]])
+    with pytest.raises(ValueError, match="within the resampled population"):
+        bootstrap_mean_draws(values, exact_negative)
+    with pytest.raises(ValueError, match="within the resampled population"):
+        bootstrap_conditional_ratio_draws(num, den, exact_negative)
+    bad_matrices = (
+        np.array([[3, 0, 0]]),  # out of range
+        np.array([[0.0, 1.0, 2.0]]),  # noninteger dtype, even though integer-valued
+        np.array([[True, False, True]]),
+        np.array([0, 1, 2]),  # not a matrix
+        np.array([[0, 1]]),  # wrong resample width
+        np.empty((0, 3), dtype=int),
+        np.empty((1, 0), dtype=int),
+        np.array([[0, 1, "2"]], dtype=object),
+    )
+    for bad in bad_matrices:
+        with pytest.raises(ValueError, match="bootstrap indices"):
+            bootstrap_mean_draws(values, bad)
+        with pytest.raises(ValueError, match="bootstrap indices"):
+            bootstrap_conditional_ratio_draws(num, den, bad)
+
+
+def test_bootstrap_index_matrix_helpers_valid_golden_values_unchanged():
+    idx = np.array([[0, 1, 2], [2, 1, 0]], dtype=np.int64)
+    np.testing.assert_array_equal(
+        bootstrap_mean_draws([1.0, 2.0, 4.0], idx),
+        np.array([2.3333333333333335, 2.3333333333333335]),
+    )
+    np.testing.assert_array_equal(
+        bootstrap_conditional_ratio_draws([1.0, 0.0, 1.0], [1.0, 1.0, 0.0], idx),
+        np.array([1.0, 1.0]),
+    )
+    # Array-like integer matrices remain valid; validation must not consume or
+    # mutate the pre-drawn matrix.
+    idx_list = [[0, 1, 2], [2, 1, 0]]
+    before = [row[:] for row in idx_list]
+    np.testing.assert_array_equal(bootstrap_mean_draws([1.0, 2.0, 4.0], idx_list), np.array([2.3333333333333335] * 2))
+    assert idx_list == before
+
+
+def test_nan_percentile_ci_rejects_infinities_but_preserves_nan_draw_semantics():
+    assert nan_percentile_ci([0.0, float("nan"), 1.0]) == (0.025, 0.975)
+    for draws in (
+        [0.0, float("nan"), float("inf"), 1.0],
+        [0.0, float("-inf"), 1.0],
+        [float("inf"), float("nan")],
+    ):
+        with pytest.raises(ValueError, match="infinite draws"):
+            nan_percentile_ci(draws)
+    for level in (0.0, 1.0, -0.5, 1.5, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="interval level"):
+            nan_percentile_ci([0.0, float("nan"), 1.0], level=level)

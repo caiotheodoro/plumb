@@ -48,6 +48,51 @@ def _validate_resamples(resamples: int) -> None:
         raise ValueError("resamples must be a positive integer")
 
 
+def _validate_interval_level(level: float) -> float:
+    """Return a finite interval level, rejecting accidental coercions fail-closed."""
+    if isinstance(level, (bool, np.bool_)) or not isinstance(level, (int, float, np.integer, np.floating)):
+        raise ValueError("interval level must be a finite number strictly between zero and one")
+    try:
+        value = float(level)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("interval level must be a finite number strictly between zero and one") from exc
+    if not math.isfinite(value) or not 0.0 < value < 1.0:
+        raise ValueError("interval level must be a finite number strictly between zero and one")
+    return value
+
+
+def _validate_binomial_counts(k: int, n: int) -> tuple[int, int]:
+    """Validate exact integer Clopper-Pearson trial counts before arithmetic."""
+    if (
+        isinstance(k, (bool, np.bool_))
+        or isinstance(n, (bool, np.bool_))
+        or not isinstance(k, (int, np.integer))
+        or not isinstance(n, (int, np.integer))
+    ):
+        raise ValueError("binomial counts must be integer values")
+    kk, nn = int(k), int(n)
+    if nn <= 0 or kk < 0 or kk > nn:
+        raise ValueError("binomial counts must satisfy integer 0 <= k <= n with n positive")
+    return kk, nn
+
+
+def _validate_bootstrap_indices(indices: np.ndarray, population_size: int) -> np.ndarray:
+    """Validate a two-dimensional integer bootstrap index matrix without mutation."""
+    try:
+        idx = np.asarray(indices)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("bootstrap indices must be a two-dimensional integer matrix") from exc
+    if idx.ndim != 2 or idx.shape[0] == 0 or idx.shape[1] == 0:
+        raise ValueError("bootstrap indices must be a non-empty two-dimensional matrix")
+    if idx.shape[1] != population_size:
+        raise ValueError("bootstrap indices must resample the full population width")
+    if not np.issubdtype(idx.dtype, np.integer):
+        raise ValueError("bootstrap indices must have an integer dtype")
+    if np.any(idx < 0) or np.any(idx >= population_size):
+        raise ValueError("bootstrap indices must be within the resampled population")
+    return idx
+
+
 def holm(pvalues: dict[str, float], *, digits: int | None = None) -> dict[str, float]:
     """Holm step-down adjusted p-values for a family of comparisons."""
     _validate_pvalues(pvalues)
@@ -82,8 +127,7 @@ def percentile_ci(draws: Sequence[float] | np.ndarray, level: float = 0.95) -> t
     arr = np.asarray(draws, dtype=float)
     if arr.size == 0 or not np.all(np.isfinite(arr)):
         raise ValueError("percentile interval needs non-empty finite draws")
-    if not 0.0 < level < 1.0:
-        raise ValueError("interval level must be strictly between zero and one")
+    level = _validate_interval_level(level)
     # Evaluate the two quantiles as scalar calls and in a form that makes the
     # frozen 95% quantiles exactly 2.5 and 97.5. This preserves the final-bit
     # floating-point bytes of the legacy call sites.
@@ -93,12 +137,21 @@ def percentile_ci(draws: Sequence[float] | np.ndarray, level: float = 0.95) -> t
 
 
 def nan_percentile_ci(draws: Sequence[float] | np.ndarray, level: float = 0.95) -> tuple[float, float]:
-    """Percentile interval that ignores NaN resamples with undefined conditioning sets."""
+    """Percentile interval that ignores NaN resamples with undefined conditioning sets.
+
+    NaN is the only tolerated nonfinite value: it marks a resample whose
+    conditioning set was undefined.  Infinite values are measurement arithmetic,
+    not missingness, and are rejected before percentile interpolation can turn
+    them into an incoherent or warning-dependent interval.
+    """
     arr = np.asarray(draws, dtype=float)
-    if arr.size == 0 or not np.any(np.isfinite(arr)):
+    if arr.size == 0:
         raise ValueError("percentile interval needs at least one finite draw")
-    if not 0.0 < level < 1.0:
-        raise ValueError("interval level must be strictly between zero and one")
+    if np.any(np.isinf(arr)):
+        raise ValueError("nan-tolerant percentile interval rejects infinite draws")
+    if not np.any(np.isfinite(arr)):
+        raise ValueError("percentile interval needs at least one finite draw")
+    level = _validate_interval_level(level)
     # Scalar calls and exact 2.5/97.5 construction preserve the legacy
     # conditional-ratio artifact bytes for the same final-bit reason.
     lo = np.nanpercentile(arr, 50 - level * 50)
@@ -123,22 +176,24 @@ def bootstrap_index_matrix(n: int, resamples: int, seed: int) -> np.ndarray:
 def bootstrap_mean_draws(values: Sequence[float], indices: np.ndarray) -> np.ndarray:
     """Resampled column-mean draws for a pre-drawn bootstrap index matrix."""
     arr = np.asarray(values, dtype=float)
-    if arr.size == 0 or not np.all(np.isfinite(arr)):
-        raise ValueError("mean bootstrap values must be non-empty and finite")
-    return arr[indices].mean(axis=1)
+    if arr.ndim != 1 or arr.size == 0 or not np.all(np.isfinite(arr)):
+        raise ValueError("mean bootstrap values must be a non-empty finite vector")
+    idx = _validate_bootstrap_indices(indices, len(arr))
+    return arr[idx].mean(axis=1)
 
 
 def bootstrap_conditional_ratio_draws(num: Sequence[float], den: Sequence[float], indices: np.ndarray) -> np.ndarray:
     """Ratio-of-resampled-means draws; undefined zero-denominator draws stay NaN."""
     num_arr = np.asarray(num, dtype=float)
     den_arr = np.asarray(den, dtype=float)
-    if num_arr.shape != den_arr.shape or num_arr.size == 0:
-        raise ValueError("conditional bootstrap arrays must be non-empty and aligned")
+    if num_arr.ndim != 1 or den_arr.ndim != 1 or num_arr.shape != den_arr.shape or num_arr.size == 0:
+        raise ValueError("conditional bootstrap arrays must be non-empty aligned finite vectors")
     if not np.all(np.isfinite(num_arr)) or not np.all(np.isfinite(den_arr)):
         raise ValueError("conditional bootstrap arrays must be finite")
-    vals_num = num_arr[indices].mean(axis=1)
-    vals_den = den_arr[indices].mean(axis=1)
-    return np.divide(vals_num, vals_den, out=np.full(len(indices), np.nan), where=vals_den > 0)
+    idx = _validate_bootstrap_indices(indices, len(num_arr))
+    vals_num = num_arr[idx].mean(axis=1)
+    vals_den = den_arr[idx].mean(axis=1)
+    return np.divide(vals_num, vals_den, out=np.full(len(idx), np.nan), where=vals_den > 0)
 
 
 def chunked_paired_score_gap_bootstrap(
@@ -175,6 +230,8 @@ def exact_binomial_ci(k: int, n: int, level: float = 0.95) -> list[float]:
     """Clopper-Pearson interval for k successes in n trials, by bisection
     on the binomial tail. A percentile bootstrap of an all-zero column is
     [0, 0] and says nothing; this is the bound to read when k is 0."""
+    k, n = _validate_binomial_counts(k, n)
+    level = _validate_interval_level(level)
     a = (1 - level) / 2
 
     def tail_ge(p):  # P(X >= k)
