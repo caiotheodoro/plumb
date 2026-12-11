@@ -171,18 +171,54 @@ def cmd_train(opts) -> int:
     from plumb_eval.trained import score_masks
     TYPES = list(HISTORICAL_EXCEPTION_TYPES)
     data_dir = Path(opts.data_dir)
-    data = json.loads((ART / "DATA.json").read_text())
-    if not data["contamination"]["clean"]:
-        raise SystemExit("contamination check is not clean; refusing to train")
-    a, b = gap.benchmark_pair(data_dir, expect=gap.committed_digests())
-    tpath = _train_paths(data_dir)[opts.train]
-    if hashlib.sha256(tpath.read_bytes()).hexdigest() != \
-            data["files"][f"train_{opts.train}"]["sha256"]:
-        raise SystemExit(f"{tpath} is not the file recorded in DATA.json")
-    train = _load(tpath)
-    assert all(t.seed != 777 for t in train)
+    custom_file = bool(getattr(opts, "train_file", None))
+    if bool(opts.train) == custom_file:
+        raise SystemExit("pass exactly one of --train {fixed,random} or --train-file")
+    if custom_file:
+        # v0.7 mode: train the unchanged R8 recipe on an authenticated caller-
+        # supplied file and emit v0.7 row objects.  Evaluation files are
+        # explicit, or inferred as eval-*.jsonl beside the train file for the
+        # frozen command shape.  No file is invented and no cached v0.2/v0.3
+        # benchmark is consulted.
+        tpath = Path(opts.train_file)
+        if not tpath.exists():
+            raise SystemExit(f"train file {tpath} does not exist")
+        if not opts.out_dir:
+            raise SystemExit("--train-file requires an explicit --out-dir")
+        train = _load(tpath)
+        if not train or any(t.partition != "train" for t in train):
+            raise SystemExit("--train-file rows must all be partition train")
+        eval_names = list(opts.eval_file or [])
+        if not eval_names:
+            eval_names = [str(p) for p in sorted(tpath.parent.glob("eval-*.jsonl"))]
+        if not eval_names:
+            raise SystemExit("no evaluation files supplied or inferable beside --train-file")
+        eval_tasks = []
+        eval_file_records = []
+        for name in eval_names:
+            ep = Path(name)
+            rows = _load(ep)
+            eval_tasks.extend(rows)
+            eval_file_records.append({"path": str(ep), "sha256": hashlib.sha256(ep.read_bytes()).hexdigest(), "n": len(rows)})
+        if len({t.task_id for t in eval_tasks}) != len(eval_tasks):
+            raise SystemExit("duplicate task ids across evaluation files")
+        if {t.benchmark_version for t in eval_tasks} != {"0.7"}:
+            raise SystemExit("--train-file mode evaluates only benchmark_version 0.7 rows")
+        sets = {"train": train, "v0.7": eval_tasks}
+        data = None
+    else:
+        data = json.loads((ART / "DATA.json").read_text())
+        if not data["contamination"]["clean"]:
+            raise SystemExit("contamination check is not clean; refusing to train")
+        a, b = gap.benchmark_pair(data_dir, expect=gap.committed_digests())
+        tpath = _train_paths(data_dir)[opts.train]
+        if hashlib.sha256(tpath.read_bytes()).hexdigest() != \
+                data["files"][f"train_{opts.train}"]["sha256"]:
+            raise SystemExit(f"{tpath} is not the file recorded in DATA.json")
+        train = _load(tpath)
+        assert all(t.seed != 777 for t in train)
+        sets = {"train": train, "v0.2": a, "v0.3": b}
     assert all(t.expected == verify(t.payapp, t.context) for t in train)
-    sets = {"train": train, "v0.2": a, "v0.3": b}
 
     def slog(x, c=1.0):
         x = np.asarray(x, dtype=np.float64) * c
@@ -289,7 +325,7 @@ def cmd_train(opts) -> int:
         net.eval()
         masks, point = {}, {}
         with torch.no_grad():
-            for name in ("train", "v0.2", "v0.3"):
+            for name in ("train",) + tuple(k for k in sets if k != "train"):
                 P = (net(*T[name][:5]) > 0).numpy().astype(int)
                 m = [int(sum(int(bit) << j for j, bit in enumerate(row))) for row in P]
                 s = summarize(score_masks(sets[name], m))
@@ -307,6 +343,49 @@ def cmd_train(opts) -> int:
                      "point_estimates_at_train_time": point,
                      "predicted_type_mask": masks})
         print(opts.arch, opts.train, seed, point, runs[-1]["cpu_s"], flush=True)
+    if custom_file:
+        from plumb_forge.verify import _SEV
+
+        def spec_for(mask: int):
+            return [[ty.value, _SEV[ty].value, ""]
+                    for j, ty in enumerate(TYPES) if mask >> j & 1]
+
+        outdir = Path(opts.out_dir)
+        outdir.mkdir(parents=True, exist_ok=True)
+        ids_sha = hashlib.sha256("\n".join(t.task_id for t in eval_tasks).encode()).hexdigest()
+        arm = opts.arm or outdir.name
+        train_sha = hashlib.sha256(tpath.read_bytes()).hexdigest()
+        for run in runs:
+            mask = run["predicted_type_mask"]["v0.7"]
+            row = {
+                "schema": "plumb.v07_rows/1",
+                "arm": arm,
+                "seed": run["seed"],
+                "benchmark_version": "0.7",
+                "task_ids_sha256": ids_sha,
+                "pred": [spec_for(int(m)) for m in mask],
+                "training": {
+                    "arch": opts.arch,
+                    "train_file_sha256": train_sha,
+                    "steps": run["steps"],
+                    "final_train_loss": run["final_train_loss"],
+                    "parameters": run["parameters"],
+                    "wall_s": run["wall_s"],
+                    "cpu_s": run["cpu_s"],
+                },
+                "eval_files": eval_file_records,
+            }
+            (outdir / f"seed{run['seed']}.json").write_text(json.dumps(row, indent=2, sort_keys=True) + "\n")
+        meta = {"what": "training metadata for v0.7 tabular rows; predictions are in seed*.json",
+                "arch": opts.arch, "arm": arm, "train_file_sha256": train_sha,
+                "eval_files": eval_file_records, "recipe": RECIPE,
+                "torch": torch.__version__, "numpy": np.__version__,
+                "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                "runs": [{k: v for k, v in r.items() if k != "predicted_type_mask"} for r in runs],
+                "effort": ef.done()}
+        (outdir / "_training.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+        return 0
+
     out = {"what": "Stored predictions of the trained baseline, one cell. "
                    "predicted_type_mask: per benchmark task, in file order, "
                    "bit j set = type `types[j]` predicted.",
@@ -352,7 +431,12 @@ def main() -> int:
     p.add_argument("--data-dir", default=str(DATA_DIR))
     p = sub.add_parser("train")
     p.add_argument("--arch", choices=("pos", "nopos"), required=True)
-    p.add_argument("--train", choices=("fixed", "random"), required=True)
+    p.add_argument("--train", choices=("fixed", "random"), required=False)
+    p.add_argument("--train-file", help="v0.7/authenticated train JSONL; mutually exclusive with --train")
+    p.add_argument("--eval-file", nargs="+", default=[],
+                   help="v0.7 evaluation JSONL files for --train-file mode; default eval-*.jsonl beside it")
+    p.add_argument("--out-dir", help="required output directory in --train-file mode")
+    p.add_argument("--arm", help="arm name written to v0.7 rows; default basename of --out-dir")
     p.add_argument("--seeds", type=lambda s: [int(x) for x in s.split(",")],
                    default=list(range(10)))
     p.add_argument("--threads", type=int, default=1)
@@ -363,6 +447,8 @@ def main() -> int:
     p.add_argument("--out", default=str(ROOT / "docs" / "TRAINED_BASELINE.json"))
     p.add_argument("--check", action="store_true")
     opts = ap.parse_args()
+    if opts.cmd == "train" and bool(opts.train) == bool(opts.train_file):
+        ap.error("train: pass exactly one of --train {fixed,random} or --train-file")
     return {"data": cmd_data, "train": cmd_train, "aggregate": cmd_aggregate}[opts.cmd](opts)
 
 

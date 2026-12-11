@@ -16,6 +16,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff==0.17.6", "mypy==2.4.1"]
 mlx = ["mlx-lm>=0.20"]
+# Optional only for the authorized AWS v0.7 lane.  Keeping it out of dev sync
+# preserves the no-weights/no-training boundary on validation hosts.
+cuda = ["torch>=2.4", "transformers>=4.45", "peft>=0.13", "accelerate>=0.33"]
 
 [build-system]
 requires = ["hatchling"]

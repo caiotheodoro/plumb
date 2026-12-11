@@ -60,3 +60,66 @@ def test_cuda_recipes_use_canonical_system_prompt(script, recipe_name):
 )
 def test_paraphrased_system_prompt_hash_is_not_the_canonical_pin(paraphrase):
     assert _sha256(paraphrase) != CANONICAL_SYSTEM_PROMPT_SHA256
+
+
+def test_hf_train_message_dataset_masks_only_assistant_tokens(tmp_path):
+    module = _load_script("hf_train_text.py")
+
+    class FakeTokenizer:
+        def apply_chat_template(self, messages, tokenize=True, add_generation_prompt=False,
+                                return_dict=False, enable_thinking=False, **kwargs):
+            ids = []
+            for m in messages:
+                if m["role"] == "assistant" and not add_generation_prompt:
+                    ids.append(90)
+                ids.append({"system": 1, "user": 2, "assistant": 4}[m["role"]])
+                ids.append(len(m["content"]) % 50 + 10)
+                if m["role"] == "assistant":
+                    ids.append(5)
+            if add_generation_prompt:
+                ids.append(90)
+            return ids
+
+    row = {"messages": [
+        {"role": "system", "content": SYSTEM_PROMPT_TEXT},
+        {"role": "user", "content": "form"},
+        {"role": "assistant", "content": "{}"},
+    ]}
+    path = tmp_path / "train.jsonl"
+    import json
+    path.write_text(json.dumps(row) + "\n")
+    ds = module.MessageDataset(path, FakeTokenizer(), 2048)
+    item = ds[0]
+    assert len(item["input_ids"]) == len(item["labels"])
+    assistant_positions = [i for i, x in enumerate(item["labels"]) if x != -100]
+    assert assistant_positions
+    assert all(item["labels"][i] == item["input_ids"][i] for i in assistant_positions)
+    assert item["labels"][:-3] == [-100] * (len(item["labels"]) - 3)
+
+
+def test_hf_scripts_print_config_without_executing_or_writing(tmp_path):
+    import subprocess
+    import sys
+    for script in ("hf_train_text.py", "hf_eval_text.py"):
+        proc = subprocess.run(
+            [sys.executable, str(CURRICULUM_ROOT / "scripts" / script), "--print-config"],
+            text=True, capture_output=True, check=False, cwd=tmp_path,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert CANONICAL_SYSTEM_PROMPT_SHA256 in proc.stdout
+    assert list(tmp_path.iterdir()) == []
+    assert not (CURRICULUM_ROOT / "adapters").exists()
+
+
+def test_hf_recipe_surface_is_the_frozen_cuda_recipe():
+    train = _load_script("hf_train_text.py")
+    eval_module = _load_script("hf_eval_text.py")
+    r = train.RECIPE
+    assert r["lora_rank"] == 16 and r["lora_alpha"] == 32
+    assert r["lora_dropout"] == 0.05 and r["lora_layers"] == "last 16"
+    assert r["learning_rate"] == 1e-5 and r["epochs"] == 8
+    assert r["max_sequence_length"] == 2048 and r["batch_size"] == 4
+    assert eval_module.EVAL_RECIPE["decoding"] == "greedy"
+    assert eval_module.EVAL_RECIPE["max_new_tokens"] == 300
+    assert "layers_to_transform" in (CURRICULUM_ROOT / "scripts" / "hf_train_text.py").read_text()
+    assert "do_sample=False" in (CURRICULUM_ROOT / "scripts" / "hf_eval_text.py").read_text()

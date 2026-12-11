@@ -1,21 +1,33 @@
-# PLUMB-V07-CONFIRM protocol preparation — non-final design note
+# PLUMB-V07-CONFIRM protocol preparation — harness-only design note
 
-**Status:** preparatory machinery only. This is not a decision entry, not a freeze, and not
-evidence. It exists so the eventual freeze entry can quote exact, tested machinery
-rather than prose that is later reinterpreted.
+**Status:** preparatory machinery only. This is not the protocol-freeze decision,
+not a freeze, and not evidence. R48 records the harness boundary. No v0.7 seed
+artifact, generated evaluation row, pilot reading, training output, raw
+completion, paired analysis, or result exists in this branch.
 
-## What is implemented now
+## Implemented machinery
 
-- `eval/plumb_eval/v07.py` implements deterministic seed derivation, the
-  power arithmetic, Ornith-spec re-draws from caller-supplied spec objects,
-  and freeze-payload validation.
-- `eval/scripts/v07.py` exposes `freeze`, `seeds`, `data`, and `report`
-  interfaces. In this wave every real measurement mode refuses closed.
-- `eval/tests/test_v07.py` pins deterministic seeds, reserved-seed avoidance,
-  the published power arithmetic, Ornith fixture preservation, reproducible
-  extra draws, and refusal modes.
+- `eval/plumb_eval/v07.py` implements deterministic seed derivation, reserved
+  seed avoidance, power arithmetic, Ornith-spec re-draws from caller-supplied
+  spec objects, the owner-fillable freeze payload draft, pilot validation,
+  generated-data authentication, row validation, manifest verification, floor
+  construction, and the registered report computation.
+- `eval/scripts/v07.py` exposes `draft`, `freeze`, `seeds`, `data`, `floors`,
+  `report`, `report --check`, and `manifest`. Before owner/AWS/tag inputs exist
+  these commands fail closed. `seeds` requires an annotated tag visible on
+  origin; a local lookalike tag is insufficient.
+- `curriculum/scripts/hf_train_text.py` and `curriculum/scripts/hf_eval_text.py`
+  are lazy-import CUDA implementations of the frozen text recipe surface. They
+  are real AWS entry points, not skeleton measurements, and were not executed
+  here. Their heavy dependencies are isolated behind curriculum's optional
+  `cuda` extra so validation hosts install no CUDA stack.
+- `eval/scripts/trained_baseline.py train` supports mutually exclusive
+  `--train-file`/`--out-dir` v0.7 row production without altering the legacy
+  R8 cells.
+- `Makefile` has explicit `v07-*` targets. They are intentionally outside the
+  default artifact freshness `CHECKS` while no post-freeze evidence exists.
 
-## Draft protocol content for the eventual freeze entry
+## Draft protocol content
 
 Question: on fresh held-out twin files, does a trained checker beat the best
 model-free row on PASS/FLAG verdict accuracy?
@@ -48,34 +60,25 @@ Stopping rule: every registered run is attempted once. A model seed counts
 only if training finished and it answered all 5,000 evaluation tasks. Seeds
 are never dropped for their score. If the owner-filled instance-hour cap is
 reached, the analysed set is the complete seeds and the shortfall is a dated
-deviation.
-
-Negative-result sentence (template, not a result): “Registered study v0.7:
-no trained arm beats the best model-free row on the PASS/FLAG decision; the
-closest is {arm} at {d} [{lo}, {hi}] (Holm p {p}). A program that parses the
-same text and does the arithmetic scores {y}.”
+deviation. If fewer than three seeds of a text arm finish, that arm is
+incomplete and leaves a family only through a dated deviation.
 
 Contamination gate: every train/evaluation pair must read zero exact and zero
 near-duplicate rows before any trained row is reported.
 
 ## Explicit blockers before any real freeze or run
 
-1. Issue `#6` is not present in the guidance available here. Generator v0.7
-   trade-name/version semantics must not be inferred.
-2. The pilot requires AWS/GPU authorization, owner-controlled budget and
-   instance-hour cap, external base-model weights, and Ornith Hub data.
-3. `resource_caps.instance_hours_cap` is an owner decision and remains blank.
-4. The final freeze requires the next free decision number plus `artifacts/v07/freeze.json` committed,
-   an annotated `v07-freeze` tag created and pushed before seeds/data/runs.
-   Tag creation/push is outside this agent's authority.
-5. Real seed derivation artifacts, generation, training, inference, scoring,
-   `docs/V07_PAIRED.json`, README headline replacement, and figure updates are
-   post-freeze measurement execution and are blocked.
-
-## CUDA recipe skeleton status
-
-The recipe skeletons are present as non-executed drafts:
-`curriculum/scripts/hf_train_text.py` and `curriculum/scripts/hf_eval_text.py`.
-They pin configuration fields in code and fail closed until explicit repo,
-revision, data paths, seed and output paths are supplied by an authorized run.
-They do not download weights and were not executed.
+1. The issue #22 placeholder "R36" is already impossible because R36 is spent
+   on contamination correction. The actual freeze entry must use the next free
+   number when written; this branch does not write it.
+2. P0 requires owner authorization, AWS/GPU execution, an owner-controlled
+   instance-hour cap, external base-model weights, and pinned Ornith data.
+   `resource_caps.instance_hours_cap` is blank in the draft.
+3. The base-model and Ornith pins in the draft were observed from public Hub
+   metadata during harness preparation and must be deliberately confirmed by
+   the owner/protocol author before freeze.
+4. The freeze requires the protocol decision entry plus `artifacts/v07/freeze.json`
+   committed, then annotated tag `v07-freeze` created and pushed before seeds,
+   data, training, inference, rows, or reports. Tag creation/push is outside
+   this agent's authority.
+5. README/figure/status replacement is post-result work and is not present.

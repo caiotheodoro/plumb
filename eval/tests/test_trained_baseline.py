@@ -108,3 +108,20 @@ def test_reading_is_derived_from_the_intervals():
     assert REPORT["effort"]["n_runs"] == 40
     assert REPORT["effort"]["gpu_seconds"] == 0
     assert REPORT["effort"]["external_cost_usd"] == 0
+
+
+def test_train_file_is_mutually_exclusive_with_legacy_train_selector():
+    import subprocess
+    import sys
+    script = ROOT / "eval" / "scripts" / "trained_baseline.py"
+    for extra in ([], ["--train", "random", "--train-file", "x.jsonl"]):
+        proc = subprocess.run(
+            [sys.executable, str(script), "train", "--arch", "nopos", *extra],
+            text=True, capture_output=True, check=False,
+        )
+        assert proc.returncode == 2
+        assert "exactly one" in proc.stderr
+    help_text = subprocess.check_output(
+        [sys.executable, str(script), "train", "--help"], text=True,
+    )
+    assert "--train-file" in help_text and "--out-dir" in help_text
