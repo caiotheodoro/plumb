@@ -2897,3 +2897,50 @@ Alternatives rejected: rescoring any committed artifact under the corrected roun
 - Validation required: focused regression tests for fingerprint mismatch/refusal, impossibility of silent host substitution, fixture provenance/tamper rejection, truthful support-matrix documentation, unchanged canonical roundtrip strength, no artifact-dependent pass logic, and diagnostic bounds. If canonical container validation is feasible on the implementation host, it must be run exactly and reported as harness validation only.
 - Scope limits: `artifacts/h2h/freeze.json`, `docs/H2H.json`, pilot rows, registered arm rows, a freeze tag, AWS training, GPU use, external review, and publication remain absent/unauthorized unless their own explicit governance and owner approvals later exist. Reversal before any measurement requires another dated premeasurement entry; after any freeze or measurement, reversal requires a dated deviation entry.
 - Alternatives rejected: further tau/PSM/repair iteration against CI (barred by R44); treating recorded TSV fixtures alone as live-engine evidence; requiring unpinned macOS/Homebrew equality; silent skips; weakening exact roundtrip or scoring tolerances; changing the printed benchmark surface to satisfy OCR; and artifact-dependent pass logic.
+
+## R47. Supplemental verbatim priced-stakes input and formula profile (non-measurement)
+
+- Date: 2026-12-11.
+- Status: non-measurement. No registered Holm family changes. No benchmark task, gold label, scoring rule, seed, predictor output, frozen evidence byte, measured number, or earlier result is changed. This entry supplements R37 and R39; their append-only text is not rewritten.
+- Decision: the complete input table and per-type formula table prescribed by issue #21 are fixed here verbatim for traceability. They describe deterministic re-scoring of existing benchmark rows, not a new experiment, external validation, or measured real-world savings.
+
+### Inputs
+
+| Input | Value | Status | Source |
+|---|---|---|---|
+| Reviewer wage, primary | $55.28 per hour | sourced | US Bureau of Labor Statistics, Occupational Outlook Handbook, "Construction Managers", median pay, May 2025. https://www.bls.gov/ooh/management/construction-managers.htm, accessed 2026-12-09 |
+| Reviewer wage, sensitivity | $40.23 per hour | sourced | BLS OOH, "Accountants and Auditors", median pay, May 2025. https://www.bls.gov/ooh/business-and-financial/accountants-and-auditors.htm, accessed 2026-12-09 |
+| Minutes to clear one false exception | 15 (sensitivity 5 and 30) | **assumed** | No public per-exception figure was found. Context only: one vendor claims a manual review of a 40-line draw takes 4 to 6 hours (Build, "Construction Draw Review with AI", https://build.inc/insights/ai-construction-draw-review-payment-applications, accessed 2026-12-09). That is a vendor marketing claim, so it is not used as an input |
+| Misstated amount per exception | from task fields | derived | `misstatement_usd` below. Its sizes come from `forge/src/plumb_forge/generate.py:49-57` and are synthetic |
+| Cost of holding a clean form | not priced | named | The contractor waits for payment. No sourced rate exists in the repo, so it is reported as a rate of holds, not in dollars |
+
+### Formulas
+
+For a predictor P on a file of n tasks:
+
+- `missed_usd_per_form = (1/n) Σ_t Σ_{e ∈ missed(t)} m(e)`, where `missed(t) = missed_exceptions(t.expected, P(t))`. A parse miss misses every expected exception.
+- `unwaived_usd_per_form` is the same sum restricted to `WAIVER_MISSING`. It is reported in its own column because it measures lien exposure, not money paid twice. It is excluded from `missed_usd_per_form`.
+- `false_exceptions_per_form` is the mean of the score rows' `fp` field (scorer 3, `CONTRACTS.md:59-65`).
+- `review_hours_per_form = false_exceptions_per_form × minutes / 60`, and `review_usd_per_form = review_hours_per_form × wage`.
+- `held_clean_rate` is the share of PASS-gold tasks predicted FLAG. `passed_flag_rate` is the share of FLAG-gold tasks predicted PASS.
+- Interval: percentile bootstrap over tasks, 10,000 resamples, numpy seed 11. This is the house setting (`docs/DECISIONS.md:1221-1224`).
+
+`m(e)`, per type, mirrors the comparisons at `forge/src/plumb_forge/verify.py:146-223`:
+
+| Type | m(e) in dollars |
+|---|---|
+| `MATH_ERROR` this-period | abs(this_period − (cumulative − prior)) |
+| `MATH_ERROR` balance | abs(balance − (contract_amount − cumulative)) |
+| `OVERPAYMENT` | cumulative − contract_amount |
+| `PERCENT_OVERSTATED` | 0; it is priced in hours only, because no money field moves |
+| `TOTAL_MISMATCH` (1) | abs(Σ contract_amount − contract_sum) |
+| `TOTAL_MISMATCH` (2) | abs(Σ cumulative − completed_stored) |
+| `RETAINAGE_ERROR` | abs(less_retainage − retainage_due(completed_stored, retainage_pct, task_rounding(task))) |
+| `PRIOR_PAYMENT_ERROR` | abs(current_due − (completed_stored − less_retainage − prior_payments)) |
+| `CO_EXCEEDED` | applied_amount − approved_amount |
+| `DOUBLE_COUNT` | cumulative of the duplicated line (the amount billed twice) |
+| `WAIVER_MISSING` | current_due − waiver_amount (exposure column only) |
+
+- Assumed-input rule: an input marked `assumed` is printed as assumed wherever it is used. In particular, the 15-minute false-exception clearance time remains assumed with 5- and 30-minute sensitivities, while the wage-input provenance and access-path limitation remain as recorded in R39 and `docs/PRICED.json`.
+- Boundary: dollar amounts are synthetic generator injection sizes. They are not measured error sizes on real pay applications, not savings, not a payment-certification outcome, and not evidence of model performance beyond the already committed deterministic rows. Path A rows and the 7B line remain not priceable where committed rows do not carry the necessary exception identities; no missing identity or row may be imputed.
+- Alternatives rejected: pricing Path A from imputed exception identities; summing waiver exposure into paid loss; treating vendor marketing context as a sourced per-exception clearance time; and silently treating the synthetic totals as real-world savings.

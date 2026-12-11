@@ -228,8 +228,8 @@ def _priced_section() -> list[str]:
         "(May 2025, accessed 2026-12-10 through the access path recorded in "
         "`docs/PRICED.json`).",
         "",
-        "| Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Predictor | file | n | missed $/form | unwaived exposure $/form | false exceptions/form | review h/form | review $/form | held clean | passed FLAG |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
 
     def rowline(version, key, r):
@@ -237,7 +237,10 @@ def _priced_section() -> list[str]:
             f"| {label(key)} | {version} | {r['n']} | {money(r['missed_usd_per_form'])} "
             f"{_ci(r['missed_usd_per_form_ci95'])} | "
             f"{money(r['unwaived_usd_per_form'])} | "
+            f"{r['false_exceptions_per_form']:.3f} "
+            f"{_ci(r['false_exceptions_per_form_ci95'])} | "
             f"{r['review_hours_per_form']:.3f} {_ci(r['review_hours_per_form_ci95'])} | "
+            f"{money(r['review_usd_per_form'])} {_ci(r['review_usd_per_form_ci95'])} | "
             f"{_f(r['held_clean_rate'])} | {_f(r['passed_flag_rate'])} |")
 
     ordered = [k for k in ("always_pass", "flag_all", "flag_high", "random_one",
@@ -261,8 +264,8 @@ def _priced_section() -> list[str]:
             "",
             "Rows measurable only on the earlier files or on the committed LM prefixes:",
             "",
-            "| Predictor | file | n | missed $/form | unwaived exposure $/form | review h/form | held clean | passed FLAG |",
-            "|---|---|---|---|---|---|---|---|",
+            "| Predictor | file | n | missed $/form | unwaived exposure $/form | false exceptions/form | review h/form | review $/form | held clean | passed FLAG |",
+            "|---|---|---|---|---|---|---|---|---|---|",
             *extra,
         ]
     ap = rows.get("always_pass", {})
@@ -277,7 +280,8 @@ def _priced_section() -> list[str]:
             f"of synthetic misstatement per form {_ci(ap['missed_usd_per_form_ci95'])}; "
             f"flagging every type costs {fa['review_hours_per_form']:.3f} reviewer-hours "
             f"per form ({money(fa['review_usd_per_form'])} at the BLS-sourced "
-            f"${wage:.2f}/hour) to clear false exceptions; the rule program on the "
+            f"${wage:.2f}/hour, BLS median for construction managers, May 2025) "
+            "to clear false exceptions; the rule program on the "
             f"same text lets through {money(rp['missed_usd_per_form'])} and costs "
             f"{rp['review_hours_per_form']:.3f} reviewer-hours per form "
             f"({money(rp['review_usd_per_form'])}). These are synthetic injection "

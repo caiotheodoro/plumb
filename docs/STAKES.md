@@ -4,10 +4,17 @@
 
 The user is the **payer-side reviewer of a monthly G702/G703**: an architect
 or owner's representative, a lender's draw reviewer, or a general
-contractor's accounts-payable reviewer for subcontractor applications. The
-AIA/Procore source leads supplied in issue #21 are consistent with that role,
-but they could not be re-opened in this autonomous wave; they are therefore
-not treated as freshly verified evidence here.
+contractor's accounts-payable reviewer for subcontractor applications. Under
+the AIA forms, the architect certifies that payment is due (AIA,
+"Instructions: G703–1992, Continuation Sheet",
+https://help.aiacontracts.com/hc/en-us/articles/1500009308302-Instructions-G703-1992-Continuation-Sheet,
+accessed 2026-12-09). One construction-software vendor's guide names the
+property owner, the general contractor and the lender as the parties who
+review the pay app (Procore, "Subcontractor's Guide to the AIA G703
+Continuation Sheet", https://procore.com/library/aia-g703-continuation-sheet,
+accessed 2026-12-09). The Procore page is a vendor source and is used only
+for that limited role-identification context, not as evidence of error rates,
+review minutes, savings, or product performance.
 
 ## Decision
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import numpy as np
-from plumb_forge.priced import misstatement_usd
+from plumb_forge.priced import misstatement_usd, priced_totals
 from plumb_forge.schema import ExceptionType as T
 from plumb_forge.schema import Task
 from plumb_forge.score import missed_exceptions, score_predictions
@@ -63,14 +63,7 @@ INPUTS = {
 
 def _task_priced_row(task: Task, verdict) -> dict[str, Any]:
     missed = missed_exceptions(task.expected, verdict)
-    loss = sum(
-        (misstatement_usd(task, e) for e in missed if e.type is not T.WAIVER_MISSING),
-        Decimal("0"),
-    )
-    unwaived = sum(
-        (misstatement_usd(task, e) for e in missed if e.type is T.WAIVER_MISSING),
-        Decimal("0"),
-    )
+    loss, unwaived = priced_totals(task, verdict)
     row = score_predictions(task.expected, verdict)
     by_type: dict[str, Decimal] = {}
     counts: dict[str, int] = {}
