@@ -186,7 +186,7 @@ def test_grow_anchor_fills_more_than_one_task(tmp_path):
     buf = str(tmp_path / "buf.jsonl")
     res = runner.invoke(cli, ["grow", "--n", "40", "--backend", "mock",
                               "--base-seed", "80000", "--buffer", buf,
-                              "--anchor", str(prior), "--novelty-floor", "0.0"])
+                              "--anchor", str(prior), "--novelty-floor", "0.3"])
     assert res.exit_code == 0, res.output
     with open(buf) as f:
         n = sum(1 for ln in f if ln.strip())
@@ -201,14 +201,16 @@ def test_grow_novelty_floor_rejects_near_duplicates(tmp_path):
     buf = str(tmp_path / "buf.jsonl")
     res = runner.invoke(cli, ["grow", "--n", "25", "--backend", "mock",
                               "--base-seed", "1", "--buffer", buf,
-                              "--novelty-floor", "0.9"])
+                              "--novelty-floor", "0.9",
+                              "--novelty-metric", "legacy_max_type_content"])
     assert res.exit_code == 0, res.output
     with open(buf) as f:
         n_high = sum(1 for ln in f if ln.strip())
     buf2 = str(tmp_path / "buf2.jsonl")
     res2 = runner.invoke(cli, ["grow", "--n", "25", "--backend", "mock",
                                "--base-seed", "1", "--buffer", buf2,
-                               "--novelty-floor", "0.0"])
+                               "--novelty-floor", "0.3",
+                               "--novelty-metric", "legacy_max_type_content"])
     assert res2.exit_code == 0, res2.output
     with open(buf2) as f:
         n_low = sum(1 for ln in f if ln.strip())
@@ -227,7 +229,7 @@ def test_grow_error_profile_option(tmp_path):
     buf = str(tmp_path / "buf.jsonl")
     res = runner.invoke(cli, ["grow", "--n", "8", "--backend", "mock",
                               "--base-seed", "40000", "--buffer", buf,
-                              "--novelty-floor", "0.0",
+                              "--novelty-floor", "0.3",
                               "--error-profile", str(prof)])
     assert res.exit_code == 0, res.output
     with open(buf) as f:

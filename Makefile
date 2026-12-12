@@ -4,7 +4,7 @@ export UV_NO_EDITABLE ?= 1
 BENCH := forge/data/benchmark.jsonl
 BENCH_FALLBACK := forge/data/val.jsonl
 
-.PHONY: sync lint validate reproduce study bench bench-gen eval train rebuild floors floors-check path-a path-a-check path-a-rescore status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts decisions-index decisions-index-check red-team red-team-check v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check priced priced-check v07-freeze v07-data v07 v07-check v07-draft v07-manifest
+.PHONY: sync lint validate reproduce study bench bench-gen eval train rebuild floors floors-check path-a path-a-check path-a-rescore novelty-saturation novelty-saturation-check status status-check contamination-audit bench-gen-v03 gap gap-check trained-baseline-data trained-baseline-train trained-baseline trained-baseline-check lm-prompts lm-generate lm-row lm-row-check v04 v04-check bench-gen-v04 bench-gen-v05 leak-audit leak-audit-check leak-audit-generate leak-audit-verify-tables lm-controls lm-controls-check lm-pilot-prompts decisions-index decisions-index-check red-team red-team-check v06-freeze v06-dry-run v06-generate-audit v06-validate v06-leak v06-comparator v06-train-constant v06-prepare-model v06-frame-comparator v06-terminal-verdict v06-report v06-evidence-verify v06-evidence-extract v06-corrective-artifacts hub-publish hub-check priced priced-check v07-freeze v07-data v07 v07-check v07-draft v07-manifest
 
 # `chflags` exists only on macOS (it un-hides .venv for Finder/iCloud); on
 # Linux the unconditional call made `make sync` fail on its first line.
@@ -18,7 +18,7 @@ PKGS := forge model eval curriculum
 # a freshness artifact. v07-check is outside while prefreeze: it must fail closed
 # until owner/AWS/tag inputs and registered rows exist, and eval/tests/test_v07.py
 # pins that refusal.
-CHECKS := floors-check path-a-check gap-check trained-baseline-check lm-row-check \
+CHECKS := floors-check path-a-check novelty-saturation-check gap-check trained-baseline-check lm-row-check \
           v04-check lm-controls-check leak-audit-check priced-check decisions-index-check \
           red-team-check v06-evidence-verify
 # Checks whose correctness depends on live external state are not part of
@@ -109,6 +109,15 @@ path-a:
 
 path-a-check:
 	cd curriculum && uv run python scripts/reproduce_path_a.py --check
+
+# Offline novelty-saturation measurement fixture (R54). Deterministic
+# generator/proposal analysis only: no training, inference, OCR, endpoint, or
+# N=18 train/eval cell. The artifact records that the historical live-proposer
+# 184-row buffer is absent rather than fabricating it.
+novelty-saturation:
+	cd curriculum && uv run python scripts/novelty_saturation.py
+novelty-saturation-check:
+	cd curriculum && uv run python scripts/novelty_saturation.py --check
 
 # Fail-closed skeleton until verified adapter pins and approved Apple/MLX execution exist.
 path-a-rescore:
