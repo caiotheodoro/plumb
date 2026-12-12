@@ -116,12 +116,26 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
   cached wheel** (`UV_NO_EDITABLE=1`); `bench-gen`/`study` now depend
   on a `rebuild` target.
 - **Not next:** P4 RLVR on the 28B. That sentence is retired.
-- **Instrumentation (decision R52, 2026-12-12):** `field_accuracy` rows now
-  carry a `misses` list — exactly which fields missed, with category
-  (value/description mismatch, missing/extra line, summary miss, line-count
-  mismatch), positional line index, copy-stable duplicate identity, and
-  bounded gold/observed values — and `summarize_extract` aggregates counts
-  by category and field. This is machinery for future extract-eval rows
+- **Instrumentation (decisions R52/R53, 2026-12-12):** `field_accuracy`
+  rows now carry a `misses` list — exactly which fields missed, with
+  category (value/description mismatch, missing/extra line, summary miss,
+  informational line-count mismatch), positional line index, and an
+  occurrence-order copy ordinal for repeated descriptions. That ordinal is
+  the positional/`field_prf` tiebreak convention, not physically stable
+  identity; inserted or missing lines can cascade later positional
+  comparisons, so read diagnostics beside `line_count_mismatch` and
+  set-based `field_prf`. Individual diagnostic strings are clipped, but
+  there is no global record/byte cap: record count scales linearly with
+  compared line count so exact diagnostics are not dropped. Parsed
+  nonfinite numeric values (`NaN`/`Infinity`/`-Infinity`) score as misses,
+  remain nonfinite in diagnostics, and are rejected by strict JSON
+  serialization. `summarize_extract` exposes separate exact units:
+  `field_miss_events_total`/`field_miss_events_by_category` count
+  non-informational diagnostic events, while
+  `missed_scored_fields_total`/`missed_scored_fields_by_category`/
+  `missed_scored_fields_by_field` count scored fields (six for a whole
+  line); informational line-count records count only in
+  `line_count_mismatches`. This is machinery for future extract-eval rows
   only: it changes no scoring number, no oracle verdict, and no historical
   artifact, and it is not a precision improvement. Rows written before
   this change have no `misses` key and are not rescored.

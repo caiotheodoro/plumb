@@ -193,10 +193,11 @@ def _close(a: float, b: float) -> bool:
     return abs(a - b) <= _TOL
 
 
-# Diagnostics machinery (decision R52): which fields missed, not only a hit
-# rate. Bounded so a pathological extraction cannot write an unbounded row:
-# strings are clipped and whole-line misses are one record with a `fields`
-# list rather than the raw extracted payload.
+# Diagnostics machinery (decisions R52/R53): which fields missed, not only a
+# hit rate. Individual strings are clipped, and whole-line misses are one
+# record with a `fields` list rather than the raw extracted payload. There is
+# deliberately no global record/byte cap: the record count scales linearly
+# with compared line count so exact diagnostics are not dropped (R53).
 _MISS_STR_CAP = 160
 
 _MISS_CATEGORIES = (
@@ -228,8 +229,9 @@ def _miss(category, scope, field, line_index=None, copy_index=None,
 
 
 def _copy_indices(lines) -> list[int]:
-    """Copy-stable identity per line: the k-th occurrence of that
-    description in this list's own printed order (0-based)."""
+    """Occurrence-order tiebreak ordinal per line: the k-th occurrence of
+    that description in this list's own printed order (0-based). This is a
+    matching convention, not physically stable identity (R53)."""
     counts: dict[str, int] = {}
     out = []
     for line in lines:
@@ -254,10 +256,18 @@ def field_misses(ext: ExtractionOut, gold_payapp) -> list[dict]:
     scoring order, so `n_fields - n_hit` equals the per-field miss count
     implied by the records (whole-line records contribute len(`fields`);
     `line_count_mismatch` contributes nothing — it is informational, not a
-    scored field). `copy_index` is the copy-stable identity `field_prf`
-    uses, on the gold side for missing/mismatched lines and on the
-    observed side for extra lines, so misses can be linked across rows
-    even when positional indices differ.
+    scored field). `copy_index` is the occurrence-order tiebreak ordinal
+    `field_prf` uses, on the gold side for missing/mismatched lines and on
+    the observed side for extra lines. It is a positional matching
+    convention, not physically stable identity: reordering identical
+    descriptions or inserting/dropping a line can shift positional
+    comparisons, so cascade-shaped records must be read together with
+    `line_count_mismatch` and set-based `field_prf` (R53).
+
+    Nonfinite parsed numeric values (`NaN`, `Infinity`, `-Infinity`) are
+    scored as misses because `_close` is false for them. Diagnostics carry
+    the values unchanged; strict JSON serialization rejects them, while
+    Python's default non-strict writer may emit nonstandard tokens (R53).
     """
     misses: list[dict] = []
     gold_lines = gold_payapp.lines
@@ -422,13 +432,18 @@ def summarize_extract(rows: list[dict]) -> dict:
         ctx_types.update(hit)
     out["context_side_caught"] = ctx_caught
     out["context_side_types"] = sorted(ctx_types)
-    # R52 aggregate miss diagnostics: counts over rows that carry per-field
-    # misses, for localizing residual extraction failures in future rows.
-    # These are failure-mode counts, not performance claims; rows without
-    # diagnostics (parse misses, historical rows) contribute nothing.
-    miss_total = 0
-    by_category: dict[str, int] = {}
-    by_field: dict[str, int] = {}
+    # R53 aggregate miss diagnostics, with event counts and scored-field
+    # counts in explicitly separate units. Events count non-informational
+    # diagnostic records (a whole-line miss is one event). Scored-field
+    # counts weight that same whole-line record by its six `fields`, exactly
+    # matching row-level miss_field_count semantics. These are failure-mode
+    # counts, not performance claims; rows without diagnostics (parse
+    # misses, historical rows) contribute nothing.
+    event_total = 0
+    scored_total = 0
+    events_by_category: dict[str, int] = {}
+    scored_by_category: dict[str, int] = {}
+    scored_by_field: dict[str, int] = {}
     lcm = 0
     for r in rows:
         fa = r.get("field_accuracy")
@@ -439,13 +454,21 @@ def summarize_extract(rows: list[dict]) -> dict:
             if cat == "line_count_mismatch":
                 lcm += 1
                 continue
-            miss_total += 1
-            by_category[cat] = by_category.get(cat, 0) + 1
             fields = m.get("fields") or ([m["field"]] if m.get("field") else [])
+            weight = len(fields)
+            event_total += 1
+            scored_total += weight
+            events_by_category[cat] = events_by_category.get(cat, 0) + 1
+            scored_by_category[cat] = scored_by_category.get(cat, 0) + weight
             for f in fields:
-                by_field[f] = by_field.get(f, 0) + 1
-    out["field_misses_total"] = miss_total
-    out["field_misses_by_category"] = {k: by_category[k] for k in sorted(by_category)}
-    out["field_misses_by_field"] = {k: by_field[k] for k in sorted(by_field)}
+                scored_by_field[f] = scored_by_field.get(f, 0) + 1
+    out["field_miss_events_total"] = event_total
+    out["field_miss_events_by_category"] = {
+        k: events_by_category[k] for k in sorted(events_by_category)}
+    out["missed_scored_fields_total"] = scored_total
+    out["missed_scored_fields_by_category"] = {
+        k: scored_by_category[k] for k in sorted(scored_by_category)}
+    out["missed_scored_fields_by_field"] = {
+        k: scored_by_field[k] for k in sorted(scored_by_field)}
     out["line_count_mismatches"] = lcm
     return out

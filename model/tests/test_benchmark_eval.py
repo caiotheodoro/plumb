@@ -53,14 +53,17 @@ def test_extract_mode_perfect_extraction_scores_ceiling(tmp_path: Path):
     # R52: rows carry per-field miss diagnostics; a perfect extraction
     # has an empty list and the summary carries zeroed aggregate counts.
     assert row["field_accuracy"]["misses"] == []
-    assert res["summary"]["field_misses_total"] == 0
-    assert res["summary"]["field_misses_by_category"] == {}
+    assert res["summary"]["field_miss_events_total"] == 0
+    assert res["summary"]["field_miss_events_by_category"] == {}
+    assert res["summary"]["missed_scored_fields_total"] == 0
+    assert res["summary"]["missed_scored_fields_by_category"] == {}
+    assert res["summary"]["missed_scored_fields_by_field"] == {}
     assert res["summary"]["line_count_mismatches"] == 0
 
 
 def test_extract_mode_row_misses_localize_wrong_field(tmp_path: Path):
     """R52 row schema: a one-field misread is diagnosable from the stored
-    row alone — category, positional index, copy identity, gold/observed."""
+    row alone — category, positional index, occurrence-order copy ordinal, gold/observed."""
 
     class _OneWrongProvider:
         def predict(self, task, img_bytes: bytes) -> str:
@@ -91,8 +94,11 @@ def test_extract_mode_row_misses_localize_wrong_field(tmp_path: Path):
     # numeric scoring semantics unchanged by the diagnostic keys
     fa = row["field_accuracy"]
     assert fa["n_fields"] - fa["n_hit"] == 2
-    assert res["summary"]["field_misses_total"] == 2
-    assert res["summary"]["field_misses_by_category"] == {
+    assert res["summary"]["field_miss_events_total"] == 2
+    assert res["summary"]["field_miss_events_by_category"] == {
+        "summary_miss": 1, "value_mismatch": 1}
+    assert res["summary"]["missed_scored_fields_total"] == 2
+    assert res["summary"]["missed_scored_fields_by_category"] == {
         "summary_miss": 1, "value_mismatch": 1}
 
 
