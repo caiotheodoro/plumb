@@ -20,6 +20,14 @@
     {
       "path": "docs/V07_PAIRED.json",
       "reason": "future registered v0.7 result artifact; absent until the frozen run lands"
+    },
+    {
+      "path": "artifacts/h2h/freeze.json",
+      "reason": "future H2H freeze artifact; absent while the lane is prefreeze machinery only"
+    },
+    {
+      "path": "docs/H2H.json",
+      "reason": "future registered H2H result artifact; absent until authorized arms run"
     }
   ]
 }

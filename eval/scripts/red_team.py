@@ -20,7 +20,10 @@ def render() -> str:
         "",
     ]
     for c in claims:
-        lines += [f"## {c['id']} — {c['status']}", "", f"**Attack.** {c['attack']}", "", "**Date.** 2026-12-09 ledger review.", ""]
+        date = c.get("date")
+        if not date:
+            raise ValueError(f"claim {c['id']} lacks a ledger review date")
+        lines += [f"## {c['id']} — {c['status']}", "", f"**Attack.** {c['attack']}", "", f"**Date.** {date}.", ""]
         if c.get("artifact"):
             evidence = f"`{c['artifact']}`"
             if c.get("field"):

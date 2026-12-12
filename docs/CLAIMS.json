@@ -3,6 +3,7 @@
     {
       "artifact": "docs/FLOORS.json",
       "attack": "High recall can be bought by flagging everything; precision, FP/task and verdict accuracy must be printed beside it.",
+      "date": "2026-12-09 ledger review",
       "decision": "R13",
       "field": "/floors/flag_all",
       "id": "flag-all-baseline",
@@ -13,6 +14,7 @@
     {
       "artifact": "docs/FLOORS.json",
       "attack": "Oracle bugs could make gold circular; v0.6 logged oracle sign defects.",
+      "date": "2026-12-09 ledger review",
       "decision": "R28",
       "field": "/gold_figure_audit",
       "id": "oracle",
@@ -23,16 +25,18 @@
     {
       "artifact": "docs/PATH_A_PAIRED.json",
       "attack": "Post hoc, one training seed per arm, unequal train sizes.",
+      "date": "2026-12-09 ledger review",
       "decision": "R4",
       "field": "/vs_always_flag_verdict_accuracy",
       "id": "path-a-floor",
-      "resolution": "The block prints post-hoc/one-seed framing; v0.7 registration replaces it.",
+      "resolution": "The block prints post-hoc/one-seed framing; a future registered v0.7 replacement remains a trigger, not present evidence.",
       "status": "NARROWED",
       "where": "README Status"
     },
     {
       "artifact": "docs/TRAINED_BASELINE.json",
       "attack": "Descriptive only, residual shortcut/cue leakage is not bounded, no reading rule.",
+      "date": "2026-12-09 ledger review",
       "decision": "R8",
       "field": "/cells",
       "id": "tabular-above-floor",
@@ -43,6 +47,7 @@
     {
       "artifact": "docs/LM_ZERO_SHOT.json",
       "attack": "Program was written after the payload was seen, so it is not an independently discovered model competitor.",
+      "date": "2026-12-09 ledger review",
       "decision": "R10",
       "field": "/rule_program_full_benchmark",
       "id": "rule-ceiling",
@@ -53,16 +58,18 @@
     {
       "artifact": "docs/ROUND3_RESULTS.json",
       "attack": "Underlying eval rows are gitignored/absent, n=50 has no bootstrap intervals, and scoring used v0.1 gold strings.",
+      "date": "2026-12-09 ledger review",
       "decision": "R3",
       "field": "/official_scan",
       "id": "7b-extract",
-      "resolution": "Flips to VERIFIED only through committed Round 3 evidence and make round3-check.",
+      "resolution": "Flips to VERIFIED only when the underlying Round 3 rows are committed and a future make round3-check lane verifies them; neither the rows nor that target exists at this commit.",
       "status": "NOT_VERIFIED",
       "where": "README Status"
     },
     {
       "artifact": null,
       "attack": "No committed file, entry, or commit carries the quoted n=300 precision interval.",
+      "date": "2026-12-09 ledger review",
       "decision": "none",
       "field": null,
       "id": "round3c",
@@ -73,6 +80,7 @@
     {
       "artifact": "docs/ROUND2_RESULTS.json",
       "attack": "1.000 holds only on the clean extract view, not the scan/render path.",
+      "date": "2026-12-09 ledger review",
       "decision": "R2",
       "field": "/rows/6/field_accuracy",
       "id": "round2-1.000",
@@ -83,6 +91,7 @@
     {
       "artifact": null,
       "attack": "Scored on the pre-fix render; every image-scored result before the render fix is invalid.",
+      "date": "2026-12-09 ledger review",
       "decision": "R2",
       "field": null,
       "id": "gpt4o-ref",
@@ -93,6 +102,7 @@
     {
       "artifact": null,
       "attack": "No predictions file is committed.",
+      "date": "2026-12-09 ledger review",
       "decision": "none",
       "field": null,
       "id": "deepseek-100",
@@ -103,16 +113,18 @@
     {
       "artifact": "docs/V06_MEASUREMENT_CARD.json",
       "attack": "CPU projection rests on one completed request; scan evidence must verify byte-for-byte on a fresh clone.",
+      "date": "2026-12-09 ledger review",
       "decision": "R28C",
       "field": "/terminal_outcome",
       "id": "v06-terminal",
-      "resolution": "Terminal verdict is negative/infeasible, not a capability claim. Raw-evidence verification requires the gitignored evidence bundle and is outside fresh-clone reproduce.",
+      "resolution": "Terminal verdict is negative/infeasible, not a capability claim. Structured task/meta evidence is committed in a deterministic archive; frame PNGs are deterministic regenerated outputs byte/hash-checked by v06-evidence-verify inside make reproduce.",
       "status": "VERIFIED",
       "where": "README v0.6 lane"
     },
     {
       "artifact": "docs/LEAK_SEEDS.json",
       "attack": "The bound was owner-set and v0.5 is reduced rather than bounded.",
+      "date": "2026-12-09 ledger review",
       "decision": "R16",
       "field": "/reading",
       "id": "leak-v05",
@@ -121,8 +133,20 @@
       "where": "README Status"
     },
     {
+      "artifact": "docs/PRICED.json",
+      "attack": "Dollar columns could be mistaken for measured real-world savings or loss rates; waiver exposure could be summed into paid loss; assumed time and access-limited wage provenance could be hidden; rows without exception identities could be imputed.",
+      "date": "2026-12-12 ledger reconciliation",
+      "decision": "R47",
+      "field": "/rows",
+      "id": "priced-stakes",
+      "resolution": "The README and artifact label the stakes as synthetic injection sizes, separate waiver exposure, label assumed and sourced inputs with their access path, keep sensitivity inputs beside the primary profile, and list non-priceable rows without imputation; make priced-check reproduces the artifact.",
+      "status": "NARROWED",
+      "where": "README Status"
+    },
+    {
       "artifact": "docs/design/r28/design.md",
       "attack": "The design was formerly cited only through an outside path.",
+      "date": "2026-12-09 ledger review",
       "decision": "R38",
       "field": null,
       "id": "r28-design",

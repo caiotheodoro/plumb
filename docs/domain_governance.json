@@ -99,7 +99,6 @@
       "artifacts/v06/fonts/DejaVu-copyright.txt|postal_address|upstream_public_license_text_in_immutable_evidence": 1,
       "cloud/gcp_spot.sh|email|placeholder_non_identifying": 1,
       "docs/HANDOFF.md|email|placeholder_non_identifying": 1,
-      "docs/methodology.md|email|placeholder_non_identifying": 1,
       "eval/tests/test_v07_adversarial.py|email|placeholder_non_identifying": 1
     },
     "classification_meanings": {

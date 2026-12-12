@@ -3076,3 +3076,31 @@ Reversal: revert the shim/module split and verifier tag-materialization change i
 5. This correction is limited to fail-closed validation, execution ordering, statistics terminology, regression tests, and legitimate artifact regeneration. It creates no powered regrowth, model-quality, upstream-network, or issue-closure evidence.
 
 - Validation required before reliance: focused adversarial regression tests, `make novelty-saturation-check decisions-index-check`, and exact-final `make validate`. Reversal or amendment: only a new dated decision entry; no reversal may rewrite this entry, R54, prior entries, frozen evidence, or historical outcomes.
+
+## R56. Documentation closeout corrections for claim scope and operational provenance (non-measurement)
+
+- Date: 2026-12-12.
+- Status: non-measurement documentation/test correction only. This entry is written before the implementation it governs. No benchmark task, gold label, scoring rule, seed, predictor output, training run, inference run, OCR execution, model output, human label, external review, measured result, frozen artifact, stored completion, dependency version, or cloud operation is created, rescored, or changed. The stopped v0.6 scan-packet family is not rerun or revived. This entry does not close issue #7, #20, #22, #23, or #24.
+- Decision:
+
+1. Path A is post hoc evidence and the generated README status block must say so at the row introduction, beside the existing one-training-seed and unequal-size caveats. This changes wording only; every Path A number and artifact byte remains unchanged.
+2. Round 2's 1.000 field-accuracy rows in the historical handoff must be labelled as narrowed to the clean extract view rather than left as apparently general scan evidence. The handoff remains historical; no Round 2 outcome is altered.
+3. The claim ledger must describe present verification surfaces exactly: v0.6 structured task/meta evidence is committed in the deterministic archive while model-frame PNGs are deterministic regenerated outputs byte/hash-checked by `v06-evidence-verify` inside `make reproduce`; the absent Round 3 check target is a future trigger, not an existing command. Generated red-team prose is regenerated from the ledger rather than hand-edited.
+4. Front-door and operating documentation must match the landed repository: `llms.txt` links the related-work and stakes documents, `AGENTS.md` presents `make reproduce` as a current command, copied cloud placeholders are removed rather than retained as operational-looking text, and optional torch/llama-cpp dependency wording no longer says those pinned extras are absent from the repository.
+5. Tests may pin these documentation requirements. No test may be weakened, no generated status block may be hand-edited, and no number may be invented or removed to hide a limitation.
+
+- Validation required before reliance: focused documentation/status tests, regeneration checks for the README status block, red-team surface, and decisions index, followed by exact-final `make validate`; `make reproduce` is additionally required when locally feasible and remains a replay/static freshness gate rather than a measurement.
+- Reversal or amendment: only a new dated decision entry. No reversal may rewrite this entry, prior entries, frozen evidence, or historical outcomes.
+
+## R57. Claim-ledger and plan-status reconciliation for priced stakes and prefreeze harnesses (non-measurement)
+
+- Date: 2026-12-12.
+- Status: non-measurement documentation/test correction only. This entry is written before the implementation it governs and supplements R56 without rewriting it. No benchmark task, gold label, scoring rule, seed, predictor output, training run, inference run, OCR execution, model output, human label, external review, measured result, frozen artifact, stored completion, dependency version, or cloud operation is created, rescored, or changed. No v0.7 or H2H arm is run, frozen, registered, or claimed. This entry does not close issue #7, #20, #21, #22, #23, or #24.
+- Decision:
+
+1. Because the priced-stakes lane has landed in the generated README status block and issue #24 requires landed sub-issues to carry claim-ledger entries, `docs/CLAIMS.json` must carry a priced-stakes claim. Its status is NARROWED rather than a real-world savings or capability claim: dollar magnitudes are synthetic generator injection sizes, waiver dollars are lien exposure rather than paid loss, the false-exception clearance time is assumed, wage inputs carry their exact provenance/access limitation, and rows lacking exception identities remain not priceable rather than imputed. The red-team document is regenerated, never hand-edited.
+2. `docs/PLAN-STATUS.md` must not call the H2H or v0.7 lanes registered evidence at this commit. R40/R48 record prefreeze harness machinery only: no `artifacts/h2h/freeze.json`, no `docs/H2H.json`, no H2H arm rows, no v0.7 freeze, and no `docs/V07_PAIRED.json` exist. Plan-status wording must call them future registered lanes or prefreeze machinery, never a substitute result or present registration.
+3. Tests may pin these reconciliation requirements. No number is changed, no missing artifact is fabricated, no frozen evidence is rewritten, and no negative status is removed.
+
+- Validation required before reliance: focused claims/plan/documentation tests, regeneration checks for the red-team surface and decisions index, followed by exact-final `make validate`; `make reproduce` is additionally required when locally feasible and remains a replay/static freshness gate rather than a measurement.
+- Reversal or amendment: only a new dated decision entry. No reversal may rewrite this entry, R56, prior entries, frozen evidence, or historical outcomes.

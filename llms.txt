@@ -8,3 +8,5 @@ A deterministic synthetic pay-application review benchmark whose claims are tied
 - [Decision index](docs/DECISIONS_INDEX.md)
 - [Contracts](CONTRACTS.md)
 - [Red team](docs/RED-TEAM.md)
+- [Related work](docs/RELATED_WORK.md)
+- [Stakes](docs/STAKES.md)

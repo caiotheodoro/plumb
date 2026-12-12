@@ -6,7 +6,7 @@
   train       train one cell (--arch pos|nopos, --train fixed|random) for
               seeds 0..9 and store per-task predictions and an effort record
               -> docs/artifacts/trained_baseline/runs-<arch>-<train>.json
-              NEEDS torch (not a repo dependency; any CPU build works).
+              NEEDS torch (pinned in eval's optional `torch` extra).
   aggregate   re-score the stored predictions and write
               docs/TRAINED_BASELINE.json. numpy only. `--check` fails if the
               committed file differs from a fresh aggregation.

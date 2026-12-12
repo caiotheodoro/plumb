@@ -140,8 +140,9 @@ v04-check:
 	cd eval && uv run python scripts/v04_audit.py --data-dir ../forge/data --check
 
 # Locally trained baseline (docs/DECISIONS.md R8/R9). `-data` and `-train`
-# regenerate the stored predictions; `-train` needs torch, which is not a
-# repo dependency: pass an interpreter that has it, e.g.
+# regenerate the stored predictions; `-train` needs torch, pinned in the
+# eval package's optional `torch` extra. TORCH_PY may still point at another
+# controlled interpreter when needed, e.g.
 #   make trained-baseline-train TORCH_PY=/path/to/venv/bin/python
 # `trained-baseline` and `-check` only re-score the committed predictions
 # (numpy, no torch, no training).
@@ -157,8 +158,9 @@ trained-baseline-check:
 
 # Zero-shot open-weights language-model rows (docs/DECISIONS.md R10/R11).
 # `lm-prompts` writes the prompt files (no gold in them). `lm-generate`
-# calls a local GGUF model and needs llama-cpp-python, which is not a repo
-# dependency: pass an interpreter that has it and the model file, e.g.
+# calls a local GGUF model and needs llama-cpp-python, pinned in the eval
+# package's optional `llm` extra. The model file is external; LLM_PY may still
+# point at another controlled interpreter when needed, e.g.
 #   make lm-generate LLM_PY=/path/venv/bin/python MODEL=qwen2.5-0.5b-instruct-q4_k_m \
 #        GGUF=/path/qwen2.5-0.5b-instruct-q4_k_m.gguf MODEL_ID=repo@revision:file
 # `lm-row` and `lm-row-check` re-parse and re-score the committed raw

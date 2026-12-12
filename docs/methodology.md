@@ -1,6 +1,6 @@
 # Plumb — Methodology (shared across the four forge repos)
 
-**plumb-specific divergence note:** this file began as shared method text. For plumb, training runs on AWS only (`g5.xlarge`, A10G 24 GB); stop the instance after use. Modal is backup only when that instance is unavailable. The copied cloud placeholder is retained only as a non-identifying provenance marker, not as a live compute path.
+**plumb-specific divergence note:** this file began as shared method text. For plumb, training runs on AWS only (`g5.xlarge`, A10G 24 GB); stop the instance after use. Modal is backup only when that instance is unavailable. Copied cloud placeholders were removed because they are not operational paths.
 
 This is the recipe of ReconForge (a separate repository, 1.7B LoRA; its
 results are not reproduced or checked in this repository), planned at 28B
@@ -45,7 +45,7 @@ model on the full benchmark; see the README status block.
 
 ## 5. Compute
 
-Training runs on AWS (`g5.xlarge`, A10G 24 GB; see `docs/HANDOFF.md`). Stop the instance after use. Modal is backup only when that instance is unavailable. The copied placeholder `your-gcp-project` (`you@example.com`) is historical provenance, not a live GCP fallback.
+Training runs on AWS (`g5.xlarge`, A10G 24 GB; see `docs/HANDOFF.md`). Stop the instance after use. Modal is backup only when that instance is unavailable. GCP is not a live fallback in plumb.
 
 ## 6. Honest reporting
 

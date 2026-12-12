@@ -34,7 +34,7 @@ Each entry attacks one headline claim. The machine-readable ledger is `docs/CLAI
 
 **Evidence.** `docs/PATH_A_PAIRED.json` `/vs_always_flag_verdict_accuracy`.
 
-**Resolution.** The block prints post-hoc/one-seed framing; v0.7 registration replaces it.
+**Resolution.** The block prints post-hoc/one-seed framing; a future registered v0.7 replacement remains a trigger, not present evidence.
 
 **Disposition.** NARROWED.
 
@@ -70,7 +70,7 @@ Each entry attacks one headline claim. The machine-readable ledger is `docs/CLAI
 
 **Evidence.** `docs/ROUND3_RESULTS.json` `/official_scan`.
 
-**Resolution.** Flips to VERIFIED only through committed Round 3 evidence and make round3-check.
+**Resolution.** Flips to VERIFIED only when the underlying Round 3 rows are committed and a future make round3-check lane verifies them; neither the rows nor that target exists at this commit.
 
 **Disposition.** NOT_VERIFIED.
 
@@ -130,7 +130,7 @@ Each entry attacks one headline claim. The machine-readable ledger is `docs/CLAI
 
 **Evidence.** `docs/V06_MEASUREMENT_CARD.json` `/terminal_outcome`.
 
-**Resolution.** Terminal verdict is negative/infeasible, not a capability claim. Raw-evidence verification requires the gitignored evidence bundle and is outside fresh-clone reproduce.
+**Resolution.** Terminal verdict is negative/infeasible, not a capability claim. Structured task/meta evidence is committed in a deterministic archive; frame PNGs are deterministic regenerated outputs byte/hash-checked by v06-evidence-verify inside make reproduce.
 
 **Disposition.** VERIFIED.
 
@@ -145,6 +145,18 @@ Each entry attacks one headline claim. The machine-readable ledger is `docs/CLAI
 **Resolution.** The wording is exactly reduced, not bounded.
 
 **Disposition.** VERIFIED.
+
+## priced-stakes — NARROWED
+
+**Attack.** Dollar columns could be mistaken for measured real-world savings or loss rates; waiver exposure could be summed into paid loss; assumed time and access-limited wage provenance could be hidden; rows without exception identities could be imputed.
+
+**Date.** 2026-12-12 ledger reconciliation.
+
+**Evidence.** `docs/PRICED.json` `/rows`.
+
+**Resolution.** The README and artifact label the stakes as synthetic injection sizes, separate waiver exposure, label assumed and sourced inputs with their access path, keep sensitivity inputs beside the primary profile, and list non-priceable rows without imputation; make priced-check reproduces the artifact.
+
+**Disposition.** NARROWED.
 
 ## r28-design — VERIFIED
 

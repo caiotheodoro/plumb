@@ -93,8 +93,8 @@ def render() -> str:
         "cent-exact value (v0.1 stored them with `:g`; see "
         "`docs/DECISIONS.md`, benchmark v0.2).",
         "",
-        f"Trained 1.7B text adapters, Path A, n={pa['n']}, one training seed "
-        "per arm, arms differ in train size "
+        f"Trained 1.7B text adapters, Path A, n={pa['n']}, **post hoc**, "
+        "one training seed per arm, arms differ in train size "
         f"({', '.join(f'{lab} {pa['train_tasks'][k]}' for k, lab in _ARMS)}) "
         "(`make path-a`, `docs/PATH_A_PAIRED.json`):",
         "",

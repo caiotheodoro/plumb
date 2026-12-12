@@ -78,3 +78,10 @@ def test_reproduce_covers_every_check_target():
     assert "status-check" not in checks  # reproduce adds it after CHECKS
     assert "v06-evidence-verify" in checks
     assert not external & checks
+
+
+def test_readme_reproduce_scope_matches_check_inventory():
+    readme = (ROOT / "README.md").read_text()
+    assert "committed-artifact freshness checks in CHECKS" in readme
+    assert "every artifact check" not in readme
+    assert "hub-check" in readme and "v07-check" in readme

@@ -97,14 +97,16 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
   never carried the answer the scorer required. Fixed to `:,.2f`
   (+ stopped truncating `description` to 20 chars, which broke another
   4.5% of lines). Retrained 3881×1ep from scratch on the fixed view.
-  Same 50 tasks: **field accuracy 1.000**, recall 1.000, precision
+  Same 50 tasks: **field accuracy 1.000 — NARROWED: clean extract view only,
+  not the official scan/render path** — recall 1.000, precision
   1.000, 0 FP/task — every field on every task exact, spot-checked as
   genuine (not a degenerate/zero-field artifact). Adapter:
   `/home/ubuntu/sft-extract-view-fixed/final`. Full writeup in
   DECISIONS.md.
 - **Round 2g (confirm at 300 tasks): done.** `sft-extract-view-fixed/final`
   re-eval'd (no retrain) against the first 300 benchmark tasks (superset
-  of the 50 from 2f). **Field accuracy 1.000 on all 300** — recall
+  of the 50 from 2f). **Field accuracy 1.000 on all 300 — NARROWED: clean
+  extract view only, not the official scan/render path** — recall
   1.000, precision 1.000, 0 FP/task, 0 tasks below 1.0. Not a 50-task
   fluke. `/tmp/extract300-view-fixed.jsonl`.
 - **Round 3 (official scan fixed): done.** `render_app` money now
