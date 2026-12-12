@@ -14,6 +14,7 @@ Example (live, stand-in via local Ollama):
 
 from __future__ import annotations
 
+import math
 import os
 
 import click
@@ -261,6 +262,11 @@ def sweep(rounds: int, n: int, backend: str, model: str | None, base_url: str | 
                    "mix past the prior. Instruction note cites the train prior.")
 @click.option("--novelty-floor", default=0.3, type=float,
               help="reject proposals with N below this (kills near-duplicates)")
+@click.option("--novelty-metric", default="numeric_money_guard",
+              type=click.Choice(["legacy_max_type_content", "content_all",
+                                 "type_weighted_content", "numeric_shingles",
+                                 "numeric_money_guard"]),
+              help="R54 novelty candidate; numeric_money_guard is lattice-aware")
 @click.option("--mix-epsilon", default=0.08, type=float,
               help="allowed mix drift vs the train prior (only with --anchor)")
 @click.option("--mix-warmup", default=6, type=int,
@@ -273,14 +279,18 @@ def sweep(rounds: int, n: int, backend: str, model: str | None, base_url: str | 
 @click.option("--buffer", default="data/buffer-ornith.jsonl", help="growing BufferEntry store")
 def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
          base_seed: int, anchor: str | None, novelty_floor: float,
-         mix_epsilon: float, mix_warmup: int, deficit_fill: bool,
-         error_profile: str | None, buffer: str) -> None:
+         novelty_metric: str, mix_epsilon: float, mix_warmup: int,
+         deficit_fill: bool, error_profile: str | None, buffer: str) -> None:
     """Grow the accepted curriculum via a live proposer.
 
     Accepts a task only if V=1 AND N >= novelty-floor AND (if --anchor)
     mix_feasible AND R=V*D*N>0. The seed-777 benchmark is eval-only and
     must not be passed as --anchor.
     """
+    if not math.isfinite(novelty_floor):
+        raise click.UsageError("novelty floor must be a finite float")
+    if novelty_floor < 0.3:
+        raise click.UsageError("novelty floor cannot be below 0.3")
     proposer_kwargs: dict[str, object] = {}
     if backend in ("ollama", "mlx", "http"):
         proposer_kwargs["model"] = model
@@ -330,7 +340,7 @@ def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
             continue
         successes = policies.rollout_successes(task, p_success, rollouts, seed)
         d = frontier_reward(successes, rollouts)
-        nn = novelty_reward(proposal, task, accepted)
+        nn = novelty_reward(proposal, task, accepted, candidate=novelty_metric)
         m = profile.match(proposal) if profile else 1.0
         r = v * d * nn
         if nn < novelty_floor:
@@ -351,7 +361,8 @@ def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
                         fd = frontier_reward(
                             policies.rollout_successes(ftask, p_success, rollouts, seed),
                             rollouts)
-                        fnn = novelty_reward(fill, ftask, accepted)
+                        fnn = novelty_reward(fill, ftask, accepted,
+                                             candidate=novelty_metric)
                         if (fnn >= novelty_floor
                                 and profile.mix_feasible(
                                     accepted, fill, epsilon=mix_epsilon,
