@@ -24,3 +24,24 @@ def test_paths_named_in_front_doors_exist():
             if path.startswith("README.md#"):
                 path = "README.md"
             assert (ROOT / path).exists(), (name, path)
+
+
+def test_llms_links_required_orientation_documents():
+    text = (ROOT / "llms.txt").read_text()
+    for path in (
+        "README.md#status",
+        "docs/CLAIMS.json",
+        "docs/PLAN-STATUS.md",
+        "docs/DECISIONS_INDEX.md",
+        "CONTRACTS.md",
+        "docs/RED-TEAM.md",
+        "docs/RELATED_WORK.md",
+        "docs/STAKES.md",
+    ):
+        assert path in text
+
+
+def test_agents_presents_reproduce_as_current_command():
+    text = (ROOT / "AGENTS.md").read_text()
+    assert "\nmake reproduce\n" in text
+    assert "after the engineering/repro branch lands" not in text

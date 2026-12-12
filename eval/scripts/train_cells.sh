@@ -9,9 +9,10 @@
 # training had succeeded. Each child is waited individually here and any
 # nonzero exit propagates.
 #
-# TORCH_PY: command with torch installed (word splitting is intentional) (trained_baseline.py train
-# needs it; it is not a repo dependency). Invoked from the eval/ directory,
-# same as the Makefile recipe it serves.
+# TORCH_PY: command with torch installed (word splitting is intentional).
+# trained_baseline.py train needs it; the pinned default is eval's optional
+# torch extra. Invoked from the eval/ directory, same as the Makefile recipe
+# it serves.
 set -u
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)

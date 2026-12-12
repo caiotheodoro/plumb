@@ -17,7 +17,7 @@ Commands:
 ```bash
 make validate
 make status
-# after the engineering/repro branch lands: make reproduce
+make reproduce
 ```
 
 Map: `forge/` generator and oracle; `eval/` floors, audits and scoring; `model/` extract adapter work; `curriculum/` Path A curriculum work; `docs/CLAIMS.json` claims; `docs/PLAN-STATUS.md` open promises.

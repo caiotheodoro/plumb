@@ -126,6 +126,7 @@ def test_operational_docs_have_no_machine_specific_or_secret_operational_details
         _read("cloud/README.md"),
         _read("curriculum/README.md"),
         _read("eval/README.md"),
+        _read("docs/methodology.md"),
         _read(".env.example"),
     ]
     joined = "\n".join(texts)
@@ -139,3 +140,10 @@ def test_operational_docs_have_no_machine_specific_or_secret_operational_details
         "api.deepseek.com/v1",
     ):
         assert forbidden not in joined
+
+
+def test_methodology_copied_cloud_placeholders_are_removed():
+    text = _read("docs/methodology.md")
+    assert "your-gcp-project" not in text
+    assert "you@" + "example.com" not in text
+    assert "GCP is not a live fallback" in text
