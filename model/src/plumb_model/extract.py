@@ -193,8 +193,138 @@ def _close(a: float, b: float) -> bool:
     return abs(a - b) <= _TOL
 
 
+# Diagnostics machinery (decision R52): which fields missed, not only a hit
+# rate. Bounded so a pathological extraction cannot write an unbounded row:
+# strings are clipped and whole-line misses are one record with a `fields`
+# list rather than the raw extracted payload.
+_MISS_STR_CAP = 160
+
+_MISS_CATEGORIES = (
+    "value_mismatch", "description_mismatch", "missing_line",
+    "extra_line", "summary_miss", "line_count_mismatch",
+)
+
+
+def _clip(v):
+    if isinstance(v, str) and len(v) > _MISS_STR_CAP:
+        return v[:_MISS_STR_CAP] + "..."
+    return v
+
+
+def _miss(category, scope, field, line_index=None, copy_index=None,
+          description=None, fields=None, gold=None, observed=None) -> dict:
+    """One miss record with a fixed key set; inapplicable keys are null."""
+    return {
+        "category": category,
+        "scope": scope,
+        "line_index": line_index,
+        "copy_index": copy_index,
+        "description": _clip(description),
+        "field": field,
+        "fields": fields,
+        "gold": _clip(gold),
+        "observed": _clip(observed),
+    }
+
+
+def _copy_indices(lines) -> list[int]:
+    """Copy-stable identity per line: the k-th occurrence of that
+    description in this list's own printed order (0-based)."""
+    counts: dict[str, int] = {}
+    out = []
+    for line in lines:
+        copy = counts.get(line.description, 0)
+        counts[line.description] = copy + 1
+        out.append(copy)
+    return out
+
+
+def field_misses(ext: ExtractionOut, gold_payapp) -> list[dict]:
+    """Exactly which fields missed, in deterministic order.
+
+    Derived from the same positional comparisons `field_accuracy` scores
+    with: line i is compared to line i, money/percent hit within _TOL
+    (inclusive), descriptions hit on exact equality. The ordering is line
+    index ascending, description before the numeric fields in
+    _LINE_FIELDS order, then the summary fields in _SUMMARY_FIELDS order,
+    then at most one informational `line_count_mismatch` record.
+
+    A missing or extra line is a single whole-line record whose `fields`
+    list names the six missed fields (description plus _LINE_FIELDS) in
+    scoring order, so `n_fields - n_hit` equals the per-field miss count
+    implied by the records (whole-line records contribute len(`fields`);
+    `line_count_mismatch` contributes nothing — it is informational, not a
+    scored field). `copy_index` is the copy-stable identity `field_prf`
+    uses, on the gold side for missing/mismatched lines and on the
+    observed side for extra lines, so misses can be linked across rows
+    even when positional indices differ.
+    """
+    misses: list[dict] = []
+    gold_lines = gold_payapp.lines
+    gold_copy = _copy_indices(gold_lines)
+    ext_copy = _copy_indices(ext.lines)
+    n = max(len(gold_lines), len(ext.lines))
+    for i in range(n):
+        gold = gold_lines[i] if i < len(gold_lines) else None
+        got = ext.lines[i] if i < len(ext.lines) else None
+        if gold is not None and got is None:
+            misses.append(_miss(
+                "missing_line", "line", None, line_index=i,
+                copy_index=gold_copy[i], description=gold.description,
+                fields=["description", *_LINE_FIELDS]))
+            continue
+        if gold is None and got is not None:
+            misses.append(_miss(
+                "extra_line", "line", None, line_index=i,
+                copy_index=ext_copy[i], description=got.description,
+                fields=["description", *_LINE_FIELDS]))
+            continue
+        assert gold is not None and got is not None
+        if got.description != gold.description:
+            misses.append(_miss(
+                "description_mismatch", "line", "description",
+                line_index=i, copy_index=gold_copy[i],
+                description=gold.description,
+                gold=gold.description, observed=got.description))
+        for name in _LINE_FIELDS:
+            gv = getattr(gold, name)
+            ov = getattr(got, name)
+            if not _close(ov, gv):
+                misses.append(_miss(
+                    "value_mismatch", "line", name,
+                    line_index=i, copy_index=gold_copy[i],
+                    description=gold.description, gold=gv, observed=ov))
+    for name in _SUMMARY_FIELDS:
+        gv = getattr(gold_payapp, name)
+        ov = getattr(ext, name)
+        if not _close(ov, gv):
+            misses.append(_miss(
+                "summary_miss", "summary", name, gold=gv, observed=ov))
+    if len(ext.lines) != len(gold_lines):
+        misses.append(_miss(
+            "line_count_mismatch", "form", None,
+            gold=len(gold_lines), observed=len(ext.lines)))
+    return misses
+
+
+def miss_field_count(misses: list[dict]) -> int:
+    """Scored-field misses implied by the records: one per single-field
+    record, len(`fields`) per whole-line record, zero for the
+    informational line-count record."""
+    total = 0
+    for m in misses:
+        if m["category"] == "line_count_mismatch":
+            continue
+        total += len(m["fields"]) if m["fields"] else 1
+    return total
+
+
 def field_accuracy(ext: ExtractionOut, gold_payapp) -> dict:
-    """Per-field hit rate vs the printed gold pay app (0.005 tolerance)."""
+    """Per-field hit rate vs the printed gold pay app (0.005 tolerance).
+
+    `misses` (decision R52) is diagnostic instrumentation for future
+    rows: it is derived from the same comparisons and changes none of
+    the numeric scoring semantics."""
     n_fields = 0
     n_hit = 0
     gold_lines = gold_payapp.lines
@@ -219,6 +349,7 @@ def field_accuracy(ext: ExtractionOut, gold_payapp) -> dict:
         "n_hit": n_hit,
         "accuracy": (n_hit / n_fields) if n_fields else 1.0,
         "line_count_match": len(ext.lines) == len(gold_lines),
+        "misses": field_misses(ext, gold_payapp),
     }
 
 
@@ -291,4 +422,30 @@ def summarize_extract(rows: list[dict]) -> dict:
         ctx_types.update(hit)
     out["context_side_caught"] = ctx_caught
     out["context_side_types"] = sorted(ctx_types)
+    # R52 aggregate miss diagnostics: counts over rows that carry per-field
+    # misses, for localizing residual extraction failures in future rows.
+    # These are failure-mode counts, not performance claims; rows without
+    # diagnostics (parse misses, historical rows) contribute nothing.
+    miss_total = 0
+    by_category: dict[str, int] = {}
+    by_field: dict[str, int] = {}
+    lcm = 0
+    for r in rows:
+        fa = r.get("field_accuracy")
+        if not fa:
+            continue
+        for m in fa.get("misses") or []:
+            cat = m.get("category")
+            if cat == "line_count_mismatch":
+                lcm += 1
+                continue
+            miss_total += 1
+            by_category[cat] = by_category.get(cat, 0) + 1
+            fields = m.get("fields") or ([m["field"]] if m.get("field") else [])
+            for f in fields:
+                by_field[f] = by_field.get(f, 0) + 1
+    out["field_misses_total"] = miss_total
+    out["field_misses_by_category"] = {k: by_category[k] for k in sorted(by_category)}
+    out["field_misses_by_field"] = {k: by_field[k] for k in sorted(by_field)}
+    out["line_count_mismatches"] = lcm
     return out

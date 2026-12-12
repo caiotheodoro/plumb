@@ -116,6 +116,15 @@ docs/        DECISIONS.md, BENCHMARK.md, HANDOFF.md, methodology.md,
   cached wheel** (`UV_NO_EDITABLE=1`); `bench-gen`/`study` now depend
   on a `rebuild` target.
 - **Not next:** P4 RLVR on the 28B. That sentence is retired.
+- **Instrumentation (decision R52, 2026-12-12):** `field_accuracy` rows now
+  carry a `misses` list — exactly which fields missed, with category
+  (value/description mismatch, missing/extra line, summary miss, line-count
+  mismatch), positional line index, copy-stable duplicate identity, and
+  bounded gold/observed values — and `summarize_extract` aggregates counts
+  by category and field. This is machinery for future extract-eval rows
+  only: it changes no scoring number, no oracle verdict, and no historical
+  artifact, and it is not a precision improvement. Rows written before
+  this change have no `misses` key and are not rescored.
 
 ## Next actions
 

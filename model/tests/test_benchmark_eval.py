@@ -50,6 +50,50 @@ def test_extract_mode_perfect_extraction_scores_ceiling(tmp_path: Path):
     assert row["field_accuracy"]["accuracy"] == 1.0
     assert row["score"]["parsed"] == 1.0
     assert row["score"]["caught"] == row["score"]["total"]
+    # R52: rows carry per-field miss diagnostics; a perfect extraction
+    # has an empty list and the summary carries zeroed aggregate counts.
+    assert row["field_accuracy"]["misses"] == []
+    assert res["summary"]["field_misses_total"] == 0
+    assert res["summary"]["field_misses_by_category"] == {}
+    assert res["summary"]["line_count_mismatches"] == 0
+
+
+def test_extract_mode_row_misses_localize_wrong_field(tmp_path: Path):
+    """R52 row schema: a one-field misread is diagnosable from the stored
+    row alone — category, positional index, copy identity, gold/observed."""
+
+    class _OneWrongProvider:
+        def predict(self, task, img_bytes: bytes) -> str:
+            payload = task.payapp.model_dump(mode="json")
+            payload["lines"][0]["this_period"] += 50.0
+            payload["current_due"] += 25.0
+            return json.dumps(payload)
+
+    t = task(random.Random(7), seed=7, n_exceptions=1)
+    tasks_file = tmp_path / "tasks.jsonl"
+    _write_tasks(tasks_file, t)
+    out = tmp_path / "extract.jsonl"
+
+    res = run_benchmark(tasks_file, "mock", 1, out, mode="extract",
+                        provider=_OneWrongProvider())
+
+    row = json.loads(out.read_text().splitlines()[0])
+    misses = row["field_accuracy"]["misses"]
+    vm = [m for m in misses if m["category"] == "value_mismatch"]
+    assert len(vm) == 1
+    assert vm[0]["field"] == "this_period"
+    assert vm[0]["line_index"] == 0
+    assert vm[0]["copy_index"] == 0
+    assert vm[0]["gold"] == t.payapp.lines[0].this_period
+    assert vm[0]["observed"] == t.payapp.lines[0].this_period + 50.0
+    sm = [m for m in misses if m["category"] == "summary_miss"]
+    assert len(sm) == 1 and sm[0]["field"] == "current_due"
+    # numeric scoring semantics unchanged by the diagnostic keys
+    fa = row["field_accuracy"]
+    assert fa["n_fields"] - fa["n_hit"] == 2
+    assert res["summary"]["field_misses_total"] == 2
+    assert res["summary"]["field_misses_by_category"] == {
+        "summary_miss": 1, "value_mismatch": 1}
 
 
 def test_extract_mode_parse_miss_keeps_denominators(tmp_path: Path):
