@@ -14,6 +14,7 @@ Example (live, stand-in via local Ollama):
 
 from __future__ import annotations
 
+import math
 import os
 
 import click
@@ -286,6 +287,8 @@ def grow(n: int, backend: str, model: str, policy: str, rollouts: int,
     mix_feasible AND R=V*D*N>0. The seed-777 benchmark is eval-only and
     must not be passed as --anchor.
     """
+    if not math.isfinite(novelty_floor):
+        raise click.UsageError("novelty floor must be a finite float")
     if novelty_floor < 0.3:
         raise click.UsageError("novelty floor cannot be below 0.3")
     proposer_kwargs: dict[str, object] = {}

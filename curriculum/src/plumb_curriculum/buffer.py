@@ -31,6 +31,8 @@ from __future__ import annotations
 import json
 import math
 import re
+from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from plumb_forge.contamination import money_match_kind, signature_of
 from plumb_forge.schema import Task
@@ -135,9 +137,46 @@ def _inj_jaccard(a: Proposal, b: Proposal) -> float:
     return len(sa & sb) / len(sa | sb)
 
 
+def finite_payload(value: Any) -> bool:
+    """True when every numeric scalar in a mutable payload is finite.
+
+    Schema-valid rows already use finite floats, but pydantic models are
+    mutable. Duplicate filters are safety machinery: if post-validation
+    mutation introduces NaN or an infinity, comparison evidence is malformed.
+    This predicate inspects without normalizing or mutating the object.
+    """
+    if isinstance(value, float):
+        return math.isfinite(value)
+    if isinstance(value, Decimal):
+        return value.is_finite()
+    if value is None or isinstance(value, (bool, int, str)):
+        return True
+    if isinstance(value, BaseModel):
+        return all(finite_payload(v) for v in value.__dict__.values())
+    if isinstance(value, dict):
+        return all(finite_payload(k) and finite_payload(v) for k, v in value.items())
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return all(finite_payload(v) for v in value)
+    return True
+
+
+def proposal_payload_finite(proposal: Proposal) -> bool:
+    return finite_payload(proposal)
+
+
+def task_payload_finite(task: Task) -> bool:
+    return finite_payload(task)
+
+
+def entry_payload_finite(entry: BufferEntry) -> bool:
+    return proposal_payload_finite(entry.proposal) and task_payload_finite(entry.task)
+
+
 def type_similarity(a: Proposal, b: Proposal) -> float:
     """Blend of the curriculum knobs: injections (0.5), difficulty (0.25),
     state+shape (0.25). 1.0 == the same task type proposed again."""
+    if not proposal_payload_finite(a) or not proposal_payload_finite(b):
+        return 1.0
     inj = _inj_jaccard(a, b)
     diff = 1.0 - abs(a.difficulty - b.difficulty)
     shape = 0.5 * (a.n_lines == b.n_lines) + 0.5 * (a.n_decoy == b.n_decoy)
@@ -177,11 +216,19 @@ class TaskBuffer:
         return signature_of(task) in self._signatures
 
     def type_similarity_max(self, proposal: Proposal) -> float:
+        if not proposal_payload_finite(proposal):
+            return 1.0
         if not self._entries:
             return 0.0
+        if any(not entry_payload_finite(e) for e in self._entries):
+            return 1.0
         return max(type_similarity(proposal, e.proposal) for e in self._entries)
 
     def content_similarity_max(self, task: Task) -> float:
+        if not task_payload_finite(task):
+            return 1.0
+        if any(not entry_payload_finite(e) for e in self._entries):
+            return 1.0
         s = shingles(content_dump(task))
         if not s:
             return 0.0
@@ -189,6 +236,10 @@ class TaskBuffer:
 
     def numeric_content_similarity_max(self, task: Task) -> float:
         """Maximum Jaccard over numeric-bearing content shingles."""
+        if not task_payload_finite(task):
+            return 1.0
+        if any(not entry_payload_finite(e) for e in self._entries):
+            return 1.0
         s = numeric_shingles(content_dump(task))
         if not s:
             # A schema-valid task always has numeric content. Empty numeric
@@ -198,8 +249,19 @@ class TaskBuffer:
         return max((jaccard(s, s2) for s2 in self._numeric_shingle_sets), default=0.0)
 
     def money_content_duplicate(self, task: Task) -> bool:
-        """True when the committed tolerant money-multiset control matches."""
-        return any(money_match_kind(task, e.task) is not None for e in self._entries)
+        """True when the committed tolerant money-multiset control matches.
+
+        Malformed nonfinite payloads are duplicate evidence for this safety
+        control. They are never normalized or repaired in place.
+        """
+        if not task_payload_finite(task):
+            return True
+        if any(not entry_payload_finite(e) for e in self._entries):
+            return True
+        try:
+            return any(money_match_kind(task, e.task) is not None for e in self._entries)
+        except (InvalidOperation, ValueError, TypeError, AttributeError):
+            return True
 
     @staticmethod
     def _finite_unit(value: float) -> bool:
@@ -217,7 +279,7 @@ class TaskBuffer:
         try:
             if not isinstance(proposal, Proposal) or not isinstance(task, Task):
                 return 0.0
-            if not math.isfinite(proposal.difficulty):
+            if not proposal_payload_finite(proposal) or not task_payload_finite(task):
                 return 0.0
             if self.contains_exact(task):
                 return 0.0
@@ -240,7 +302,7 @@ class TaskBuffer:
                 return 0.0
             novelty = 1.0 - sim
             return novelty if self._finite_unit(novelty) else 0.0
-        except (AttributeError, TypeError, ValueError):
+        except (AttributeError, TypeError, ValueError, InvalidOperation):
             return 0.0
 
     def novelty(self, proposal: Proposal, task: Task) -> float:

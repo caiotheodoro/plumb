@@ -230,9 +230,39 @@ def candidate_reject_reason(comp: dict[str, float | bool], candidate: str) -> st
     return "unknown_candidate"
 
 
+def upper_median(values: list[float]) -> float | None:
+    """Upper middle order statistic: index len(values)//2 after sorting."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def conventional_median(values: list[float]) -> float | None:
+    """Conventional median; even counts average the two center values."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    mid = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[mid]
+    return (ordered[mid - 1] + ordered[mid]) / 2.0
+
+
+def novelty_stats(values: list[float], prefix: str) -> dict[str, float | None]:
+    ordered = sorted(values)
+    return {
+        f"{prefix}_min": ordered[0] if ordered else None,
+        f"{prefix}_upper_median": upper_median(values),
+        f"{prefix}_conventional_median": conventional_median(values),
+        f"{prefix}_max": ordered[-1] if ordered else None,
+    }
+
+
 def filter_buffer(entries: list[BufferEntry], candidate: str, floor: float = FLOOR) -> dict[str, Any]:
     accepted = TaskBuffer()
     novelties: list[float] = []
+    accepted_novelties: list[float] = []
     accepted_indices: list[int] = []
     legacy_reasons: Counter[str] = Counter()
     candidate_reasons: Counter[str] = Counter()
@@ -262,18 +292,27 @@ def filter_buffer(entries: list[BufferEntry], candidate: str, floor: float = FLO
         injection_counts[injkey]["accepted" if passed else "rejected"] += 1
         if passed:
             accepted_indices.append(index)
+            accepted_novelties.append(novelty)
             accepted.add(entry)
     ordered = sorted(novelties)
-    return {
+    result = {
         "candidate": candidate,
         "floor": floor,
         "n_input": len(entries),
         "n_accept": len(accepted),
         "n_reject": len(entries) - len(accepted),
         "accepted_indices": accepted_indices,
+        # Historical names retained byte-semantically: these are all-input-row
+        # summaries, and novelty_median is the upper median, not the mean of
+        # two center values. Explicit scope-named fields below remove ambiguity.
         "novelty_min": ordered[0] if ordered else None,
-        "novelty_median": ordered[len(ordered) // 2] if ordered else None,
+        "novelty_median": upper_median(novelties),
         "novelty_max": ordered[-1] if ordered else None,
+        "novelty_summary_scope": "all_input_rows",
+        "median_definitions": {
+            "upper_median": "sorted values, zero-based index len(values)//2",
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+        },
         "candidate_reject_decomposition": dict(sorted(candidate_reasons.items())),
         "legacy_reject_decomposition": dict(sorted(legacy_reasons.items())),
         "legacy_reject_type_content_confusion": dict(sorted(confusion.items())),
@@ -285,6 +324,9 @@ def filter_buffer(entries: list[BufferEntry], candidate: str, floor: float = FLO
             k: dict(v) for k, v in sorted(injection_counts.items())
         },
     }
+    result.update(novelty_stats(novelties, "all_row_novelty"))
+    result.update(novelty_stats(accepted_novelties, "accepted_row_novelty"))
+    return result
 
 
 def mutation_copy(task: Task) -> Task:
@@ -474,26 +516,54 @@ def ordering_summary(entries: list[BufferEntry]) -> dict[str, dict[str, int | bo
 
 
 def artifact() -> dict[str, Any]:
+    # R54/R55 execution order, distinct from canonical JSON key ordering:
+    # load/construct inputs, decompose legacy rejections, evaluate controls,
+    # evaluate every candidate/buffer comparison in candidate order, compare
+    # ordering sensitivity, and only then run optional dry-run count validation.
     ornith_tasks = load_tasks(ORNITH58)
     uniform184 = uniform_mock_entries(184)
     collapsed184 = collapsed_naive_entries(184)
+    fixture_entries = {
+        "uniform_mock_naive184": uniform184,
+        "collapsed_mix_naive184": collapsed184,
+    }
+    legacy_precontrol = {
+        name: filter_buffer(entries, "legacy_max_type_content")
+        for name, entries in fixture_entries.items()
+    }
     controls = control_rows()
-    buffers = {
+
+    fixture_meta = {
         "uniform_mock_naive184": {
             "provenance": "deterministic uniform MockProposer; no novelty floor; not the missing historical live-proposer buffer",
             "seed0": UNIFORM_SEED0,
-            "entries_digest": sha256_bytes("\n".join(e.model_dump_json() for e in uniform184).encode()),
-            "candidates": {c: filter_buffer(uniform184, c) for c in CANDIDATES},
-            "ordering": ordering_summary(uniform184),
         },
         "collapsed_mix_naive184": {
             "provenance": "deterministic 0% PASS / 66% two-injection lattice stress fixture; not the missing historical live-proposer buffer",
             "seed0": COLLAPSED_SEED0,
-            "entries_digest": sha256_bytes("\n".join(e.model_dump_json() for e in collapsed184).encode()),
-            "candidates": {c: filter_buffer(collapsed184, c) for c in CANDIDATES},
-            "ordering": ordering_summary(collapsed184),
         },
     }
+    candidate_results: dict[str, dict[str, dict[str, Any]]] = {
+        name: {} for name in fixture_entries
+    }
+    for candidate in CANDIDATES:
+        for name, entries in fixture_entries.items():
+            measured = filter_buffer(entries, candidate)
+            if candidate == "legacy_max_type_content" and measured != legacy_precontrol[name]:
+                raise RuntimeError(f"legacy decomposition changed before controls for {name}")
+            candidate_results[name][candidate] = measured
+    ordering_results = {
+        name: ordering_summary(entries)
+        for name, entries in fixture_entries.items()
+    }
+    buffers: dict[str, dict[str, Any]] = {}
+    for name, entries in fixture_entries.items():
+        buffers[name] = {
+            **fixture_meta[name],
+            "entries_digest": sha256_bytes("\n".join(e.model_dump_json() for e in entries).encode()),
+            "candidates": candidate_results[name],
+            "ordering": ordering_results[name],
+        }
     growth = {c: simulate_clean_growth(c, HANDSEEDED223) for c in CANDIDATES}
     control_summary: dict[str, dict[str, int]] = {}
     for candidate in CANDIDATES:
@@ -512,6 +582,14 @@ def artifact() -> dict[str, Any]:
         "issue": "https://github.com/caiotheodoro/plumb/issues/1",
         "floor": FLOOR,
         "candidate_order": list(CANDIDATES),
+        "execution_order": [
+            "load_inputs_and_construct_buffers",
+            "decompose_legacy_rejections_before_controls",
+            "evaluate_controls",
+            "evaluate_candidate_buffer_comparisons_in_candidate_order",
+            "compare_ordering_sensitivity",
+            "dry_run_count_validation",
+        ],
         "inputs": {
             "train_ornith58_upstream_url": "https://huggingface.co/datasets/caiotheodoro/plumb/raw/main/data/train_ornith.jsonl",
             "train_ornith58_upstream_sha256": sha256_path(ORNITH58),

@@ -189,18 +189,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9900990099009901,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.983957219251337,
+          "accepted_row_novelty_upper_median": 0.9900990099009901,
+          "all_row_novelty_conventional_median": 0.9900990099009901,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.983957219251337,
+          "all_row_novelty_upper_median": 0.9900990099009901,
           "candidate": "content_all",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9900990099009901,
           "novelty_min": 0.983957219251337,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 6
@@ -959,6 +972,14 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.38749999999999996,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.30000000000000004,
+          "accepted_row_novelty_upper_median": 0.38749999999999996,
+          "all_row_novelty_conventional_median": 0.26125000000000004,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.0625,
+          "all_row_novelty_upper_median": 0.265,
           "candidate": "legacy_max_type_content",
           "candidate_reject_decomposition": {
             "type_only": 115
@@ -973,12 +994,17 @@
           "legacy_reject_type_exactness": {
             "graded_type_similarity": 115
           },
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 69,
           "n_input": 184,
           "n_reject": 115,
           "novelty_max": 1.0,
           "novelty_median": 0.265,
           "novelty_min": 0.0625,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 2,
@@ -1893,18 +1919,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9900990099009901,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.983957219251337,
+          "accepted_row_novelty_upper_median": 0.9900990099009901,
+          "all_row_novelty_conventional_median": 0.9900990099009901,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.983957219251337,
+          "all_row_novelty_upper_median": 0.9900990099009901,
           "candidate": "numeric_money_guard",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9900990099009901,
           "novelty_min": 0.983957219251337,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 6
@@ -2778,18 +2817,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9900990099009901,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.983957219251337,
+          "accepted_row_novelty_upper_median": 0.9900990099009901,
+          "all_row_novelty_conventional_median": 0.9900990099009901,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.983957219251337,
+          "all_row_novelty_upper_median": 0.9900990099009901,
           "candidate": "numeric_shingles",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9900990099009901,
           "novelty_min": 0.983957219251337,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 6
@@ -3663,18 +3715,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9925314070351758,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.9860828877005348,
+          "accepted_row_novelty_upper_median": 0.9925628140703517,
+          "all_row_novelty_conventional_median": 0.9925314070351758,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.9860828877005348,
+          "all_row_novelty_upper_median": 0.9925628140703517,
           "candidate": "type_weighted_content",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9925628140703517,
           "novelty_min": 0.9860828877005348,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 6
@@ -4582,18 +4647,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9894736842105263,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.983957219251337,
+          "accepted_row_novelty_upper_median": 0.9894736842105263,
+          "all_row_novelty_conventional_median": 0.9894736842105263,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.983957219251337,
+          "all_row_novelty_upper_median": 0.9894736842105263,
           "candidate": "content_all",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9894736842105263,
           "novelty_min": 0.983957219251337,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 12
@@ -5282,6 +5360,14 @@
             174,
             182
           ],
+          "accepted_row_novelty_conventional_median": 0.4425,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.30000000000000004,
+          "accepted_row_novelty_upper_median": 0.4425,
+          "all_row_novelty_conventional_median": 0.255,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.01750000000000007,
+          "all_row_novelty_upper_median": 0.255,
           "candidate": "legacy_max_type_content",
           "candidate_reject_decomposition": {
             "type_only": 137
@@ -5296,12 +5382,17 @@
           "legacy_reject_type_exactness": {
             "graded_type_similarity": 137
           },
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 47,
           "n_input": 184,
           "n_reject": 137,
           "novelty_max": 1.0,
           "novelty_median": 0.255,
           "novelty_min": 0.01750000000000007,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 3,
@@ -6147,18 +6238,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9894736842105263,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.983957219251337,
+          "accepted_row_novelty_upper_median": 0.9894736842105263,
+          "all_row_novelty_conventional_median": 0.9894736842105263,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.983957219251337,
+          "all_row_novelty_upper_median": 0.9894736842105263,
           "candidate": "numeric_money_guard",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9894736842105263,
           "novelty_min": 0.983957219251337,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 12
@@ -6984,18 +7088,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9894736842105263,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.983957219251337,
+          "accepted_row_novelty_upper_median": 0.9894736842105263,
+          "all_row_novelty_conventional_median": 0.9894736842105263,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.983957219251337,
+          "all_row_novelty_upper_median": 0.9894736842105263,
           "candidate": "numeric_shingles",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9894736842105263,
           "novelty_min": 0.983957219251337,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 12
@@ -7821,18 +7938,31 @@
             182,
             183
           ],
+          "accepted_row_novelty_conventional_median": 0.9915440257617995,
+          "accepted_row_novelty_max": 1.0,
+          "accepted_row_novelty_min": 0.9846791443850267,
+          "accepted_row_novelty_upper_median": 0.9915533980582524,
+          "all_row_novelty_conventional_median": 0.9915440257617995,
+          "all_row_novelty_max": 1.0,
+          "all_row_novelty_min": 0.9846791443850267,
+          "all_row_novelty_upper_median": 0.9915533980582524,
           "candidate": "type_weighted_content",
           "candidate_reject_decomposition": {},
           "floor": 0.3,
           "legacy_reject_decomposition": {},
           "legacy_reject_type_content_confusion": {},
           "legacy_reject_type_exactness": {},
+          "median_definitions": {
+            "conventional_median": "sorted values; odd count center value, even count mean of two center values",
+            "upper_median": "sorted values, zero-based index len(values)//2"
+          },
           "n_accept": 184,
           "n_input": 184,
           "n_reject": 0,
           "novelty_max": 1.0,
           "novelty_median": 0.9915533980582524,
           "novelty_min": 0.9846791443850267,
+          "novelty_summary_scope": "all_input_rows",
           "per_injection_set": {
             "CO_EXCEEDED": {
               "accepted": 12
@@ -8960,6 +9090,14 @@
       "total_novelty_rejections": 0
     }
   },
+  "execution_order": [
+    "load_inputs_and_construct_buffers",
+    "decompose_legacy_rejections_before_controls",
+    "evaluate_controls",
+    "evaluate_candidate_buffer_comparisons_in_candidate_order",
+    "compare_ordering_sensitivity",
+    "dry_run_count_validation"
+  ],
   "floor": 0.3,
   "historical_inputs": {
     "live_clean_buffers_present": false,
@@ -10503,7 +10641,7 @@
     "published_ornith58_present": true
   },
   "inputs": {
-    "script_sha256_at_generation": "665b3fb185cc3a4ba412abb0baaa2411ceaef264bf979c7a11673e6b7dc1f4ae",
+    "script_sha256_at_generation": "d73dfb7cc13b47653dca081753f7f77ef03004e2e06ec76f0f3cd4151a51c13f",
     "train_handseeded223_upstream_sha256": "1d7e9e1c73fe2a5db379b9590337bc999ccdc1aa258aeb09daa55b09edae3486",
     "train_handseeded223_upstream_url": "https://huggingface.co/datasets/caiotheodoro/plumb/raw/main/data/train_handseeded.jsonl",
     "train_ornith58_upstream_sha256": "c1ca0f239790e79b46766f7a995e94abcbd6ec939d814deb22b268c8da695c0c",
